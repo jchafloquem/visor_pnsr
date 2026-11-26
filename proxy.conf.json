@@ -16,5 +16,11 @@
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
+  },
+  "/api/v1": {
+    "target": "https://localhost:44300",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
   }
 }
