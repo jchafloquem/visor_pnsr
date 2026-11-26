@@ -7,6 +7,8 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
+import { formatDayHour, SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
@@ -30,9 +32,13 @@ export class SeguimientoDrawerComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  readonly v12 = inject(SspV12FeaturesService);
+  private readonly archivoService = inject(SspArchivoService);
 
   readonly cui = input.required<string>();
-  readonly corte = CORTE_FECHA;
+  get corte(): string {
+    return this.auth.fechaCorte();
+  }
   readonly previousDrawer = this.layout.previousDrawer;
 
   readonly fisValue = signal<number>(0);
@@ -40,12 +46,26 @@ export class SeguimientoDrawerComponent {
   readonly checkedHitos = signal<Record<string, boolean>>({});
   readonly reviewedRisks = signal<boolean>(false);
   readonly evidenceFile = signal<string>('');
+  readonly evidenceArchivoId = signal<number | null>(null);
+  readonly cfDraft = signal<Record<string, string>>({});
 
   readonly project = computed(() => this.store.getProject(this.cui()));
+  readonly segAbierto = this.v12.segAbierto;
+  readonly semWin = this.v12.semWin;
+
+  readonly cartasFianza = computed(() => {
+    const p = this.project();
+    return p ? this.v12.getCartasFianza(p) : [];
+  });
+
+  readonly deadlineLabel = computed(() => {
+    const w = this.semWin();
+    return formatDayHour(w.ve, w.veH);
+  });
 
   readonly readOnly = computed(() => {
     const p = this.project();
-    return p ? !this.auth.canEditUnit(p.uo) : true;
+    return p ? !this.auth.canEditUnit(p.uo) || !this.segAbierto() : true;
   });
 
   readonly pendingHitos = computed(() => {
@@ -77,7 +97,14 @@ export class SeguimientoDrawerComponent {
       this.checkedHitos.set({});
       this.reviewedRisks.set(false);
       this.evidenceFile.set('');
+      this.cfDraft.set({});
     });
+  }
+
+  onCfDateChange(cfId: string, event: Event): void {
+    const val = (event.target as HTMLInputElement).value;
+    if (!val) return;
+    this.cfDraft.update((prev) => ({ ...prev, [cfId]: val }));
   }
 
   formatDate(iso: string | undefined | null): string {
@@ -105,10 +132,18 @@ export class SeguimientoDrawerComponent {
   onFileSelected(event: Event): void {
     const inputEl = event.target as HTMLInputElement;
     const file = inputEl.files?.[0];
-    if (file) {
-      this.evidenceFile.set(file.name);
-      this.layout.showToast('Evidencia adjuntada');
-    }
+    if (!file) return;
+
+    this.evidenceFile.set(file.name);
+    const numericCui = Number(this.cui()) || 0;
+    this.archivoService
+      .upload(file, 'SEGUIMIENTO_SEMANAL', numericCui, 'INFORME_SEMANAL')
+      .subscribe((meta) => {
+        if (meta) {
+          this.evidenceArchivoId.set(meta.id);
+        }
+        this.layout.showToast('Evidencia adjuntada');
+      });
   }
 
   openNewRisk(): void {
@@ -125,10 +160,16 @@ export class SeguimientoDrawerComponent {
   saveSeguimiento(): void {
     const p = this.project();
     if (!p) return;
+    if (!this.segAbierto()) {
+      this.layout.showToast('El registro de este corte está cerrado: ya no se puede modificar');
+      return;
+    }
     if (!this.detValue().trim()) {
       this.layout.showToast('Escribe qué pasó esta semana');
       return;
     }
+
+    this.v12.updateCartasFianza(p.cui, this.cfDraft(), p.corto);
 
     this.store.saveSeguimiento({
       cui: p.cui,
@@ -137,6 +178,7 @@ export class SeguimientoDrawerComponent {
       completedHitoIds: this.checkedHitos(),
       reviewedRisks: this.reviewedRisks(),
       ev: this.evidenceFile(),
+      archivoEvidenciaId: this.evidenceArchivoId(),
     });
 
     this.layout.completeCurrentDrawer();

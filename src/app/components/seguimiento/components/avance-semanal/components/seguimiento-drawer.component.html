@@ -1,13 +1,13 @@
 @if (project(); as p) {
   <!-- Drawer Header (.dh) -->
   <div
-    class="bg-[linear-gradient(110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_72%,var(--color-celeste-agua)_100%)] text-white pt-[18px] px-6 pb-4 flex justify-between gap-[14px] items-start border-b-[3px] border-rojo-nacional"
+    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_72%,var(--color-celeste-agua)_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
   >
     <div>
       @if (previousDrawer(); as prev) {
         <button
           type="button"
-          class="inline-flex items-center gap-[5px] bg-white/16 border border-white/28 text-white py-[5px] px-[11px] rounded-[7px] text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
+          class="inline-flex items-center gap-1.25 bg-white/16 border border-white/28 text-white py-1.25 px-2.75 rounded-[7px] text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
           (click)="goBack()"
         >
           <app-icon name="chevron-left" [size]="16" />
@@ -18,7 +18,7 @@
         Registro semanal · corte {{ formatDate(corte) }} · {{ auth.formatAreaLabel(p.uo) }}
       </div>
       <h3 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
-        {{ p.corto }}
+        {{ p.nombre }}
       </h3>
     </div>
     <button
@@ -34,10 +34,10 @@
   <!-- Drawer Body (.db) -->
   <div class="py-5 px-6 overflow-y-auto flex-1 min-h-0 flex flex-col gap-4">
     <div
-      class="bg-azul-soft/60 border border-azul-institucional/25 rounded-[8px] py-[10px] px-3 flex items-center gap-[10px] text-[13px]"
+      class="bg-azul-soft/60 border border-azul-institucional/25 rounded-lg py-2.5 px-3 flex items-center gap-2.5 text-[13px]"
     >
       <span
-        class="w-[34px] h-[34px] rounded-full bg-azul-institucional text-white grid place-items-center font-bold text-[13px] shrink-0"
+        class="w-8.5 h-8.5 rounded-full bg-azul-institucional text-white grid place-items-center font-bold text-[13px] shrink-0"
       >
         {{ auth.userInitials() }}
       </span>
@@ -49,7 +49,7 @@
 
     <!-- 1. Avance físico -->
     @if (p.fis != null) {
-      <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
+      <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
         <h4 class="m-0 mb-2 text-[14px] font-bold">1. Avance físico</h4>
         <div class="flex gap-4 items-center flex-wrap">
           <input
@@ -70,7 +70,7 @@
         </div>
       </div>
     } @else {
-      <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
+      <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
         <h4 class="m-0 mb-2 text-[14px] font-bold">1. Avance</h4>
         <div class="text-[12px] text-ink-muted">
           En {{ p.etapa.toLowerCase() }} el avance se registra marcando los hitos (entregables)
@@ -80,27 +80,27 @@
     }
 
     <!-- 2. ¿Qué pasó esta semana? -->
-    <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
+    <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
       <h4 class="m-0 mb-2 text-[14px] font-bold">2. ¿Qué pasó esta semana?</h4>
-      <label class="flex flex-col gap-[5px] text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Detalle situacional (acciones realizadas y evidencias)
         <textarea
           rows="3"
           [value]="detValue()"
           [disabled]="readOnly()"
           placeholder="Ej.: se presentó la valorización N.º 10 con HT…"
-          class="border border-border-strong rounded-[7px] py-[9px] px-[11px] font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-[70px] resize-y"
+          class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
           (input)="onDetInput($event)"
         ></textarea>
       </label>
     </div>
 
     <!-- 3. Hitos -->
-    <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
+    <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
       <h4 class="m-0 mb-2 text-[14px] font-bold">3. Hitos</h4>
       @for (h of pendingHitos(); track h.id) {
         <label
-          class="flex gap-[10px] items-center py-2 px-0 border-b border-border-base cursor-pointer"
+          class="flex gap-2.5 items-center py-2 px-0 border-b border-border-base cursor-pointer"
         >
           <input
             type="checkbox"
@@ -115,32 +115,32 @@
           </span>
           @if (h.daysLeft < 0) {
             <span
-              class="inline-flex items-center py-[3px] px-[9px] rounded-full text-[11.5px] font-bold bg-risk-high-bg text-risk-high-text"
+              class="inline-flex items-center py-0.75 px-2.25 rounded-full text-[11.5px] font-bold bg-risk-high-bg text-risk-high-text"
             >
               VENCIDO
             </span>
           } @else if (h.daysLeft <= 15) {
             <span
-              class="inline-flex items-center py-[3px] px-[9px] rounded-full text-[11.5px] font-bold bg-risk-mid-bg text-risk-mid-text"
+              class="inline-flex items-center py-0.75 px-2.25 rounded-full text-[11.5px] font-bold bg-risk-mid-bg text-risk-mid-text"
             >
               VENCE EN {{ h.daysLeft }} D
             </span>
           }
         </label>
       }
-      <div class="text-[12px] text-ink-muted mt-[6px]">
+      <div class="text-[12px] text-ink-muted mt-1.5">
         Marca los que se cumplieron esta semana (fecha real = hoy).
       </div>
     </div>
 
     <!-- 4. Riesgos -->
-    <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
+    <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
       <h4 class="m-0 mb-2 text-[14px] font-bold">4. Riesgos</h4>
       <div class="text-[12px] mb-2">
         {{ activeRisks().length }} riesgo(s) activo(s):
         {{ activeRisksSummary() }}
       </div>
-      <label class="flex gap-[10px] items-center cursor-pointer">
+      <label class="flex gap-2.5 items-center cursor-pointer">
         <input
           type="checkbox"
           class="w-5 h-5 accent-azul-institucional"
@@ -152,7 +152,7 @@
       </label>
       <button
         type="button"
-        class="mt-2 py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1 bg-transparent text-azul-institucional border-0 hover:bg-azul-soft/50"
+        class="mt-2 py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1 bg-transparent text-azul-institucional border-0 hover:bg-azul-soft/50"
         (click)="openNewRisk()"
       >
         <app-icon name="plus" [size]="14" /> Registrar un riesgo nuevo
@@ -160,7 +160,7 @@
     </div>
 
     <!-- 5. Evidencia -->
-    <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
+    <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
       <h4 class="m-0 mb-2 text-[14px] font-bold">5. Evidencia</h4>
       @if (evidenceFile()) {
         <span class="inline-flex items-center gap-1.5 text-[13px]">
@@ -171,7 +171,7 @@
         <span>—</span>
       } @else {
         <label
-          class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+          class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         >
           Adjuntar archivo (informe, foto, HT)
           <input
@@ -182,11 +182,45 @@
         </label>
       }
     </div>
+
+    <!-- 6. Cartas fianza (v12) -->
+    @if (cartasFianza().length > 0) {
+      <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
+        <h4 class="m-0 mb-2 text-[14px] font-bold">6. Cartas fianza</h4>
+        @for (cf of cartasFianza(); track cf.id) {
+          <div class="flex flex-wrap items-center gap-2.5 py-2 border-b border-border-base last:border-b-0">
+            <span class="flex-[1_1_180px]">
+              <b>{{ cf.tipo }}</b> · {{ cf.de }}
+              <div class="text-[12px] text-ink-muted">{{ cf.emp }}</div>
+            </span>
+            <label class="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-muted">
+              Vence
+              <input
+                type="date"
+                [value]="cfDraft()[cf.id] || cf.vence"
+                [disabled]="readOnly()"
+                class="border border-border-strong rounded-[7px] py-1 px-2 text-[12.5px] bg-surface-card text-gris-estructura"
+                (change)="onCfDateChange(cf.id, $event)"
+              />
+            </label>
+            <span
+              class="inline-flex items-center py-0.5 px-2 rounded-full text-[11px] font-bold"
+              [class]="v12.getCartaFianzaStatus(cfDraft()[cf.id] || cf.vence).badgeClass"
+            >
+              {{ v12.getCartaFianzaStatus(cfDraft()[cf.id] || cf.vence).label }}
+            </span>
+          </div>
+        }
+        <div class="text-[12px] text-ink-muted mt-1.5">
+          Si la carta se renovó, actualiza la fecha de vencimiento. El sistema avisa 30, 15 y 7 días antes.
+        </div>
+      </div>
+    }
   </div>
 
   <!-- Drawer Footer (.df) -->
   <div
-    class="py-[14px] px-6 border-t border-border-base flex justify-between gap-[10px] bg-surface-subtle flex-wrap items-center"
+    class="py-3.5 px-6 border-t border-border-base flex justify-between gap-2.5 bg-surface-subtle flex-wrap items-center"
   >
     <span class="text-[12px] text-ink-muted">
       Al guardar se actualizan el tablero, las alertas y la ayuda memoria.
@@ -194,7 +228,7 @@
     @if (!readOnly()) {
       <button
         type="button"
-        class="py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
         (click)="saveSeguimiento()"
       >
         Guardar registro de la semana

@@ -7,6 +7,8 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { CatalogosStore } from '../../../core/api/catalogos.store';
+import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
@@ -27,6 +29,8 @@ export class PriorizadoDrawerComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  private readonly archivoService = inject(SspArchivoService);
+  private readonly catalogos = inject(CatalogosStore);
 
   readonly initialCui = input<string | undefined>(undefined);
   readonly modo = input<'nuevo' | 'edit' | 'out'>('nuevo');
@@ -38,15 +42,13 @@ export class PriorizadoDrawerComponent {
   readonly sust = signal<string>('');
   readonly mot = signal<string>('');
   readonly ev = signal<string>('');
+  readonly archivoSustentoId = signal<number | null>(null);
+  readonly submitted = signal<boolean>(false);
 
   readonly previousDrawer = this.layout.previousDrawer;
-  readonly metasList = [
-    'Culminar la obra',
-    'Aprobar el expediente técnico',
-    'Aprobar la ficha técnica',
-    'Convocar el saldo de obra (destrabe)',
-    'Iniciar la obra',
-  ];
+  get metasList(): readonly string[] {
+    return this.catalogos.metasPriorizadas();
+  }
 
   readonly nonPrioritizedProjects = computed(() =>
     this.store.proyectos().filter((p) => !p.pri)
@@ -69,7 +71,7 @@ export class PriorizadoDrawerComponent {
       const cuiArg = this.initialCui();
       const nonPri = this.nonPrioritizedProjects();
       const targetCui =
-        cuiArg || (nonPri.length ? nonPri[0].cui : this.store.proyectos()[0].cui);
+        cuiArg || (nonPri.length ? nonPri[0].cui : this.store.proyectos()[0]?.cui || '');
       const existing = this.store.priorizados()[targetCui];
 
       this.selectedCui.set(targetCui);
@@ -79,6 +81,7 @@ export class PriorizadoDrawerComponent {
       this.sust.set(existing ? existing.sust : '');
       this.mot.set('');
       this.ev.set('');
+      this.submitted.set(false);
     });
   }
 
@@ -104,13 +107,22 @@ export class PriorizadoDrawerComponent {
 
   onFileSelected(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) {
-      this.ev.set(file.name);
-    }
+    if (!file) return;
+
+    this.ev.set(file.name);
+    const entidadId = Number(this.selectedCui()) || 0;
+    this.archivoService
+      .upload(file, 'PRIORIZACION', entidadId, 'SUSTENTO_PRIORIZACION')
+      .subscribe((meta) => {
+        if (meta) {
+          this.archivoSustentoId.set(meta.id);
+        }
+      });
   }
 
   savePriorizado(): void {
     const m = this.modo();
+    this.submitted.set(true);
     if (m !== 'nuevo' && !this.mot().trim()) {
       this.layout.showToast('Escribe el motivo del cambio');
       return;
@@ -128,6 +140,7 @@ export class PriorizadoDrawerComponent {
       fm: this.fm(),
       sust: this.sust().trim() || this.ev(),
       mot: this.mot().trim(),
+      archivoSustentoId: this.archivoSustentoId(),
     });
 
     this.layout.completeCurrentDrawer();

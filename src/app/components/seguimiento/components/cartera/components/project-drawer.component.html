@@ -1,13 +1,13 @@
 @if (project(); as p) {
   <!-- Drawer Header (.dh) -->
   <div
-    class="bg-[linear-gradient(110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_72%,var(--color-celeste-agua)_100%)] text-white pt-[18px] px-6 pb-4 flex justify-between gap-[14px] items-start border-b-[3px] border-rojo-nacional"
+    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_72%,var(--color-celeste-agua)_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
   >
     <div>
       @if (previousDrawer(); as prev) {
         <button
           type="button"
-          class="inline-flex items-center gap-[5px] bg-white/16 border border-white/28 text-white py-[5px] px-[11px] rounded-[7px] text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
+          class="inline-flex items-center gap-1.25 bg-white/16 border border-white/28 text-white py-1.25 px-2.75 rounded-[7px] text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
           (click)="goBack()"
         >
           <app-icon name="chevron-left" [size]="16" />
@@ -18,25 +18,25 @@
         {{ auth.formatAreaLabel(p.uo) }} · {{ p.etapa }} · CUI {{ p.cui }}
       </div>
       <h3 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
-        {{ p.corto }}
+        {{ p.nombre }}
       </h3>
       <div class="text-[12px] opacity-90 mt-1 flex items-center gap-1.5 flex-wrap">
         <span>{{ p.dist }}, {{ p.dep }} ·</span>
         <span
-          class="inline-flex items-center gap-[5px] py-[3px] px-[9px] rounded-full text-[11.5px] font-bold whitespace-nowrap"
+          class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
           [class]="getRiskBadgeClass(riskLevel())"
         >
           {{ riskLevel() || 'SIN RIESGOS' }}
         </span>
         @if (p.pri === 'Compromiso') {
           <span
-            class="inline-flex items-center gap-[5px] py-[3px] px-[9px] rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
+            class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
           >
             <app-icon name="star" [size]="12" /> PRIORIZADO
           </span>
         } @else if (p.pri === 'Contingencia') {
           <span
-            class="inline-flex items-center gap-[5px] py-[3px] px-[9px] rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
+            class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
           >
             <app-icon name="star-outline" [size]="12" /> CONTINGENCIA
           </span>
@@ -47,7 +47,7 @@
     <div class="flex gap-2 items-center shrink-0">
       <button
         type="button"
-        class="min-h-[44px] py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-[7px] bg-rojo-nacional text-white border-0 whitespace-nowrap hover:opacity-95"
+        class="min-h-11 py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-rojo-nacional text-white border-0 whitespace-nowrap hover:opacity-95"
         (click)="activeTab.set('am')"
       >
         Ayuda memoria
@@ -65,14 +65,14 @@
 
   <!-- Tabs (.tabs) -->
   <div
-    class="flex gap-1 pt-[10px] px-6 pb-0 border-b border-border-base bg-surface-subtle flex-wrap"
+    class="flex gap-1 pt-2.5 px-6 pb-0 border-b border-border-base bg-surface-subtle flex-wrap"
     role="tablist"
   >
     @for (t of tabs(); track t.key) {
       <button
         type="button"
         role="tab"
-        class="bg-transparent border-0 border-b-[3px] py-[10px] px-[14px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-[7px] transition-colors"
+        class="bg-transparent border-0 border-b-[3px] py-2.5 px-3.5 font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 transition-colors"
         [class.text-azul-institucional]="activeTab() === t.key"
         [class.border-azul-institucional]="activeTab() === t.key"
         [class.font-bold]="activeTab() === t.key"
@@ -93,7 +93,7 @@
         <div class="grid grid-cols-[repeat(auto-fit,minmax(175px,1fr))] gap-3">
           @for (kpi of summaryKpis(); track kpi.label) {
             <div
-              class="bg-surface-card border border-border-base rounded-[8px] p-[14px] flex flex-col gap-1 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
+              class="bg-surface-card border border-border-base rounded-lg p-3.5 flex flex-col gap-1 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
             >
               <span class="text-[12.5px] text-ink-muted font-semibold">{{ kpi.label }}</span>
               <span class="text-[17px] font-bold text-gris-estructura">{{ kpi.value }}</span>
@@ -101,9 +101,9 @@
           }
         </div>
 
-        <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
+        <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
           <h4 class="m-0 mb-2 text-[14px] font-bold">Situación</h4>
-          <div class="text-[12px] leading-[1.5]">
+          <div class="text-[12px] leading-normal">
             {{ p.nombre }}<br />
             {{ p.dist }}, {{ p.prov }}, {{ p.dep }} · {{ p.mod }} · <b>{{ p.estado }}</b>
             @if (currentSeg(); as sg) {
@@ -120,7 +120,7 @@
           @if (canEditProject()) {
             <button
               type="button"
-              class="mt-[10px] py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-[7px] bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+              class="mt-2.5 py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
               (click)="openSeguimientoDrawer()"
             >
               Registrar avance de la semana
@@ -129,15 +129,15 @@
         </div>
 
         <!-- Proyección al 31/12/2026 -->
-        <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
-          <div class="flex justify-between gap-[10px] flex-wrap items-center mb-3">
-            <h4 class="!m-0 text-[14px] font-bold">Proyección al 31/12/2026</h4>
+        <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
+          <div class="flex justify-between gap-2.5 flex-wrap items-center mb-3">
+            <h4 class="m-0! text-[14px] font-bold">Proyección al 31/12/2026</h4>
             <span class="text-[12px] text-ink-muted">Ritmo de las últimas 4 semanas</span>
           </div>
 
           @if (proyeccion(); as o) {
             @if (o.fisFin != null && p.fis != null) {
-              <div class="mb-[14px]">
+              <div class="mb-3.5">
                 <div class="flex justify-between text-[13px] mb-1">
                   <span>Avance físico</span>
                   <span>
@@ -148,7 +148,7 @@
                   </span>
                 </div>
                 <svg
-                  class="block w-full h-[14px] rounded-[7px] overflow-hidden bg-border-base"
+                  class="block w-full h-3.5 rounded-[7px] overflow-hidden bg-border-base"
                   role="img"
                   aria-label="Avance físico"
                 >
@@ -182,7 +182,7 @@
 
               @if (p.culm === 'Sí' && !o.llega) {
                 <div
-                  class="bg-risk-high-bg border border-rojo-nacional/30 text-risk-high-text rounded-[8px] py-[10px] px-[14px] flex items-center justify-between gap-[10px] flex-wrap text-[13px] mb-3"
+                  class="bg-risk-high-bg border border-rojo-nacional/30 text-risk-high-text rounded-lg py-2.5 px-3.5 flex items-center justify-between gap-2.5 flex-wrap text-[13px] mb-3"
                 >
                   <span>
                     <b>Ojo:</b> el área respondió que <b>sí</b> culmina en 2026, pero al ritmo
@@ -192,7 +192,7 @@
               }
               @if (p.culm === 'No' && o.llega) {
                 <div
-                  class="bg-risk-mid-bg border border-risk-mid/40 text-risk-mid-text rounded-[8px] py-[10px] px-[14px] flex items-center justify-between gap-[10px] flex-wrap text-[13px] mb-3"
+                  class="bg-risk-mid-bg border border-risk-mid/40 text-risk-mid-text rounded-lg py-2.5 px-3.5 flex items-center justify-between gap-2.5 flex-wrap text-[13px] mb-3"
                 >
                   <span>
                     El área respondió «No», pero al ritmo actual sí llegaría. Conviene confirmar.
@@ -201,17 +201,17 @@
               }
 
               <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3 mb-3">
-                <div class="bg-surface-subtle rounded-[10px] py-[10px] px-3">
+                <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
                   <div class="text-[12px] text-ink-muted">Terminaría el</div>
                   <b [class]="o.llega ? 'text-risk-low-text' : 'text-risk-high-text'">
                     {{ o.fecha ? formatDate(o.fecha) : 'Sin fecha (obra detenida)' }}
                   </b>
                 </div>
-                <div class="bg-surface-subtle rounded-[10px] py-[10px] px-3">
+                <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
                   <div class="text-[12px] text-ink-muted">Ritmo actual</div>
                   <b class="text-gris-estructura">{{ p.ritmo }} % por semana</b>
                 </div>
-                <div class="bg-surface-subtle rounded-[10px] py-[10px] px-3">
+                <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
                   <div class="text-[12px] text-ink-muted">Ritmo necesario para 2026</div>
                   <b [class]="o.llega ? 'text-risk-low-text' : 'text-risk-high-text'">
                     {{ o.llega ? 'Ya alcanza' : (o.ritNec ?? 0).toFixed(1) + ' % por semana' }}
@@ -226,7 +226,7 @@
             }
 
             <!-- Budget execution projection bar -->
-            <div class="mb-[14px]">
+            <div class="mb-3.5">
               <div class="flex justify-between text-[13px] mb-1">
                 <span>Ejecución presupuestal (devengado / PIM)</span>
                 <span>
@@ -245,7 +245,7 @@
                 </span>
               </div>
               <svg
-                class="block w-full h-[14px] rounded-[7px] overflow-hidden bg-border-base"
+                class="block w-full h-3.5 rounded-[7px] overflow-hidden bg-border-base"
                 role="img"
                 aria-label="Ejecución presupuestal (devengado / PIM)"
               >
@@ -306,36 +306,82 @@
         <!-- Lectura del proyecto (IA) -->
         @if (iaLectura(); as ia) {
           <div
-            class="border border-azul-institucional/30 rounded-[8px] p-[14px] bg-[linear-gradient(135deg,var(--color-azul-soft),var(--color-surface-card))]"
+            class="border border-azul-institucional/30 rounded-lg p-3.5 bg-linear-135 from-azul-soft to-surface-card"
           >
-            <div class="flex justify-between gap-[10px] flex-wrap items-center mb-[10px]">
-              <h4 class="!m-0 text-[14px] font-bold">Lectura del proyecto (IA)</h4>
+            <div class="flex justify-between gap-2.5 flex-wrap items-center mb-2.5">
+              <h4 class="m-0! text-[14px] font-bold">Lectura del proyecto (IA)</h4>
               <span
-                class="inline-flex items-center gap-[5px] py-[3px] px-[9px] rounded-full text-[11.5px] font-bold whitespace-nowrap bg-azul-soft text-azul-institucional-dark"
+                class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-azul-soft text-azul-institucional-dark"
               >
                 EJEMPLO · HOY SE ARMA CON REGLAS
               </span>
             </div>
-            <p class="mt-0 mb-[10px] leading-[1.55]">{{ ia.t }}</p>
+            <p class="mt-0 mb-2.5 leading-[1.55]">{{ ia.t }}</p>
             @if (ia.acc.length > 0) {
               <div class="text-[12px] font-bold text-azul-institucional-dark mb-1">
                 Acciones sugeridas
               </div>
-              <ul class="m-0 pl-[18px] text-[13px] leading-[1.6]">
+              <ul class="m-0 pl-4.5 text-[13px] leading-[1.6]">
                 @for (a of ia.acc; track a) {
                   <li>{{ a }}</li>
                 }
               </ul>
             }
-            <p class="text-[12px] text-ink-muted mt-[10px] mb-0">
+            <p class="text-[12px] text-ink-muted mt-2.5 mb-0">
               En el sistema este texto lo redactará la IA local del PNSR. La IA sugiere; decide
               el responsable.
             </p>
           </div>
         }
+
+        <!-- Saldo de obra (v12) -->
+        @if (isSaldoObra()) {
+          <div class="border border-azul-institucional/30 rounded-[10px] p-3.5 bg-azul-soft/40">
+            <div class="flex items-center gap-2 mb-1">
+              <h4 class="m-0 text-[14px] font-bold text-azul-institucional-dark">Saldo de obra</h4>
+              <span class="inline-flex items-center py-0.5 px-2 rounded-full text-[11px] font-bold bg-azul-soft text-azul-institucional-dark">
+                SALDO DE OBRA
+              </span>
+            </div>
+            <p class="m-0 text-[12.5px] text-gris-estructura">
+              Se ejecuta lo que quedó pendiente de una obra paralizada bajo el <b>mismo CUI</b>.
+              El avance que se muestra corresponde a la etapa actual (saldo).
+            </p>
+          </div>
+        }
+
+        <!-- Ubicación y Geovisor (v12) -->
+        <div class="border border-border-base rounded-[10px] p-3.5 bg-surface-card flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 class="m-0 text-[14px] font-bold text-azul-institucional flex items-center gap-1.5">
+              <app-icon name="geo-alt" [size]="15" /> Ubicación referencial
+            </h4>
+            <div class="text-[12.5px] text-ink-muted mt-0.5">
+              {{ p.dist }}, {{ p.prov }}, {{ p.dep }} · {{ p.lat.toFixed(4) }}, {{ p.lng.toFixed(4) }}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <a
+              [href]="googleMapsUrl()"
+              target="_blank"
+              rel="noopener"
+              class="py-1.5 px-3 text-[12px] rounded-[7px] font-semibold no-underline inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+            >
+              Google Maps <app-icon name="external-link" [size]="12" />
+            </a>
+            <a
+              routerLink="/visor"
+              [queryParams]="{ cui: p.cui }"
+              (click)="close()"
+              class="py-1.5 px-3 text-[12px] rounded-[7px] font-semibold no-underline inline-flex items-center gap-1.5 bg-azul-institucional text-white hover:bg-azul-institucional-dark"
+            >
+              Abrir en Geovisor
+            </a>
+          </div>
+        </div>
       }
 
-      <!-- TAB 2: AVANCE (CURVA S) -->
+      <!-- TAB 2: AVANCE (CURVA S + CONCILIACIÓN DE FUENTES) -->
       @case ('av') {
         <app-curva-s
           [projectName]="p.corto"
@@ -344,6 +390,74 @@
           [corteFecha]="corte"
           [points]="curvaSPoints()"
         />
+
+        @if (contrastes().length > 0) {
+          <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
+            <h4 class="m-0 mb-2 text-[14px] font-bold">
+              Contraste de fuentes de avance físico (SSP vs Captura Semanal)
+            </h4>
+            <div class="flex flex-col gap-2.5">
+              @for (ct of contrastes(); track ct.id) {
+                <div
+                  class="rounded-lg border border-border-base p-3 text-[13px] flex flex-col gap-2"
+                  [class.bg-risk-mid-bg]="ct.superaUmbral && ct.estadoConciliacion === 'PENDIENTE'"
+                >
+                  <div class="flex justify-between gap-2 flex-wrap items-center">
+                    <div>
+                      <b>{{ ct.fuentePrimaria }}: {{ ct.valorPrimario }} %</b> vs
+                      <b>{{ ct.fuenteSecundaria }}: {{ ct.valorSecundario }} %</b>
+                      <span class="text-[12px] text-ink-muted">
+                        · Dif. {{ ct.diferenciaAbs }} pp (umbral {{ ct.umbralAplicado }} pp)
+                      </span>
+                    </div>
+                    <span
+                      class="inline-flex items-center py-0.5 px-2.5 rounded-full text-[11px] font-bold"
+                      [class]="
+                        ct.estadoConciliacion === 'PENDIENTE'
+                          ? 'bg-risk-high-bg text-risk-high-text'
+                          : 'bg-risk-low-bg text-risk-low-text'
+                      "
+                    >
+                      {{ ct.estadoConciliacion }}
+                    </span>
+                  </div>
+
+                  @if (ct.comentarioConciliacion) {
+                    <div class="text-[12px] text-ink-muted">
+                      Sustento: {{ ct.comentarioConciliacion }}
+                    </div>
+                  }
+
+                  @if (ct.estadoConciliacion === 'PENDIENTE' && (canEditProject() || auth.isUpp())) {
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        placeholder="Comentario o sustento de conciliación…"
+                        class="flex-1 min-w-52.5 border border-border-strong rounded-[7px] py-1.5 px-2.5 text-[12.5px] bg-surface-card text-gris-estructura"
+                        [value]="conciliationComment()"
+                        (input)="onConciliationCommentInput($event)"
+                      />
+                      <button
+                        type="button"
+                        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0"
+                        (click)="resolverContraste(ct.id, 'ACEPTADA')"
+                      >
+                        Aceptar diferencia
+                      </button>
+                      <button
+                        type="button"
+                        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
+                        (click)="resolverContraste(ct.id, 'CORREGIDA')"
+                      >
+                        Marcar corregida
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
       }
 
       <!-- TAB 3: HITOS -->
@@ -351,42 +465,85 @@
         <div class="flex flex-col">
           @for (item of enrichedHitos(); track item.h.id) {
             <div
-              class="grid grid-cols-[18px_1fr] gap-3 py-[10px] relative before:content-[''] before:w-3 before:h-3 before:rounded-full before:mt-1 before:z-10 after:content-[''] after:absolute after:left-[5px] after:top-[22px] after:-bottom-[6px] after:w-[2px] after:bg-border-base last:after:hidden"
+              class="grid grid-cols-[18px_1fr] gap-3 py-2.5 relative before:content-[''] before:w-3 before:h-3 before:rounded-full before:mt-1 before:z-10 after:content-[''] after:absolute after:left-1.25 after:top-5.5 after:-bottom-1.5 after:w-0.5 after:bg-border-base last:after:hidden"
               [class]="item.dotBeforeClass"
             >
-              <div class="flex justify-between gap-[10px] flex-wrap items-center">
-                <div>
-                  <b>{{ item.h.h }}</b>
-                  <div class="text-[12px] text-ink-muted">
-                    {{ item.h.t === 'T' ? 'Técnico' : 'Presupuestal' }} · programado
-                    {{ formatDate(item.h.f) }}{{ item.h.real ? ' · real ' + formatDate(item.h.real) : '' }}
+              <div class="flex flex-col gap-2">
+                <div class="flex justify-between gap-2.5 flex-wrap items-center">
+                  <div>
+                    <b>{{ item.h.h }}</b>
+                    <div class="text-[12px] text-ink-muted">
+                      {{ item.h.t === 'T' ? 'Técnico' : 'Presupuestal' }} · programado
+                      {{ formatDate(item.h.f) }}{{ item.h.real ? ' · real ' + formatDate(item.h.real) : '' }}
+                    </div>
+                  </div>
+                  <div class="flex gap-2 items-center flex-wrap">
+                    <span
+                      class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
+                      [class]="item.badgeClass"
+                    >
+                      {{ item.badgeText }}
+                    </span>
+                    @if (!item.done && canEditProject()) {
+                      <button
+                        type="button"
+                        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                        (click)="startReprogramHito(item.h.id, item.h.f)"
+                      >
+                        Reprogramar
+                      </button>
+                    }
+                    @if (item.linkedRisk; as rk) {
+                      <button
+                        type="button"
+                        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                        (click)="openRiskDrawer(rk.id)"
+                      >
+                        {{ rk.id }}
+                      </button>
+                    } @else if (!item.done && canEditProject()) {
+                      <button
+                        type="button"
+                        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong inline-flex items-center gap-1 hover:bg-azul-soft/50"
+                        (click)="openNewRiskForHito(item.h.id)"
+                      >
+                        <app-icon name="plus" [size]="12" /> Riesgo
+                      </button>
+                    }
                   </div>
                 </div>
-                <div class="flex gap-2 items-center">
-                  <span
-                    class="inline-flex items-center gap-[5px] py-[3px] px-[9px] rounded-full text-[11.5px] font-bold whitespace-nowrap"
-                    [class]="item.badgeClass"
-                  >
-                    {{ item.badgeText }}
-                  </span>
-                  @if (item.linkedRisk; as rk) {
+
+                @if (editingHitoId() === item.h.id) {
+                  <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-surface-subtle border border-border-base text-[12.5px]">
+                    <input
+                      type="date"
+                      class="border border-border-strong rounded-[7px] py-1.25 px-2 bg-surface-card text-gris-estructura"
+                      [value]="newHitoDate()"
+                      (change)="onNewHitoDateChange($event)"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Motivo o documento de reprogramación…"
+                      class="flex-1 min-w-50 border border-border-strong rounded-[7px] py-1.25 px-2.5 bg-surface-card text-gris-estructura"
+                      [value]="newHitoReason()"
+                      (input)="onNewHitoReasonInput($event)"
+                    />
                     <button
                       type="button"
-                      class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
-                      (click)="openRiskDrawer(rk.id)"
+                      class="py-1.25 px-2.5 rounded-[7px] font-semibold bg-azul-institucional text-white border-0 cursor-pointer"
+                      (click)="saveReprogramHito(item.h.id)"
                     >
-                      {{ rk.id }}
+                      Guardar
                     </button>
-                  } @else if (!item.done && canEditProject()) {
                     <button
                       type="button"
-                      class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong inline-flex items-center gap-1 hover:bg-azul-soft/50"
-                      (click)="openNewRiskForHito(item.h.id)"
+                      class="py-1.25 px-2.5 rounded-[7px] font-semibold bg-surface-card text-ink-muted border border-border-strong cursor-pointer"
+                      (click)="cancelReprogramHito()"
                     >
-                      <app-icon name="plus" [size]="12" /> Riesgo
+                      Cancelar
                     </button>
-                  }
-                </div>
+                  </div>
+                }
               </div>
             </div>
           }
@@ -395,12 +552,12 @@
 
       <!-- TAB 4: PRESUPUESTO Y CONTRATO -->
       @case ('pc') {
-        <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
+        <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
           <h4 class="m-0 mb-2 text-[14px] font-bold">Presupuesto 2026</h4>
           @for (st of budgetRows(); track st.label) {
-            <div class="grid grid-cols-[120px_1fr_130px] gap-[10px] items-center text-[13px] mb-2">
+            <div class="grid grid-cols-[120px_1fr_130px] gap-2.5 items-center text-[13px] mb-2">
               <span>{{ st.label }}</span>
-              <div class="h-[14px] rounded-[6px] bg-border-base overflow-hidden">
+              <div class="h-3.5 rounded-md bg-border-base overflow-hidden">
                 <svg
                   class="w-full h-full block"
                   role="img"
@@ -429,49 +586,49 @@
           </div>
         </div>
 
-        <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
+        <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
           <h4 class="m-0 mb-2 text-[14px] font-bold">Contrato</h4>
           <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
-            <div class="bg-surface-subtle rounded-[10px] py-[10px] px-3">
+            <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Ejecutor</div>
               <b>{{ p.contrato.ejecutor }}</b>
             </div>
-            <div class="bg-surface-subtle rounded-[10px] py-[10px] px-3">
+            <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Supervisión / inspección</div>
               <b>{{ p.contrato.supervisor }}</b>
             </div>
-            <div class="bg-surface-subtle rounded-[10px] py-[10px] px-3">
+            <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Monto contratado</div>
               <b>{{ formatSoles(p.contrato.monto) }}</b>
             </div>
-            <div class="bg-surface-subtle rounded-[10px] py-[10px] px-3">
+            <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Inicio</div>
               <b>{{ formatDate(p.contrato.inicio) }}</b>
             </div>
-            <div class="bg-surface-subtle rounded-[10px] py-[10px] px-3">
+            <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Término</div>
               <b class="inline-flex items-center gap-1.5 flex-wrap">
                 {{ formatDate(p.contrato.fin) }}
                 @if (contractDueDays(); as cd) {
                   <span
-                    class="inline-flex items-center py-[2px] px-2 rounded-full text-[11px] font-bold bg-risk-mid-bg text-risk-mid-text"
+                    class="inline-flex items-center py-0.5 px-2 rounded-full text-[11px] font-bold bg-risk-mid-bg text-risk-mid-text"
                   >
                     VENCE EN {{ cd }} D
                   </span>
                 }
               </b>
             </div>
-            <div class="bg-surface-subtle rounded-[10px] py-[10px] px-3">
+            <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Adicionales</div>
               <b>{{ p.contrato.adic }}</b>
             </div>
-            <div class="bg-surface-subtle rounded-[10px] py-[10px] px-3">
+            <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Carta fianza vence</div>
               <b class="inline-flex items-center gap-1.5 flex-wrap">
                 {{ p.contrato.garantia ? formatDate(p.contrato.garantia) : 'No aplica' }}
                 @if (garantiaDueSoon()) {
                   <span
-                    class="inline-flex items-center py-[2px] px-2 rounded-full text-[11px] font-bold bg-risk-high-bg text-risk-high-text"
+                    class="inline-flex items-center py-0.5 px-2 rounded-full text-[11px] font-bold bg-risk-high-bg text-risk-high-text"
                   >
                     POR VENCER
                   </span>
@@ -483,13 +640,101 @@
             Fuente en el sistema: SEACE y registro del administrador de contrato.
           </div>
         </div>
+
+        <!-- Valorizaciones (v12) -->
+        @if (valorizaciones().length > 0) {
+          <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">
+            <h4 class="m-0 mb-2.5 text-[14px] font-bold">Valorizaciones</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-[12.5px]">
+                <thead>
+                  <tr>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">N.º</th>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Periodo</th>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Monto</th>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Estado</th>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Fecha de pago</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (v of valorizaciones().slice().reverse(); track v.n) {
+                    <tr class="border-b border-border-base last:border-b-0">
+                      <td class="py-2 px-2.5 font-semibold">{{ v.n }}</td>
+                      <td class="py-2 px-2.5">{{ v.per }}</td>
+                      <td class="py-2 px-2.5">{{ formatSoles(v.monto) }}</td>
+                      <td class="py-2 px-2.5">
+                        <span
+                          class="inline-flex items-center py-0.5 px-2 rounded-full text-[11px] font-bold"
+                          [class]="v.est === 'Pagada' ? 'bg-risk-low-bg text-risk-low-text' : 'bg-risk-mid-bg text-risk-mid-text'"
+                        >
+                          {{ v.est.toUpperCase() }}
+                        </span>
+                      </td>
+                      <td class="py-2 px-2.5">{{ v.pago ? formatDate(v.pago) : '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        <!-- Cartas Fianza (v12) -->
+        <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">
+          <h4 class="m-0 mb-2.5 text-[14px] font-bold">Cartas fianza</h4>
+          @if (cartasFianza().length === 0) {
+            <div class="text-[12.5px] text-ink-muted">
+              No aplica: solo se exigen en contratos por contrata.
+            </div>
+          } @else {
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-[12.5px]">
+                <thead>
+                  <tr>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Carta fianza</th>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Empresa</th>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Monto</th>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Vence</th>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (cf of cartasFianza(); track cf.id) {
+                    <tr class="border-b border-border-base last:border-b-0">
+                      <td class="py-2 px-2.5">
+                        <b>{{ cf.tipo }}</b>
+                        <div class="text-[11.5px] text-ink-muted">{{ cf.de }}</div>
+                      </td>
+                      <td class="py-2 px-2.5">{{ cf.emp }}</td>
+                      <td class="py-2 px-2.5">{{ formatSoles(cf.monto) }}</td>
+                      <td class="py-2 px-2.5 whitespace-nowrap">
+                        {{ formatDate(cf.vence) }}
+                        @if (cf.upd) {
+                          <span class="text-[11px] text-ink-muted">(actualizada)</span>
+                        }
+                      </td>
+                      <td class="py-2 px-2.5">
+                        <span
+                          class="inline-flex items-center py-0.5 px-2 rounded-full text-[11px] font-bold"
+                          [class]="v12.getCartaFianzaStatus(cf.vence).badgeClass"
+                        >
+                          {{ v12.getCartaFianzaStatus(cf.vence).label }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
       }
 
       <!-- TAB 5: RIESGOS -->
       @case ('riesgos') {
         @if (auth.isUpp()) {
           <div
-            class="bg-risk-mid-bg border border-risk-mid/40 text-risk-mid-text rounded-[8px] py-[10px] px-[14px] flex items-center justify-between gap-[10px] flex-wrap text-[13px]"
+            class="bg-risk-mid-bg border border-risk-mid/40 text-risk-mid-text rounded-lg py-2.5 px-3.5 flex items-center justify-between gap-2.5 flex-wrap text-[13px]"
           >
             <span>
               Como UPP puedes <b>notificar</b> un riesgo (por ejemplo, presupuestal).
@@ -497,7 +742,7 @@
             </span>
             <button
               type="button"
-              class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0"
+              class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0"
               (click)="openNewRiskForHito('')"
             >
               Notificar riesgo
@@ -509,14 +754,14 @@
           <div class="flex justify-between gap-2 flex-wrap">
             <button
               type="button"
-              class="py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+              class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
               (click)="markRisksReviewed()"
             >
               Riesgos revisados, sin cambios
             </button>
             <button
               type="button"
-              class="py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-[7px] bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+              class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
               (click)="openNewRiskForHito('')"
             >
               <app-icon name="plus" [size]="15" /> Registrar riesgo
@@ -531,21 +776,21 @@
         <app-risk-table [risks]="projectRisks()" [showProject]="false" />
 
         @if (canEditProject() && frequentSuggestions().length > 0) {
-          <div class="border border-border-base rounded-[8px] p-[14px] bg-surface-card">
-            <h4 class="m-0 mb-[2px] text-[14px] font-bold">
+          <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
+            <h4 class="m-0 mb-0.5 text-[14px] font-bold">
               Riesgos frecuentes que aún no están registrados
             </h4>
-            <div class="text-[12px] text-ink-muted mb-[10px]">
+            <div class="text-[12px] text-ink-muted mb-2.5">
               Según la etapa ({{ p.etapa.toLowerCase() }}) y la zona ({{ projectZona().toLowerCase() }}).
               Catálogo inicial [por validar con UPP].
             </div>
             @for (sug of frequentSuggestions(); track sug.k) {
               <div
-                class="flex items-center justify-between gap-[10px] py-[9px] border-b border-border-base last:border-b-0 text-[13px]"
+                class="flex items-center justify-between gap-2.5 py-2.25 border-b border-border-base last:border-b-0 text-[13px]"
               >
                 <span class="flex-1">
                   <span
-                    class="inline-flex items-center py-[2px] px-2 rounded-full text-[11px] font-bold mr-1.5"
+                    class="inline-flex items-center py-0.5 px-2 rounded-full text-[11px] font-bold mr-1.5"
                     [class]="getRiskBadgeClass(getSuggestionLevel(sug.p, sug.i))"
                   >
                     {{ getSuggestionLevel(sug.p, sug.i) }}
@@ -555,7 +800,7 @@
                 </span>
                 <button
                   type="button"
-                  class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                  class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                   (click)="openNewRiskWithSuggestion(sug.k)"
                 >
                   Registrar
@@ -572,7 +817,7 @@
           <div class="flex justify-end">
             <button
               type="button"
-              class="py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-[7px] bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+              class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
               (click)="openNewCommitment()"
             >
               <app-icon name="plus" [size]="15" /> Nuevo compromiso
@@ -581,7 +826,7 @@
         }
 
         @if (projectCommitments().length === 0) {
-          <div class="text-center py-[26px] px-3 text-ink-muted">
+          <div class="text-center py-6.5 px-3 text-ink-muted">
             Sin compromisos registrados.
           </div>
         } @else {
@@ -589,11 +834,11 @@
             @for (c of projectCommitments(); track c.id) {
               <button
                 type="button"
-                class="flex items-center gap-3 py-[11px] px-[14px] border border-border-base rounded-[12px] bg-transparent w-full text-left cursor-pointer hover:bg-azul-soft/50"
+                class="flex items-center gap-3 py-2.75 px-3.5 border border-border-base rounded-xl bg-transparent w-full text-left cursor-pointer hover:bg-azul-soft/50"
                 (click)="openCommitmentDrawer(c.id)"
               >
                 <span
-                  class="w-[10px] h-[10px] rounded-full shrink-0"
+                  class="w-2.5 h-2.5 rounded-full shrink-0"
                   [class]="getCommitmentDotClass(c.est, c.f)"
                 ></span>
                 <span class="flex-1">
@@ -612,7 +857,7 @@
 
       <!-- TAB 7: AYUDA MEMORIA -->
       @case ('am') {
-        <div class="flex justify-between gap-[10px] items-center flex-wrap">
+        <div class="flex justify-between gap-2.5 items-center flex-wrap">
           <div
             class="inline-flex border border-border-base rounded-[7px] overflow-hidden bg-surface-card"
             role="group"
@@ -620,7 +865,7 @@
           >
             <button
               type="button"
-              class="py-[6px] px-[11px] text-[12.5px] font-semibold border-0 cursor-pointer"
+              class="py-1.5 px-2.75 text-[12.5px] font-semibold border-0 cursor-pointer"
               [class.bg-azul-institucional]="amType() === 'ej'"
               [class.text-white]="amType() === 'ej'"
               [class.bg-transparent]="amType() !== 'ej'"
@@ -631,7 +876,7 @@
             </button>
             <button
               type="button"
-              class="py-[6px] px-[11px] text-[12.5px] font-semibold border-0 cursor-pointer"
+              class="py-1.5 px-2.75 text-[12.5px] font-semibold border-0 cursor-pointer"
               [class.bg-azul-institucional]="amType() === 'rg'"
               [class.text-white]="amType() === 'rg'"
               [class.bg-transparent]="amType() !== 'rg'"
@@ -646,7 +891,7 @@
             <div class="flex gap-2 flex-wrap">
               <button
                 type="button"
-                class="py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-[7px] bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                 title="Copiar el texto plano de la ayuda memoria"
                 (click)="copyAyudaMemoriaText()"
               >
@@ -655,7 +900,7 @@
               @if (auth.canExportWordDraft()) {
                 <button
                   type="button"
-                  class="py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-[7px] bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                  class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                   title="Para ajustar el texto antes de emitirlo"
                   (click)="exportWordDraft()"
                 >
@@ -664,7 +909,7 @@
               }
               <button
                 type="button"
-                class="py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-[7px] bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+                class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
                 (click)="exportOfficialPdf()"
               >
                 <app-icon name="download" [size]="16" /> Descargar PDF

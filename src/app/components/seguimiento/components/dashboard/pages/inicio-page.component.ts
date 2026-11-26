@@ -3,7 +3,6 @@ import { Router } from '@angular/router';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
-import { UNIDADES_OPERATIVAS } from '../../../data/seed-projects.data';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { IconName } from '../../shared/icons/icon-registry';
 import { CountUpComponent } from '../../shared/ui/count-up/count-up.component';
@@ -29,7 +28,7 @@ import {
   isAtrasado,
   isSegOk,
 } from '../../cartera/domain/project-projection.rules';
-import { EstadoProyecto, UnidadOperativa } from '../../cartera/models/ssp.models';
+import { EstadoProyecto, UNIDADES_OPERATIVAS, UnidadOperativa } from '../../cartera/models/ssp.models';
 import {
   isActiveRisk,
   isCritRisk,
@@ -59,7 +58,7 @@ const ESTADO_LEGEND: ReadonlyArray<{ estado: EstadoProyecto; colorVar: string }>
   standalone: true,
   imports: [IconComponent, CountUpComponent, MapaComponent, RiskMatrixComponent, RiskTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-[18px] w-full min-w-0' },
+  host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './inicio-page.component.html',
   styleUrl: './inicio-page.component.css',
 })
@@ -116,7 +115,7 @@ export class InicioPageComponent {
         .forEach((p) =>
           pend.push({
             t: 'Registrar el avance de la semana',
-            s: p.corto,
+            s: p.nombre,
             f: '',
             action: 'seg',
             cui: p.cui,
@@ -129,7 +128,7 @@ export class InicioPageComponent {
             if (a.est !== 'Atendida' && a.f && diffDays(a.f, CORTE_FECHA) <= 7) {
               pend.push({
                 t: a.t,
-                s: `${byCui[r.cui]?.corto} · ${r.id}`,
+                s: `${byCui[r.cui]?.nombre} · ${r.id}`,
                 f: a.f,
                 action: 'risk',
                 id: r.id,
@@ -143,7 +142,7 @@ export class InicioPageComponent {
         .forEach((p) =>
           pend.push({
             t: 'Sin registro semanal',
-            s: `${p.corto} · ${this.auth.formatAreaLabel(p.uo)}`,
+            s: `${p.nombre} · ${this.auth.formatAreaLabel(p.uo)}`,
             f: '',
             action: 'proj',
             cui: p.cui,
@@ -159,7 +158,7 @@ export class InicioPageComponent {
         .forEach((r) =>
           pend.push({
             t: 'Riesgo alto sin plan',
-            s: `${byCui[r.cui]?.corto} · ${r.id}`,
+            s: `${byCui[r.cui]?.nombre} · ${r.id}`,
             f: r.flim,
             action: 'risk',
             id: r.id,
@@ -171,7 +170,7 @@ export class InicioPageComponent {
         .forEach((c) =>
           pend.push({
             t: c.dec,
-            s: `${byCui[c.cui]?.corto} · ${c.resp}`,
+            s: `${byCui[c.cui]?.nombre} · ${c.resp}`,
             f: c.f,
             action: 'comp',
             id: c.id,
@@ -182,7 +181,7 @@ export class InicioPageComponent {
         .forEach((r) =>
           pend.push({
             t: 'Decidir: ' + r.evento,
-            s: `${byCui[r.cui]?.corto} · ${r.id}`,
+            s: `${byCui[r.cui]?.nombre} · ${r.id}`,
             f: r.flim,
             action: 'risk',
             id: r.id,
@@ -197,7 +196,7 @@ export class InicioPageComponent {
           pend.push({
             top: 1,
             t: 'Revisar riesgo notificado por la UPP',
-            s: `${byCui[r.cui]?.corto} · ${r.id}`,
+            s: `${byCui[r.cui]?.nombre} · ${r.id}`,
             f: '',
             action: 'risk',
             id: r.id,
@@ -211,7 +210,7 @@ export class InicioPageComponent {
           pend.push({
             top: 1,
             t: 'Corregir la observación de ' + this.auth.getUserById(r.valBy).nombre,
-            s: `${byCui[r.cui]?.corto} · ${r.id}`,
+            s: `${byCui[r.cui]?.nombre} · ${r.id}`,
             f: '',
             action: 'risk',
             id: r.id,
@@ -226,7 +225,7 @@ export class InicioPageComponent {
             pend.push({
               top: 1,
               t: 'Validar riesgo de ' + this.auth.getUserById(r.act || r.por).nombre,
-              s: `${byCui[r.cui]?.corto} · ${r.id}`,
+              s: `${byCui[r.cui]?.nombre} · ${r.id}`,
               f: '',
               action: 'risk',
               id: r.id,
@@ -242,7 +241,7 @@ export class InicioPageComponent {
           pend.push({
             top: 1,
             t: 'Notificación sin respuesta de ' + this.auth.formatAreaLabel(byCui[r.cui]?.uo || ''),
-            s: `${byCui[r.cui]?.corto} · ${r.id}`,
+            s: `${byCui[r.cui]?.nombre} · ${r.id}`,
             f: '',
             action: 'risk',
             id: r.id,

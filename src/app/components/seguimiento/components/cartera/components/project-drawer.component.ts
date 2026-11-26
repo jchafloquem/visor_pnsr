@@ -7,8 +7,10 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { RiskTableComponent } from '../../shared/ui/risk-table.component';
@@ -21,6 +23,7 @@ import {
   buildAmPlainText,
   buildAmRiesgos,
 } from '../../reportes/domain/ayuda-memoria.builder';
+import { HttpProyectosRepository } from '../data-access/http-proyectos.repository';
 import { SspDomainStore } from '../data-access/ssp-domain.store';
 import {
   buildIaTexto,
@@ -37,6 +40,7 @@ type ProjectDrawerTab = 'res' | 'av' | 'hitos' | 'pc' | 'riesgos' | 'comp' | 'am
   selector: 'app-project-drawer',
   standalone: true,
   imports: [
+    RouterLink,
     IconComponent,
     CurvaSComponent,
     SparklineComponent,
@@ -52,18 +56,54 @@ export class ProjectDrawerComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  readonly v12 = inject(SspV12FeaturesService);
+  private readonly httpRepo = inject(HttpProyectosRepository);
+
+  readonly isSaldoObra = computed(() => {
+    const p = this.project();
+    return p ? this.v12.isSaldoObra(p) : false;
+  });
+
+  readonly cartasFianza = computed(() => {
+    const p = this.project();
+    return p ? this.v12.getCartasFianza(p) : [];
+  });
+
+  readonly valorizaciones = computed(() => {
+    const p = this.project();
+    return p ? this.v12.getValorizaciones(p) : [];
+  });
+
+  readonly googleMapsUrl = computed(() => {
+    const p = this.project();
+    return p ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : '';
+  });
 
   readonly cui = input.required<string>();
   readonly initialTab = input<string>('res');
 
   readonly activeTab = signal<ProjectDrawerTab>('res');
   readonly amType = signal<'ej' | 'rg'>('ej');
-  readonly corte = CORTE_FECHA;
+  readonly editingHitoId = signal<string | null>(null);
+  readonly newHitoDate = signal<string>('');
+  readonly newHitoReason = signal<string>('');
+  readonly conciliatingId = signal<number | null>(null);
+  readonly conciliationComment = signal<string>('');
+
+  readonly contrastes = computed(() => this.store.contrastesByCui()[this.cui()] ?? []);
+
+  get corte(): string {
+    return this.auth.fechaCorte();
+  }
 
   readonly previousDrawer = this.layout.previousDrawer;
 
   constructor() {
     effect(() => {
+      const targetCui = this.cui();
+      if (targetCui && this.auth.hasBackendSession()) {
+        this.store.loadFicha360(targetCui);
+      }
       const tab = this.initialTab() as ProjectDrawerTab;
       if (['res', 'av', 'hitos', 'pc', 'riesgos', 'comp', 'am'].includes(tab)) {
         this.activeTab.set(tab);
@@ -136,14 +176,14 @@ export class ProjectDrawerComponent {
 
   readonly proyeccion = computed(() => {
     const p = this.project();
-    return p ? computeProyeccion(p, CORTE_FECHA) : null;
+    return p ? computeProyeccion(p, this.auth.fechaCorte()) : null;
   });
 
   readonly iaLectura = computed(() => {
     const p = this.project();
     const o = this.proyeccion();
     if (!p || !o) return null;
-    return buildIaTexto(p, o, this.projectRisks(), this.store.parametros(), CORTE_FECHA);
+    return buildIaTexto(p, o, this.projectRisks(), this.store.parametros(), this.auth.fechaCorte());
   });
 
   readonly assignedUserName = computed(() => {
@@ -154,10 +194,11 @@ export class ProjectDrawerComponent {
   readonly curvaSPoints = computed<readonly CurvaSWeeklyPoint[] | null>(() => {
     const p = this.project();
     if (!p || !p.cv) return null;
+    const corte = this.auth.fechaCorte();
     const sg = this.store.seguimientos()[p.cui];
-    const hasRecentSeg = !!sg && diffDays(CORTE_FECHA, sg.f) <= 6;
+    const hasRecentSeg = !!sg && diffDays(corte, sg.f) <= 6;
     return p.cv.map((pt) => {
-      if (pt.f === CORTE_FECHA && hasRecentSeg && sg) {
+      if (pt.f === corte && hasRecentSeg && sg) {
         return {
           ...pt,
           recordedBy: this.auth.getUserById(sg.u).nombre,
@@ -171,13 +212,14 @@ export class ProjectDrawerComponent {
   readonly enrichedHitos = computed(() => {
     const p = this.project();
     if (!p) return [];
+    const corte = this.auth.fechaCorte();
     const rs = this.projectRisks();
     const params = this.store.parametros();
     const anticip =
       params.exc[p.cui]?.hito ?? params.dias[p.uo]?.hito ?? 15;
 
     return p.hitos.map((h) => {
-      const d = diffDays(h.f, CORTE_FECHA);
+      const d = diffDays(h.f, corte);
       const done = h.est === 'Cumplido' || !!h.real;
       const linkedRisk = rs.find((r) => r.hito === h.id) || null;
       const dotBeforeClass = done
@@ -226,14 +268,14 @@ export class ProjectDrawerComponent {
   readonly contractDueDays = computed(() => {
     const p = this.project();
     if (!p || !p.contrato.fin) return null;
-    const d = diffDays(p.contrato.fin, CORTE_FECHA);
+    const d = diffDays(p.contrato.fin, this.auth.fechaCorte());
     return d >= 0 && d <= 30 ? d : null;
   });
 
   readonly garantiaDueSoon = computed(() => {
     const p = this.project();
     if (!p || !p.contrato.garantia) return false;
-    return diffDays(p.contrato.garantia, CORTE_FECHA) <= 30;
+    return diffDays(p.contrato.garantia, this.auth.fechaCorte()) <= 30;
   });
 
   readonly frequentSuggestions = computed(() => {
@@ -248,6 +290,7 @@ export class ProjectDrawerComponent {
   readonly amDocument = computed(() => {
     const p = this.project();
     if (!p) return null;
+    const corte = this.auth.fechaCorte();
     if (this.amType() === 'ej') {
       return buildAmEjecutiva(
         p,
@@ -255,7 +298,7 @@ export class ProjectDrawerComponent {
         this.store.compromisos(),
         this.store.seguimientos(),
         this.store.parametros(),
-        CORTE_FECHA
+        corte
       );
     }
     return buildAmRiesgos(
@@ -263,7 +306,7 @@ export class ProjectDrawerComponent {
       this.store.riesgos(),
       this.store.revisiones(),
       this.store.parametros(),
-      CORTE_FECHA
+      corte
     );
   });
 
@@ -300,7 +343,7 @@ export class ProjectDrawerComponent {
 
   getCommitmentDotClass(est: string, f: string): string {
     if (est === 'Cumplido') return 'bg-verde-eficiencia';
-    if (diffDays(f, CORTE_FECHA) < 0) return 'bg-rojo-nacional';
+    if (diffDays(f, this.auth.fechaCorte()) < 0) return 'bg-rojo-nacional';
     return 'bg-risk-mid';
   }
 
@@ -374,6 +417,85 @@ export class ProjectDrawerComponent {
     );
   }
 
+  startReprogramHito(hitoId: string, currentFecha: string): void {
+    this.editingHitoId.set(hitoId);
+    this.newHitoDate.set(currentFecha);
+    this.newHitoReason.set('');
+  }
+
+  cancelReprogramHito(): void {
+    this.editingHitoId.set(null);
+    this.newHitoDate.set('');
+    this.newHitoReason.set('');
+  }
+
+  onNewHitoDateChange(event: Event): void {
+    this.newHitoDate.set((event.target as HTMLInputElement).value);
+  }
+
+  onNewHitoReasonInput(event: Event): void {
+    this.newHitoReason.set((event.target as HTMLInputElement).value);
+  }
+
+  saveReprogramHito(hitoId: string): void {
+    const fechaNueva = this.newHitoDate().trim();
+    const motivo = this.newHitoReason().trim();
+    if (!fechaNueva || !motivo) {
+      this.layout.showToast('Indica la nueva fecha programada y el motivo de reprogramación');
+      return;
+    }
+
+    const cui = this.cui();
+    this.store.proyectos.update((list) =>
+      list.map((p) => {
+        if (p.cui !== cui) return p;
+        return {
+          ...p,
+          hitos: p.hitos.map((h) => (h.id === hitoId ? { ...h, f: fechaNueva } : h)),
+        };
+      })
+    );
+
+    const numId = Number(hitoId);
+    if (!Number.isNaN(numId) && this.auth.hasBackendSession()) {
+      this.httpRepo.reprogramarHito(cui, numId, fechaNueva, motivo).subscribe();
+    }
+
+    this.cancelReprogramHito();
+    this.layout.showToast('Hito reprogramado');
+  }
+
+  onConciliationCommentInput(event: Event): void {
+    this.conciliationComment.set((event.target as HTMLInputElement).value);
+  }
+
+  resolverContraste(contrasteId: number, decision: 'ACEPTADA' | 'CORREGIDA'): void {
+    const comentario =
+      this.conciliationComment().trim() ||
+      (decision === 'ACEPTADA'
+        ? 'Validado y aceptado en revisión semanal'
+        : 'Corregido según verificación física de campo');
+
+    const cui = this.cui();
+    this.httpRepo.conciliarContraste(cui, contrasteId, decision, comentario).subscribe((ok) => {
+      this.conciliatingId.set(null);
+      this.conciliationComment.set('');
+      if (ok) {
+        this.store.loadFicha360(cui);
+      } else {
+        this.store.contrastesByCui.update((prev) => ({
+          ...prev,
+          [cui]: (prev[cui] ?? []).map((c) =>
+            c.id === contrasteId
+              ? { ...c, estadoConciliacion: decision, comentarioConciliacion: comentario }
+              : c
+          ),
+        }));
+      }
+      this.layout.showToast(`Discrepancia de avance marcada como ${decision.toLowerCase()}`);
+    });
+  }
+
   copyAyudaMemoriaText(): void {
     const doc = this.amDocument();
     if (!doc) return;
@@ -398,11 +520,24 @@ export class ProjectDrawerComponent {
       this.layout.showToast('Tu perfil descarga la versión en PDF');
       return;
     }
+
+    if (this.auth.hasBackendSession()) {
+      const file = await firstValueFrom(
+        this.httpRepo.downloadAyudaMemoria(p.cui, this.amType(), 'docx')
+      );
+      if (file) {
+        this.triggerBlobDownload(file.blob, file.fileName);
+        this.store.refreshBitacora();
+        this.layout.showToast(`Descargando ${file.fileName}`);
+        return;
+      }
+    }
+
     const me = this.auth.currentUser();
     const kind = this.amType() === 'rg' ? 'AMR' : 'AME';
     const tr = this.store.recordExportTrace(
       kind,
-      `${p.corto} (CUI ${p.cui})`,
+      `${p.nombre} (CUI ${p.cui})`,
       'Word (borrador)',
       buildAmPlainText(doc)
     );
@@ -426,22 +561,34 @@ export class ProjectDrawerComponent {
       );
       return;
     }
-    this.layout.showToast('Preparando el PDF…');
+    this.layout.showToast('Preparando el PDF oficial en el servidor…');
     try {
-      const me = this.auth.currentUser();
-      const kind = this.amType() === 'rg' ? 'AMR' : 'AME';
-      const tr = this.store.recordExportTrace(
-        kind,
-        `${p.corto} (CUI ${p.cui})`,
-        'PDF',
-        buildAmPlainText(doc)
+      if (!this.auth.hasBackendSession()) {
+        this.layout.showToast('Inicia sesión con el servidor para descargar el PDF oficial');
+        return;
+      }
+      const file = await firstValueFrom(
+        this.httpRepo.downloadAyudaMemoria(p.cui, this.amType(), 'pdf')
       );
-      const { downloadOfficialPdf } = await import('../../../core/export/pdf-export.service');
-      await downloadOfficialPdf(doc, tr, me.nombre, this.auth.formatAreaLabel(me.area));
-      this.layout.showToast(`Descargando ${doc.file.replace('.docx', '.pdf')}`);
+      if (file) {
+        this.triggerBlobDownload(file.blob, file.fileName);
+        this.store.refreshBitacora();
+        this.layout.showToast(`Descargando ${file.fileName}`);
+        return;
+      }
+      this.layout.showToast('El servidor no devolvió el PDF. Inténtalo nuevamente.');
     } catch {
-      this.layout.showToast('No se pudo generar el PDF');
+      this.layout.showToast('No se pudo generar el PDF desde el servidor');
     }
+  }
+
+  private triggerBlobDownload(blob: Blob, fileName: string): void {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   goBack(): void {

@@ -1,0 +1,169 @@
+@if (project(); as p) {
+  <!-- Drawer Header -->
+  <div
+    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_72%,var(--color-celeste-agua)_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
+  >
+    <div>
+      @if (previousDrawer(); as prev) {
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.25 bg-white/16 border border-white/28 text-white py-1.25 px-2.75 rounded-[7px] text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
+          (click)="goBack()"
+        >
+          <app-icon name="chevron-left" [size]="16" />
+          {{ prev.label }}
+        </button>
+      }
+      <div class="text-[12px] opacity-90">Proyección mensual · {{ menWin().mesY }}</div>
+      <h3 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">{{ p.corto }}</h3>
+      <div class="text-[12px] opacity-90 mt-1">
+        CUI {{ p.cui }} · {{ auth.formatAreaLabel(p.uo) }} · {{ p.dist }}, {{ p.dep }}
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="bg-white/15 border-0 text-white w-9 h-9 rounded-[7px] cursor-pointer flex items-center justify-center hover:bg-white/25"
+      aria-label="Cerrar"
+      (click)="close()"
+    >
+      <app-icon name="close" [size]="18" />
+    </button>
+  </div>
+
+  <!-- Drawer Body -->
+  <div class="py-5 px-6 overflow-y-auto flex-1 min-h-0 flex flex-col gap-4">
+    @if (!menAbierto()) {
+      <div class="rounded-[10px] py-3 px-4 bg-surface-subtle border border-border-strong border-l-4 border-l-ink-muted text-[13px] flex items-center gap-2.5">
+        <app-icon name="lock" [size]="16" class="text-ink-muted shrink-0" />
+        <span>
+          <b>Proyección de {{ menWin().mesY }} cerrada</b> el {{ deadlineLabel() }}. Queda en solo
+          lectura para todos los usuarios.
+        </span>
+      </div>
+    }
+
+    <div class="bg-azul-soft/60 border border-azul-institucional/25 rounded-lg py-2.5 px-3 flex items-center gap-2.5 text-[13px]">
+      <span class="w-8 h-8 rounded-full bg-azul-institucional text-white grid place-items-center font-bold text-[12px] shrink-0">
+        {{ auth.userInitials() }}
+      </span>
+      <span>
+        @if (existing(); as reg) {
+          Registrada el <b>{{ formatDate(reg.f) }}</b>.
+          @if (menAbierto()) {
+            Puedes corregirla hasta el {{ deadlineLabel() }}.
+          }
+        } @else {
+          La registra <b>{{ auth.currentUser().nombre }}</b> · cierra el {{ deadlineLabel() }}.
+        }
+      </span>
+    </div>
+
+    <!-- 1. Meta al cierre del mes -->
+    <div class="border border-border-base rounded-xl p-4 bg-surface-card">
+      <h4 class="m-0 mb-3 text-[14px] font-bold text-azul-institucional">
+        1. Meta al cierre de {{ menWin().mes }}
+      </h4>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        @if (p.fis != null) {
+          <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
+            Avance físico esperado al cierre (%)
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.5"
+              [value]="fis()"
+              [disabled]="readOnly()"
+              class="border border-border-strong rounded-lg py-2 px-3 text-[14px] text-gris-estructura bg-surface-card"
+              (input)="onFisInput($event)"
+            />
+          </label>
+        }
+        <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
+          Devengado proyectado en el mes (S/)
+          <input
+            type="number"
+            min="0"
+            step="1000"
+            [value]="dev()"
+            [disabled]="readOnly()"
+            class="border border-border-strong rounded-lg py-2 px-3 text-[14px] text-gris-estructura bg-surface-card"
+            (input)="onDevInput($event)"
+          />
+        </label>
+      </div>
+      <div class="text-[12px] text-ink-muted mt-2">
+        Hoy: avance {{ p.fis != null ? p.fis + ' %' : '—' }} · devengado acumulado
+        {{ formatSoles(p.dev) }}.
+      </div>
+    </div>
+
+    <!-- 2. Por semana -->
+    <div class="border border-border-base rounded-xl p-4 bg-surface-card">
+      <h4 class="m-0 mb-3 text-[14px] font-bold text-azul-institucional">
+        2. Por semana (cortes de {{ menWin().mes }})
+      </h4>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-[13px]">
+          <thead>
+            <tr>
+              <th class="text-left py-2 px-2.5 border-b border-border-base text-[12px] text-ink-muted bg-surface-subtle">Corte</th>
+              @if (p.fis != null) {
+                <th class="text-left py-2 px-2.5 border-b border-border-base text-[12px] text-ink-muted bg-surface-subtle">Avance esperado (%)</th>
+              }
+              <th class="text-left py-2 px-2.5 border-b border-border-base text-[12px] text-ink-muted bg-surface-subtle">Hito o actividad clave de la semana</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of semanas(); track s.c; let i = $index) {
+              <tr class="border-b border-border-base last:border-b-0">
+                <td class="py-2 px-2.5 whitespace-nowrap font-medium">{{ formatDayLong(s.c) }}</td>
+                @if (p.fis != null) {
+                  <td class="py-2 px-2.5">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      [value]="s.fis ?? ''"
+                      [disabled]="readOnly()"
+                      class="w-24 border border-border-strong rounded-[7px] py-1.5 px-2 text-[13px] bg-surface-card text-gris-estructura"
+                      (input)="onSemanaFisInput(i, $event)"
+                    />
+                  </td>
+                }
+                <td class="py-2 px-2.5">
+                  <input
+                    type="text"
+                    [value]="s.h"
+                    [disabled]="readOnly()"
+                    placeholder="Ej.: vaciado de reservorio, valorización N.º 5…"
+                    class="w-full border border-border-strong rounded-[7px] py-1.5 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
+                    (input)="onSemanaHitoInput(i, $event)"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="py-3.5 px-6 border-t border-border-base flex justify-between gap-2.5 bg-surface-subtle items-center flex-wrap">
+    <span class="text-[12px] text-ink-muted">
+      {{ menAbierto() ? 'Cierra el ' + deadlineLabel() + '.' : 'Solo lectura.' }}
+    </span>
+    @if (!readOnly()) {
+      <button
+        type="button"
+        class="py-2 px-4 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        (click)="save()"
+      >
+        Guardar proyección de {{ p.corto }}
+      </button>
+    }
+  </div>
+}
