@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
+import { isSegOk } from '../../cartera/domain/project-projection.rules';
 import { AlertaSsp, SeveridadAlerta } from '../../cartera/models/ssp.models';
 
 @Component({
@@ -10,7 +12,7 @@ import { AlertaSsp, SeveridadAlerta } from '../../cartera/models/ssp.models';
   standalone: true,
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-[18px] w-full min-w-0' },
+  host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './alertas-page.component.html',
   styleUrl: './alertas-page.component.css',
 })
@@ -18,6 +20,15 @@ export class AlertasPageComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  readonly v12 = inject(SspV12FeaturesService);
+
+  readonly corteNotifications = computed(() => {
+    const ps = this.store.roleScopedProyectos();
+    const segs = this.store.seguimientos();
+    const pendSem = ps.filter((p) => !isSegOk(p, segs)).length;
+    const pendMen = ps.filter((p) => this.v12.isProyeccionPendiente(p.cui)).length;
+    return this.v12.getCorteNotificaciones(ps.length, pendSem, pendMen);
+  });
 
   readonly severityCards = computed<
     ReadonlyArray<{

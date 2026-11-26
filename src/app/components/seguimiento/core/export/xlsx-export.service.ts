@@ -1,4 +1,4 @@
-import { CORTE_FECHA } from '../config/institutional.constants';
+import { corteFechaSignal } from '../config/institutional.constants';
 import { formatDateShort } from '../../components/cartera/domain/project-projection.rules';
 import { ExportTraceItem } from '../../components/cartera/models/ssp.models';
 import { ExcelReportSpec } from '../../components/reportes/domain/ayuda-memoria.builder';
@@ -44,7 +44,7 @@ export function buildXlsxBlob(
 
   let sd =
     `<row r="1" ht="22" customHeight="1">${cell(rep.title, 1, 0, 3)}</row>` +
-    `<row r="2">${cell(`Corte: ${formatDateShort(CORTE_FECHA)} · Generado por ${userName} (${userAreaLabel}) el ${traceStr} · Documento de uso interno · Datos de ejemplo del prototipo`, 2, 0, 4)}</row>` +
+    `<row r="2">${cell(`Corte: ${formatDateShort(trace?.corte || corteFechaSignal())} · Generado por ${userName} (${userAreaLabel}) el ${traceStr} · Documento de uso interno institucional`, 2, 0, 4)}</row>` +
     `<row r="4" ht="30" customHeight="1">${head.map((h, c) => cell(h, 4, c, 1)).join('')}</row>`;
 
   rows.forEach((r, k) => {

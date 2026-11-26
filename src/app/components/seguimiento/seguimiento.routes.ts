@@ -1,5 +1,10 @@
 import { Routes } from '@angular/router';
-import { sspAuthGuard, uppRoleGuard } from './core/auth/auth.guard';
+import { HttpProyectosRepository } from './components/cartera/data-access/http-proyectos.repository';
+import {
+  PROYECTOS_REPOSITORY,
+  SspDomainStore,
+} from './components/cartera/data-access/ssp-domain.store';
+import { adminGuard, sspAuthGuard, uppRoleGuard } from './core/auth/auth.guard';
 
 export default [
   {
@@ -13,6 +18,10 @@ export default [
   {
     path: '',
     canActivate: [sspAuthGuard],
+    providers: [
+      { provide: PROYECTOS_REPOSITORY, useExisting: HttpProyectosRepository },
+      SspDomainStore,
+    ],
     loadComponent: () =>
       import('./components/layout/shell.component').then((m) => m.SspShellComponent),
     children: [
@@ -92,6 +101,15 @@ export default [
         loadComponent: () =>
           import('./components/parametros/pages/parametros-page.component').then(
             (m) => m.ParametrosPageComponent
+          ),
+      },
+      {
+        path: 'admin',
+        title: 'Administración del sistema · PNSR',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./components/admin/pages/admin-page.component').then(
+            (m) => m.AdminPageComponent
           ),
       },
     ],

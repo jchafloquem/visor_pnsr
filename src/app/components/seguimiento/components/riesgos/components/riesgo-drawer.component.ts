@@ -7,13 +7,14 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { CatalogosStore } from '../../../core/api/catalogos.store';
+import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import {
-  COORDINATOR_VALIDATOR_BY_UO,
-  SEED_SUGGESTIONS,
-} from '../../../data/seed-risks.data';
+  DEFAULT_RISK_SUGGESTIONS,
+  VALIDATOR_ROLE_LABEL_BY_UO,
+} from '../../../core/config/risk-oece.defaults';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { ProjectPickerComponent } from '../../shared/ui/project-picker/project-picker.component';
 import {
@@ -54,6 +55,8 @@ export class RiesgoDrawerComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  private readonly archivoService = inject(SspArchivoService);
+  private readonly catalogos = inject(CatalogosStore);
 
   readonly riskId = input<string | undefined>(undefined);
   readonly initialCui = input<string | undefined>(undefined);
@@ -70,22 +73,13 @@ export class RiesgoDrawerComponent {
   readonly probabilidadLabels = PROBABILIDAD_LABELS;
   readonly impactoLabels = IMPACTO_LABELS;
 
-  readonly componentesList = [
-    'General',
-    'Captación',
-    'Línea de conducción',
-    'Reservorio',
-    'Redes de distribución',
-    'UBS / alcantarillado',
-    'PTAR',
-  ];
+  get componentesList(): readonly string[] {
+    return this.catalogos.componentesObra();
+  }
 
-  readonly origenesList = [
-    'Seguimiento semanal',
-    'Matriz del expediente técnico',
-    'Visita de monitoreo',
-    'Notificado por la UPP',
-  ];
+  get origenesList(): readonly string[] {
+    return this.catalogos.origenesRiesgo();
+  }
 
   readonly estrategiasList: readonly EstrategiaRiesgo[] = [
     'Mitigar',
@@ -113,6 +107,9 @@ export class RiesgoDrawerComponent {
       this.observeComment.set('');
 
       if (id) {
+        if (this.auth.hasBackendSession()) {
+          this.store.loadRiesgoDetalle(id);
+        }
         const found = this.store.riesgos().find((r) => r.id === id);
         if (found) {
           const clone = JSON.parse(JSON.stringify(found)) as RiesgoSsp;
@@ -130,11 +127,11 @@ export class RiesgoDrawerComponent {
 
       const isSug = hitoArg.startsWith('sug:');
       const sugIdx = isSug ? +hitoArg.slice(4) : -1;
-      const sug = sugIdx >= 0 ? SEED_SUGGESTIONS[sugIdx] : null;
+      const sug = sugIdx >= 0 ? DEFAULT_RISK_SUGGESTIONS[sugIdx] : null;
 
       const newDraft: RiesgoSsp = {
         id: '',
-        cui: defaultProj.cui,
+        cui: defaultProj?.cui ?? '',
         hito: isSug ? '' : hitoArg,
         comp: 'General',
         cats: sug ? [...sug.cats] : me.rol === 'upp' ? ['Financieros'] : [],
@@ -151,10 +148,10 @@ export class RiesgoDrawerComponent {
         flim: '',
         acc: [],
         hist: [],
-        creado: CORTE_FECHA,
+        creado: this.auth.fechaCorte(),
         por: me.id,
         act: me.id,
-        actF: CORTE_FECHA,
+        actF: this.auth.fechaCorte(),
         val: '',
         valBy: '',
         valF: '',
@@ -252,7 +249,7 @@ export class RiesgoDrawerComponent {
   readonly coordinatorName = computed(() => {
     const p = this.project();
     if (!p) return '—';
-    return this.auth.getUserById(COORDINATOR_VALIDATOR_BY_UO[p.uo]).nombre;
+    return VALIDATOR_ROLE_LABEL_BY_UO[p.uo] ?? `Coordinación ${p.uo}`;
   });
 
   readonly suggestions = computed(() => {
@@ -310,7 +307,7 @@ export class RiesgoDrawerComponent {
   }
 
   isActionExpired(a: AccionRiesgoSsp): boolean {
-    return a.est !== 'Atendida' && !!a.f && diffDays(a.f, CORTE_FECHA) < 0;
+    return a.est !== 'Atendida' && !!a.f && diffDays(a.f, this.auth.fechaCorte()) < 0;
   }
 
   getRiskBadgeClass(level: NivelRiesgo): string {
@@ -393,7 +390,7 @@ export class RiesgoDrawerComponent {
   }
 
   applySuggestion(sugIdx: number): void {
-    const sug = SEED_SUGGESTIONS[sugIdx];
+    const sug = DEFAULT_RISK_SUGGESTIONS[sugIdx];
     if (!sug) return;
     this.draft.update((curr) => {
       if (!curr) return curr;
@@ -466,14 +463,28 @@ export class RiesgoDrawerComponent {
   onActionEvidenceSelected(index: number, event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
-    this.draft.update((curr) => {
-      if (!curr) return curr;
-      const acc = curr.acc.map((a, i) =>
-        i === index ? { ...a, ev: file.name, av: 100, est: 'Atendida' as const } : a
-      );
-      return { ...curr, acc };
-    });
-    this.layout.showToast('Evidencia cargada: acción atendida');
+
+    const currentCui = Number(this.draft()?.cui) || 0;
+    this.archivoService
+      .upload(file, 'PLAN_ACCION', currentCui, 'OFICIO')
+      .subscribe((meta) => {
+        this.draft.update((curr) => {
+          if (!curr) return curr;
+          const acc = curr.acc.map((a, i) =>
+            i === index
+              ? {
+                  ...a,
+                  ev: file.name,
+                  av: 100,
+                  est: 'Atendida' as const,
+                  archivoEvidenciaId: meta?.id ?? null,
+                }
+              : a
+          );
+          return { ...curr, acc };
+        });
+        this.layout.showToast('Evidencia cargada: acción atendida');
+      });
   }
 
   acceptProposed(): void {
@@ -489,7 +500,7 @@ export class RiesgoDrawerComponent {
         hist: [
           ...curr.hist,
           {
-            f: CORTE_FECHA,
+            f: this.auth.fechaCorte(),
             p: curr.p,
             i: curr.i,
             n: `Aceptado por ${this.auth.formatAreaLabel(p.uo)} (${me.nombre})`,
