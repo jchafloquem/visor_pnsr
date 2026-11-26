@@ -24,14 +24,14 @@
     [formGroup]="loginForm"
     (ngSubmit)="enviar()"
     novalidate
-    class="ssp-login-box relative z-10 flex w-full max-w-[400px] flex-col gap-3.5 rounded-[18px] border border-border-base bg-surface-card/95 p-7 shadow-xl backdrop-blur-xs"
+    class="ssp-login-box relative z-10 flex w-full max-w-100 flex-col gap-3.5 rounded-[18px] border border-border-base bg-surface-card/95 p-7 shadow-xl backdrop-blur-xs"
   >
     <img
       src="assets/images/logo_mvcs.png"
       alt="Perú · Ministerio de Vivienda, Construcción y Saneamiento"
       width="135"
       height="30"
-      class="h-[30px] w-[135px] object-contain"
+      class="h-7.5 w-33.75 object-contain"
     />
 
     <div>
@@ -95,36 +95,10 @@
 
     <button
       type="submit"
-      class="inline-flex min-h-[46px] w-full items-center justify-center rounded-[10px] border border-azul-institucional bg-azul-institucional px-4 text-sm font-semibold text-surface-card transition-colors hover:bg-azul-institucional-dark cursor-pointer"
+      [disabled]="loading()"
+      class="inline-flex min-h-11.5 w-full items-center justify-center rounded-[10px] border border-azul-institucional bg-azul-institucional px-4 text-sm font-semibold text-surface-card transition-colors hover:bg-azul-institucional-dark disabled:opacity-60 cursor-pointer"
     >
-      Ingresar
+      {{ loading() ? 'Ingresando…' : 'Ingresar' }}
     </button>
-
-    @if (demoEnabled) {
-      <details class="ssp-login-details">
-        <summary class="flex min-h-[32px] cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-azul-institucional select-none">
-          <span>Entrar como otro usuario de prueba</span>
-        </summary>
-        <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          @for (u of sspAuth.visibleUsers(); track u.id) {
-            <button
-              type="button"
-              (click)="entrarComoDemo(u)"
-              class="flex items-center gap-2.5 rounded-[10px] border border-border-base bg-surface-card px-2.5 py-2 text-left text-[13px] text-gris-estructura transition-colors hover:border-azul-institucional hover:bg-azul-soft cursor-pointer"
-            >
-              <span class="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-azul-institucional text-[11px] font-bold text-surface-card">
-                {{ sspAuth.getInitials(u.nombre) }}
-              </span>
-              <span class="min-w-0 flex-1">
-                <b class="block truncate">{{ u.nombre }}</b>
-                <span class="block truncate text-xs text-ink-muted">
-                  {{ u.rol === 'dir' ? 'Dirección Ejecutiva' : u.cargo + ' · ' + sspAuth.formatAreaLabel(u.area) }}
-                </span>
-              </span>
-            </button>
-          }
-        </div>
-      </details>
-    }
   </form>
 </div>

@@ -1,3 +1,5 @@
+import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,20 +24,24 @@ function createMemoryStorage(): Storage {
 }
 
 describe('AuthLoginInstitutionalComponent', () => {
+  let httpMock: HttpTestingController;
+
   beforeEach(() => {
     vi.stubGlobal('localStorage', createMemoryStorage());
   });
 
   afterEach(() => {
+    httpMock?.verify();
     vi.unstubAllGlobals();
   });
 
-  it('validates invalid credentials and navigates on demo user click', () => {
+  it('validates invalid credentials and authenticates via POST /api/v1/auth/login', () => {
     TestBed.configureTestingModule({
       imports: [AuthLoginInstitutionalComponent],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
 
+    httpMock = TestBed.inject(HttpTestingController);
     const router = TestBed.inject(Router);
     const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
@@ -46,10 +52,41 @@ describe('AuthLoginInstitutionalComponent', () => {
     comp.enviar();
     expect(comp.error()).toContain('correo institucional válido');
 
-    const firstDemo = comp.sspAuth.allUsers[0];
-    comp.entrarComoDemo(firstDemo);
+    comp.loginForm.setValue({
+      correo: 'cmendoza@vivienda.gob.pe',
+      clave: 'PasswordSegura2026!',
+    });
+    comp.enviar();
+
+    const req = httpMock.expectOne('/api/v1/auth/login');
+    expect(req.request.method).toBe('POST');
+    req.flush({
+      accessToken: 'jwt-test',
+      refreshToken: 'ref-test',
+      expiraEn: '2026-12-31T00:00:00Z',
+      perfil: {
+        usuario: {
+          id: 1,
+          correo: 'cmendoza@vivienda.gob.pe',
+          nombre: 'Carla Mendoza',
+          cargo: 'Coordinadora UPP',
+          area: 'UPP',
+          sub: 'Planeamiento',
+          rol: 'upp',
+          valida: true,
+        },
+        roles: ['UPP'],
+        permisos: ['proyectos.ver'],
+        alcanceUnidades: [],
+        menu: [],
+        fechaCorte: '2026-11-25',
+      },
+    });
+
     expect(comp.error()).toBeNull();
     expect(comp.sspAuth.isLoggedIn()).toBe(true);
+    expect(comp.sspAuth.currentUser().nombre).toBe('Carla Mendoza');
     expect(navSpy).toHaveBeenCalledWith(['/seguimiento/dashboard']);
+    expect(TestBed.inject(HttpClient)).toBeTruthy();
   });
 });

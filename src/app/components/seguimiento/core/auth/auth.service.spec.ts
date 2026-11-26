@@ -18,9 +18,16 @@ describe('SspAuthService', () => {
     storage.clearAll();
   });
 
-  it('switches roles and evaluates permissions accurately', () => {
-    // Ana Torres (reg, UTP, non-validator)
-    auth.loginAsUser('ana');
+  it('evaluates role-based and token permissions accurately', () => {
+    auth.applySessionUser({
+      id: '10',
+      nombre: 'Especialista UTP',
+      cargo: 'Especialista',
+      area: 'UTP',
+      sub: 'Obras',
+      rol: 'reg',
+      valida: false,
+    });
     expect(auth.isLoggedIn()).toBe(true);
     expect(auth.isRegistrador()).toBe(true);
     expect(auth.canEditUnit('UTP')).toBe(true);
@@ -29,25 +36,43 @@ describe('SspAuthService', () => {
     expect(auth.canPrioritize()).toBe(false);
     expect(auth.canExportWordDraft()).toBe(false);
 
-    // Luis Quispe (reg, UTP, validator)
-    auth.loginAsUser('luis');
+    auth.applySessionUser({
+      id: '11',
+      nombre: 'Coordinador UTP',
+      cargo: 'Coordinador',
+      area: 'UTP',
+      sub: 'Coordinación',
+      rol: 'reg',
+      valida: true,
+    });
     expect(auth.canValidateUnit('UTP')).toBe(true);
     expect(auth.canExportWordDraft()).toBe(true);
 
-    // Carla Mendoza (UPP)
-    auth.loginAsUser('carla');
+    auth.applySessionUser({
+      id: '12',
+      nombre: 'Especialista UPP',
+      cargo: 'Coordinadora UPP',
+      area: 'UPP',
+      sub: 'Planeamiento',
+      rol: 'upp',
+    });
     expect(auth.isUpp()).toBe(true);
     expect(auth.canPrioritize()).toBe(true);
     expect(auth.canExportWordDraft()).toBe(true);
     expect(auth.canExportProject('AMAZONÍA RURAL')).toBe(true);
 
-    // Dirección Ejecutiva
-    auth.loginAsUser('de');
+    auth.applySessionUser({
+      id: '13',
+      nombre: 'Dirección Ejecutiva',
+      cargo: 'Directora Ejecutiva',
+      area: 'DE',
+      sub: 'Dirección',
+      rol: 'dir',
+    });
     expect(auth.isDirector()).toBe(true);
     expect(auth.canPrioritize()).toBe(true);
     expect(auth.canExportWordDraft()).toBe(false);
 
-    // Logout
     auth.logout();
     expect(auth.isLoggedIn()).toBe(false);
   });
