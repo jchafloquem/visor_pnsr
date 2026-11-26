@@ -1,4 +1,17 @@
-export const CORTE_FECHA = '2026-11-17';
+import { signal } from '@angular/core';
+
+export const CORTE_FECHA = new Date().toISOString().slice(0, 10);
+
+/**
+ * Señal reactiva de fecha de corte alimentada dinámicamente desde GET /api/v1/auth/me (Sección 8.5).
+ */
+export const corteFechaSignal = signal<string>(CORTE_FECHA);
+
+export function setCorteFecha(fechaIso: string | undefined | null): void {
+  if (fechaIso && /^\d{4}-\d{2}-\d{2}$/.test(fechaIso)) {
+    corteFechaSignal.set(fechaIso);
+  }
+}
 
 export const INSTITUTIONAL_CONFIG = {
   ministryName: 'Ministerio de Vivienda, Construcción y Saneamiento',
@@ -8,7 +21,7 @@ export const INSTITUTIONAL_CONFIG = {
   systemHeaderSubtitle: 'Seguimiento de Proyectos de Inversión',
   storagePrefix: 'pnsr-ssp5-',
   storageSchemaVersion: '1',
-  demoMode: true,
+  demoMode: false,
   footer: {
     address: 'Av. República de Panamá 3650, San Isidro · Lima, Perú',
     phone: 'Central telefónica: (01) 211-7930',

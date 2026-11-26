@@ -8,6 +8,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 
 import { routes } from './app.routes';
+import { sscpiHttpInterceptor } from './components/seguimiento/core/api/sscpi-http.interceptor';
 import { auditoriaInterceptor } from './interceptor/auditoria.interceptor';
 import { AUDITORIA_OPCIONES, AuditoriaService } from './services/auditoria.service';
 
@@ -41,6 +42,6 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     // El interceptor de auditoría registra en mdsisicu.sicu_logmensajes toda
     // llamada al WSGEOVISOR (éxito o error) con su duración real.
-    provideHttpClient(withXhr(), withInterceptors([auditoriaInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([auditoriaInterceptor, sscpiHttpInterceptor])),
   ],
 };
