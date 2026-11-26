@@ -3,12 +3,26 @@ import { SparklinePoint } from '../../shared/visualizations/sparkline/sparkline.
 
 export type UnidadOperativa = 'UTP' | 'PIASAR' | 'AMAZONÍA RURAL';
 
+export const UNIDADES_OPERATIVAS: readonly UnidadOperativa[] = [
+  'UTP',
+  'PIASAR',
+  'AMAZONÍA RURAL',
+];
+
 export type EtapaProyecto =
   | 'Ficha técnica'
   | 'Expediente técnico'
   | 'Ejecución de obra'
   | 'Destrabe'
   | 'Cierre';
+
+export const ETAPAS_PROYECTO: readonly EtapaProyecto[] = [
+  'Ficha técnica',
+  'Expediente técnico',
+  'Ejecución de obra',
+  'Destrabe',
+  'Cierre',
+];
 
 export type ModalidadProyecto = 'Contrata' | 'Núcleo ejecutor';
 
@@ -110,6 +124,65 @@ export interface ProyectoSsp {
   hist: Array<SparklinePoint & { f: string }>;
   pri: PriorizadoTipo | '';
   priX: PriorizadoInfo | null;
+  saldo?: boolean;
+  react?: boolean;
+  cp?: { doc: string } | null;
+}
+
+export interface CartaFianzaSsp {
+  id: string;
+  tipo: 'Fiel cumplimiento' | 'Adelanto directo' | 'Adelanto de materiales';
+  de: 'Contratista' | 'Supervisión';
+  emp: string;
+  monto: number;
+  vence: string;
+  upd?: boolean;
+}
+
+export interface ValorizacionSsp {
+  n: number;
+  per: string;
+  monto: number;
+  pago: string;
+  est: 'Pagada' | 'En trámite';
+}
+
+export interface CorteVentanaCerrada {
+  ab: string;
+  ve?: string;
+  abH?: string;
+  veH?: string;
+  dl?: string;
+  dlH?: string;
+  mes?: string;
+  mesY?: string;
+}
+
+export interface CalendarioCortesConfig {
+  semA: number;
+  semAH: string;
+  semV: number;
+  semVH: string;
+  menN: number;
+  menH: string;
+  cerr: {
+    sem: Record<string, CorteVentanaCerrada>;
+    men: Record<string, CorteVentanaCerrada>;
+  };
+}
+
+export interface ProyeccionMensualSemana {
+  c: string;
+  fis: number | null;
+  h: string;
+}
+
+export interface ProyeccionMensualRegistro {
+  fis: number | null;
+  dev: number;
+  sem: ProyeccionMensualSemana[];
+  u: string;
+  f: string;
 }
 
 export type ProbabilidadLabel = 'Muy Alta' | 'Alta' | 'Moderada' | 'Baja' | 'Muy Baja';
@@ -138,6 +211,7 @@ export interface AccionRiesgoSsp {
   av: number;
   est: EstadoAccionRiesgo;
   ev: string;
+  archivoEvidenciaId?: number | null;
 }
 
 export interface HistorialRiesgoSsp {
@@ -156,6 +230,8 @@ export interface RechazoRiesgoSsp {
 
 export interface RiesgoSsp {
   id: string;
+  codigo?: string;
+  version?: number;
   cui: string;
   hito: string;
   comp: string;
@@ -200,6 +276,8 @@ export type EstadoCompromiso = 'Pendiente' | 'En curso' | 'Cumplido';
 
 export interface CompromisoSsp {
   id: string;
+  codigo?: string;
+  version?: number;
   cui: string;
   prob: string;
   dec: string;
@@ -229,6 +307,7 @@ export interface ParametrosSsp {
   I: Record<ImpactoLabel, number>;
   cBaja: number;
   cAlta: number;
+  atrPct?: number;
   dias: Record<UnidadOperativa, AnticipacionDias>;
   exc: Record<string, AnticipacionDias>;
   cats: string[];

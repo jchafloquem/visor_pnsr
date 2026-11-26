@@ -1,0 +1,362 @@
+import { HttpResponse } from '@angular/common/http';
+import {
+  AlertasResumenApiResponse,
+  CatalogosLoteApiDto,
+  CompromisosBandejaApiResponse,
+  ExportacionBitacoraApiDto,
+  PagedApiResult,
+  ParametrosConfigApiDto,
+  PriorizadosEstadoApiResponse,
+  ProyectoResumenApiDto,
+  RiesgoResumenApiDto,
+  SeguimientoBandejaApiResponse,
+} from '../../../core/api/sscpi-api.models';
+import {
+  CompromisoSsp,
+  EstadoProyecto,
+  EtapaProyecto,
+  ExportKindCode,
+  ExportTraceItem,
+  ImpactoLabel,
+  ModalidadProyecto,
+  ParametrosSsp,
+  PriorizadoHistItem,
+  PriorizadoInfo,
+  ProbabilidadLabel,
+  ProyectoSsp,
+  RiesgoSsp,
+  SeguimientoSemanal,
+  UnidadOperativa,
+} from '../models/ssp.models';
+import { SspRepositorySnapshot } from './ssp-domain.store';
+
+export interface DownloadedReportFile {
+  blob: Blob;
+  codigoVerificacion: string;
+  hashSha256: string;
+  fileName: string;
+}
+
+export interface HydratedApiBundle {
+  proyectos: PagedApiResult<ProyectoResumenApiDto> | null;
+  riesgos: RiesgoResumenApiDto[] | null;
+  compromisos: CompromisosBandejaApiResponse | null;
+  seguimiento: SeguimientoBandejaApiResponse | null;
+  priorizados: PriorizadosEstadoApiResponse | null;
+  catalogos: CatalogosLoteApiDto | null;
+  parametros: ParametrosConfigApiDto | null;
+  bitacora: PagedApiResult<ExportacionBitacoraApiDto> | null;
+  alertas: AlertasResumenApiResponse | null;
+}
+
+export interface MapperSessionContext {
+  userId: string;
+  fechaCorte: string;
+  baseParams: ParametrosSsp;
+}
+
+export function mapBackendUoToUi(raw: string): UnidadOperativa {
+  const up = (raw || '').trim().toUpperCase();
+  if (up === 'AMAZONIA_RURAL' || up === 'AMAZONÍA RURAL') return 'AMAZONÍA RURAL';
+  if (up === 'PIASAR') return 'PIASAR';
+  return 'UTP';
+}
+
+export function toBackendUoCode(raw: string): string {
+  const up = (raw || '').trim().toUpperCase();
+  if (up === 'AMAZONÍA RURAL' || up === 'AMAZONIA_RURAL') return 'AMAZONIA_RURAL';
+  return up;
+}
+
+export function parseContratoJson(
+  contratoJson?: string | null,
+  fallbackFin?: string | null
+): ProyectoSsp['contrato'] {
+  const empty: ProyectoSsp['contrato'] = {
+    ejecutor: '—',
+    supervisor: '—',
+    monto: 0,
+    inicio: '',
+    fin: fallbackFin ?? '',
+    adic: 0,
+    garantia: '',
+  };
+  if (!contratoJson) return empty;
+  try {
+    const obj = JSON.parse(contratoJson) as Record<string, unknown>;
+    return {
+      ejecutor: String(obj['ejecutor'] ?? '—'),
+      supervisor: String(obj['supervisor'] ?? '—'),
+      monto: Number(obj['montoContratado'] ?? obj['monto'] ?? 0),
+      inicio: String(obj['fechaInicio'] ?? obj['inicio'] ?? ''),
+      fin: String(obj['fechaTermino'] ?? obj['fin'] ?? fallbackFin ?? ''),
+      adic: Number(obj['montoAdicionales'] ?? obj['adic'] ?? 0),
+      garantia: String(obj['cartaFianzaVencimiento'] ?? obj['garantia'] ?? ''),
+    };
+  } catch {
+    return empty;
+  }
+}
+
+export function mapBitacoraItem(b: ExportacionBitacoraApiDto): ExportTraceItem {
+  const dt = new Date(b.fechaCreacion);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const fecha = Number.isNaN(dt.getTime())
+    ? b.fechaCorte
+    : `${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}/${dt.getFullYear()}`;
+  const hora = Number.isNaN(dt.getTime())
+    ? '00:00'
+    : `${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+
+  const kind: ExportKindCode = b.codigoVerificacion.includes('-AMR-')
+    ? 'AMR'
+    : b.codigoVerificacion.includes('-MRZ-')
+      ? 'MRZ'
+      : b.codigoVerificacion.includes('-MIR-')
+        ? 'MIR'
+        : b.codigoVerificacion.includes('-CAR-')
+          ? 'CAR'
+          : 'AME';
+
+  return {
+    cod: b.codigoVerificacion,
+    kind,
+    label: b.etiqueta,
+    fmt: b.formato,
+    u: b.usuario,
+    fecha,
+    hora,
+    corte: b.fechaCorte,
+  };
+}
+
+export function extractDownloadedFile(
+  resp: HttpResponse<Blob>,
+  fallbackName: string
+): DownloadedReportFile | null {
+  if (!resp.body) return null;
+  const disp = resp.headers.get('Content-Disposition') ?? '';
+  const match = /filename\*?=(?:UTF-8'')?"?([^";\n]+)"?/i.exec(disp);
+  return {
+    blob: resp.body,
+    codigoVerificacion: resp.headers.get('X-Verification-Code') ?? '',
+    hashSha256: resp.headers.get('X-Content-Sha256') ?? '',
+    fileName: match?.[1] ?? fallbackName,
+  };
+}
+
+export function mapHydratedBundleToSnapshot(
+  bundle: HydratedApiBundle,
+  ctx: MapperSessionContext
+): Partial<SspRepositorySnapshot> {
+  const partial: Partial<SspRepositorySnapshot> = {};
+
+  const escalas = bundle.parametros?.escalasRiesgo ?? bundle.catalogos?.escalasRiesgo;
+  const cats =
+    bundle.parametros?.categoriasRiesgo ?? bundle.catalogos?.maestras?.['categorias-riesgo'];
+
+  if (escalas || cats) {
+    const P = { ...ctx.baseParams.P };
+    const I = { ...ctx.baseParams.I };
+    if (escalas?.probabilidad?.length) {
+      for (const p of escalas.probabilidad) {
+        P[p.etiqueta as ProbabilidadLabel] = p.valorNumerico;
+      }
+    }
+    if (escalas?.impacto?.length) {
+      for (const imp of escalas.impacto) {
+        I[imp.etiqueta as ImpactoLabel] = imp.valorNumerico;
+      }
+    }
+    const dias = { ...ctx.baseParams.dias };
+    const exc = { ...ctx.baseParams.exc };
+    if (bundle.parametros?.anticipaciones?.length) {
+      for (const ant of bundle.parametros.anticipaciones) {
+        if (ant.unidadCodigo) {
+          dias[mapBackendUoToUi(ant.unidadCodigo)] = {
+            hito: ant.diasHito,
+            accion: ant.diasAccion,
+          };
+        } else if (ant.cui) {
+          exc[ant.cui] = { hito: ant.diasHito, accion: ant.diasAccion };
+        }
+      }
+    }
+    partial.parametros = {
+      P,
+      I,
+      cBaja: escalas?.umbralVigente?.corteBajaMax ?? ctx.baseParams.cBaja,
+      cAlta: escalas?.umbralVigente?.corteAltaMin ?? ctx.baseParams.cAlta,
+      dias,
+      exc,
+      cats: cats?.length ? cats.map((c) => c.descripcion) : ctx.baseParams.cats,
+    };
+  }
+
+  const priMap: Record<string, PriorizadoInfo> = {};
+  if (bundle.priorizados) {
+    for (const pr of bundle.priorizados.priorizados) {
+      priMap[pr.cui] = {
+        tipo: pr.tipo,
+        meta: pr.meta,
+        fm: pr.fechaMeta,
+        sust: pr.sustento,
+        desde: pr.vigenteDesde,
+        u: ctx.userId,
+      };
+    }
+    partial.priorizados = priMap;
+    partial.priorizadosHist = bundle.priorizados.historial.map(
+      (h): PriorizadoHistItem => ({
+        f: h.fechaEvento,
+        cui: h.cui,
+        acc: (h.accion as PriorizadoHistItem['acc']) || 'Inclusión',
+        de: h.valorAnterior ?? '',
+        a: h.valorNuevo ?? '',
+        mot: h.motivo,
+        u: h.usuario,
+      })
+    );
+  }
+
+  if (bundle.proyectos && bundle.proyectos.items.length > 0) {
+    partial.projects = bundle.proyectos.items.map((p): ProyectoSsp => {
+      const uo = mapBackendUoToUi(p.uo);
+      const px = priMap[p.cui] ?? null;
+      const contrato = parseContratoJson(p.contratoJson, p.finObra);
+      const cv = p.curvaS?.length
+        ? p.curvaS.map((pt) => ({ f: pt.fecha, prog: pt.prog, fis: pt.fis, fin: pt.fin }))
+        : null;
+      const hist = cv ? cv.slice(-11).map((pt) => ({ f: pt.f, fis: pt.fis, prog: pt.prog })) : [];
+      const hitos = p.hitos?.length
+        ? p.hitos.map((h) => ({
+            id: String(h.id),
+            t: h.tipo,
+            h: h.descripcion,
+            f: h.fechaProgramada,
+            est: h.estado,
+            real: h.fechaReal ?? '',
+          }))
+        : [];
+
+      return {
+        cui: p.cui,
+        zona: p.zona === 'Selva' ? 'Selva' : 'Sierra',
+        ritmo: p.ritmo ?? null,
+        devMes: p.devMes ?? 0,
+        corto: p.corto,
+        nombre: p.nombre,
+        uo,
+        etapa: (p.etapa as EtapaProyecto) || 'Ejecución de obra',
+        mod: (p.mod as ModalidadProyecto) || 'Contrata',
+        dep: p.dep ?? '',
+        prov: p.prov ?? '',
+        dist: p.dist ?? '',
+        lat: p.lat && p.lat !== 0 ? p.lat : -9.5,
+        lng: p.lng && p.lng !== 0 ? p.lng : -76.0,
+        pim: p.pim,
+        dev: p.dev,
+        fis: p.fis ?? null,
+        prog: p.prog ?? null,
+        culm: p.culm,
+        estado: (p.estado as EstadoProyecto) || 'En ejecución',
+        benef: p.benef ?? 0,
+        hitos,
+        asig: p.asig || ctx.userId,
+        contrato,
+        pres: {
+          pia: p.pia ?? p.pim,
+          pim: p.pim,
+          cert: p.certificado ?? p.dev,
+          comp: p.comprometido ?? p.dev,
+          dev: p.dev,
+        },
+        finObra: p.finObra ?? contrato.fin ?? '',
+        prev: 0,
+        deficit: p.deficitEstimado ?? 0,
+        inv: p.costoInversion && p.costoInversion > 0 ? p.costoInversion : p.pim,
+        conex: p.conex ?? 0,
+        cv,
+        hist,
+        pri: px ? px.tipo : p.pri,
+        priX: px,
+      };
+    });
+  }
+
+  if (bundle.seguimiento) {
+    const segMap: Record<string, SeguimientoSemanal> = {};
+    for (const s of bundle.seguimiento.items) {
+      if (s.ultimaFecha) {
+        segMap[s.cui] = {
+          f: s.ultimaFecha,
+          u: ctx.userId,
+          fis: s.fisRegistrado ?? s.fisSsp ?? null,
+          det: s.detalle ?? '',
+          ev: '',
+        };
+      }
+    }
+    partial.seguimientos = segMap;
+  }
+
+  if (bundle.riesgos) {
+    partial.risks = bundle.riesgos.map(
+      (r): RiesgoSsp => ({
+        id: String(r.id),
+        codigo: r.codigo,
+        version: r.version,
+        cui: r.cui,
+        hito: '',
+        comp: 'General',
+        cats: r.cats,
+        origen: 'Seguimiento semanal',
+        mitigable: r.mitigable,
+        causa: '',
+        evento: r.evento,
+        consec: '',
+        p: r.p as ProbabilidadLabel,
+        i: r.i as ImpactoLabel,
+        estado: (r.estado as RiesgoSsp['estado']) || 'Identificado',
+        estrategia: 'Mitigar',
+        resp: '',
+        flim: '',
+        acc: [],
+        hist: [],
+        creado: ctx.fechaCorte,
+        por: ctx.userId,
+        act: ctx.userId,
+        actF: ctx.fechaCorte,
+        val: (r.val as RiesgoSsp['val']) ?? '',
+        valBy: '',
+        valF: '',
+        obs: '',
+      })
+    );
+  }
+
+  if (bundle.compromisos) {
+    partial.commitments = bundle.compromisos.items.map(
+      (c): CompromisoSsp => ({
+        id: String(c.id),
+        codigo: c.codigo,
+        version: c.version,
+        cui: c.cui,
+        prob: c.prob,
+        dec: c.dec,
+        resp: c.resp,
+        f: c.f,
+        est: c.est,
+        ev: c.archivoIds.length ? `Archivo #${c.archivoIds[0]}` : '',
+        por: ctx.userId,
+        fr: c.fechaRegistro,
+      })
+    );
+  }
+
+  if (bundle.bitacora) {
+    partial.exportTraces = bundle.bitacora.items.map((b) => mapBitacoraItem(b));
+  }
+
+  return partial;
+}
