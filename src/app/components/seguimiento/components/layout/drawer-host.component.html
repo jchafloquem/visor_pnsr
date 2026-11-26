@@ -7,7 +7,9 @@
 
   <!-- Modal / Drawer (.drawer) -->
   <aside
-    class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(940px,95vw)] max-h-[90vh] bg-surface-card z-100 flex flex-col rounded-[8px] shadow-[0_24px_60px_rgba(8,25,48,0.32)] overflow-hidden"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(940px,95vw)] max-h-[90vh] bg-surface-card z-100 flex flex-col rounded-[14px] shadow-[0_24px_60px_rgba(8,25,48,0.32)] overflow-hidden"
     role="dialog"
     aria-modal="true"
     aria-label="Detalle"
@@ -21,6 +23,9 @@
       }
       @case ('seg') {
         <app-seguimiento-drawer [cui]="cur.cui || cur.key" />
+      }
+      @case ('men') {
+        <app-proyeccion-mensual-drawer [cui]="cur.cui || cur.key" />
       }
       @case ('risk') {
         <app-riesgo-drawer

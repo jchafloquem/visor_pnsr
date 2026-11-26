@@ -1,7 +1,7 @@
 <!-- Zona sensible en el borde izquierdo para abrir menú en modo oculto -->
 @if (layout.navMode() === 'oculto') {
   <div
-    class="no-print hidden md:block fixed left-0 top-[66px] bottom-0 z-30 w-3.5 bg-gradient-to-r from-azul-institucional/10 to-transparent"
+    class="no-print hidden md:block fixed left-0 top-16.5 bottom-0 z-30 w-3.5 bg-linear-to-r from-azul-institucional/10 to-transparent"
     aria-hidden="true"
     (mouseenter)="layout.setNavPeek(true)"
   ></div>
@@ -12,11 +12,11 @@
   (mouseenter)="isHovered.set(true)"
   (mouseleave)="onMouseLeave()"
   class="no-print ssp-sidebar flex flex-col gap-1 border-b md:border-b-0 md:border-r border-border-base bg-surface-card p-2 md:py-4 md:px-3 font-dm-sans transition-all duration-200"
-  [class.md:w-[230px]]="layout.navMode() === 'fijo' || isExpandedOverlay()"
-  [class.md:w-[72px]]="layout.navMode() === 'iconos' && !isExpandedOverlay()"
+  [class.md:w-57.5]="layout.navMode() === 'fijo' || isExpandedOverlay()"
+  [class.md:w-18]="layout.navMode() === 'iconos' && !isExpandedOverlay()"
   [class.md:fixed]="layout.navMode() !== 'fijo'"
   [class.md:left-0]="layout.navMode() !== 'fijo'"
-  [class.md:top-[66px]]="layout.navMode() !== 'fijo'"
+  [class.md:top-16.5]="layout.navMode() !== 'fijo'"
   [class.md:bottom-0]="layout.navMode() !== 'fijo'"
   [class.md:z-40]="layout.navMode() !== 'fijo'"
   [class.md:shadow-2xl]="layout.navMode() !== 'fijo' && isExpandedOverlay()"
@@ -24,7 +24,7 @@
 >
   <!-- Cabecera del menú lateral (.navtop) -->
   <div
-    class="hidden md:flex min-h-[36px] items-center justify-between gap-2 pb-1.5"
+    class="hidden md:flex min-h-9 items-center justify-between gap-2 pb-1.5"
     [class.px-3]="!isCompactIcons()"
     [class.justify-center]="isCompactIcons()"
   >
@@ -52,7 +52,7 @@
       data-popover-root
       role="menu"
       aria-label="Cómo mostrar el menú"
-      class="fixed left-3.5 top-[120px] z-50 w-[280px] rounded-[14px] border border-border-base bg-surface-card p-2 shadow-2xl"
+      class="fixed left-3.5 top-30 z-50 w-70 rounded-[14px] border border-border-base bg-surface-card p-2 shadow-2xl"
     >
       <h5 class="mx-2 my-1 text-xs font-bold tracking-[.04em] text-ink-muted">
         CÓMO VER EL MENÚ
@@ -81,7 +81,7 @@
 
   <!-- Enlaces de navegación por sección -->
   <div class="flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-x-visible">
-    @for (section of sections; track section.title; let sIdx = $index) {
+    @for (section of sections(); track section.title; let sIdx = $index) {
       @if (!isCompactIcons()) {
         <div
           class="hidden md:block px-3 pt-1 pb-1.5 text-[11px] font-bold tracking-[.08em] text-ink-muted"
@@ -92,7 +92,7 @@
       }
 
       @for (item of section.items; track item.path) {
-        @if (!item.uppOnly || auth.currentUser().rol === 'upp') {
+        @if (!item.uppOnly || auth.hasPermission('parametros.ver')) {
           <a
             [routerLink]="item.path"
             routerLinkActive="ssp-nav-active bg-azul-institucional text-surface-card font-semibold"
@@ -100,7 +100,7 @@
             [attr.aria-current]="rla.isActive ? 'page' : null"
             [title]="item.label"
             (click)="layout.setNavPeek(false)"
-            class="relative flex shrink-0 md:shrink items-center gap-3 rounded-[10px] px-3 py-2.5 min-h-[40px] md:min-h-[46px] text-sm font-medium no-underline transition-colors"
+            class="relative flex shrink-0 md:shrink items-center gap-3 rounded-[10px] px-3 py-2.5 min-h-10 md:min-h-11.5 text-sm font-medium no-underline transition-colors"
             [class.justify-center]="isCompactIcons()"
             [class.px-0]="isCompactIcons()"
             [class.text-gris-estructura]="!rla.isActive"
@@ -151,6 +151,52 @@
           </a>
         }
       }
+    }
+
+    <!-- Guía del sistema (v12) -->
+    <button
+      type="button"
+      title="Guía del sistema"
+      (click)="layout.openGuia()"
+      class="relative flex shrink-0 md:shrink items-center gap-3 rounded-[10px] px-3 py-2.5 min-h-10 md:min-h-11.5 text-sm font-medium border border-dashed border-risk-mid/50 bg-risk-mid-bg/40 text-gris-estructura cursor-pointer transition-colors hover:bg-risk-mid-bg hover:text-risk-mid-text mt-1"
+      [class.justify-center]="isCompactIcons()"
+      [class.px-0]="isCompactIcons()"
+    >
+      <app-icon name="compass" [size]="20" class="text-risk-mid-text" />
+      @if (!isCompactIcons()) {
+        <span class="whitespace-nowrap">Guía del sistema</span>
+        <span class="ml-auto rounded-full bg-amarillo-progreso px-2 py-0.5 text-[10px] font-bold text-gris-estructura">
+          NUEVO
+        </span>
+      }
+    </button>
+
+    <!-- Administración del sistema (solo admin / UPP) -->
+    @if (auth.isAdmin()) {
+      @if (!isCompactIcons()) {
+        <div class="hidden md:block px-3 pt-1 pb-1.5 mt-2.5 text-[11px] font-bold tracking-[.08em] text-ink-muted">
+          ADMINISTRACIÓN
+        </div>
+      }
+      <a
+        routerLink="/seguimiento/admin"
+        routerLinkActive="ssp-nav-active bg-azul-institucional text-surface-card font-semibold"
+        #rlaAdmin="routerLinkActive"
+        [attr.aria-current]="rlaAdmin.isActive ? 'page' : null"
+        title="Administración del sistema"
+        (click)="layout.setNavPeek(false)"
+        class="relative flex shrink-0 md:shrink items-center gap-3 rounded-[10px] px-3 py-2.5 min-h-10 md:min-h-11.5 text-sm font-medium no-underline transition-colors"
+        [class.justify-center]="isCompactIcons()"
+        [class.px-0]="isCompactIcons()"
+        [class.text-gris-estructura]="!rlaAdmin.isActive"
+        [class.hover:bg-azul-soft]="!rlaAdmin.isActive"
+        [class.hover:text-azul-institucional]="!rlaAdmin.isActive"
+      >
+        <app-icon name="people" [size]="20" />
+        @if (!isCompactIcons()) {
+          <span class="whitespace-nowrap">Administración</span>
+        }
+      </a>
     }
   </div>
 

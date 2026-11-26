@@ -41,14 +41,25 @@ describe('SspSidebarComponent', () => {
     const auth = TestBed.inject(SspAuthService);
     const fixture = TestBed.createComponent(SspSidebarComponent);
 
-    const nonUpp = auth.allUsers.find((u) => u.rol !== 'upp')!;
-    const upp = auth.allUsers.find((u) => u.rol === 'upp')!;
-
-    auth.loginAsUser(nonUpp.id);
+    auth.applySessionUser({
+      id: '10',
+      nombre: 'Registrador UTP',
+      cargo: 'Especialista',
+      area: 'UTP',
+      sub: 'Obras',
+      rol: 'reg',
+    });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('Parámetros');
 
-    auth.loginAsUser(upp.id);
+    auth.applySessionUser({
+      id: '12',
+      nombre: 'Especialista UPP',
+      cargo: 'Coordinadora UPP',
+      area: 'UPP',
+      sub: 'Planeamiento',
+      rol: 'upp',
+    });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Parámetros');
   });

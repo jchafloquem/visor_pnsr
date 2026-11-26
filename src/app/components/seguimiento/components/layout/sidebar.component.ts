@@ -6,7 +6,6 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { SspAuthService } from '../../core/auth/auth.service';
 import { LayoutStore, NavMode } from '../../core/layout/layout.store';
@@ -27,10 +26,61 @@ export interface NavSectionConfig {
   items: readonly NavItemConfig[];
 }
 
+const FALLBACK_DEMO_SECTIONS: readonly NavSectionConfig[] = [
+  {
+    title: 'SEGUIMIENTO',
+    items: [
+      { path: '/seguimiento/dashboard', label: 'Inicio', icon: 'home' },
+      { path: '/seguimiento/cartera', label: 'Proyectos', icon: 'drop' },
+      {
+        path: '/seguimiento/avance-semanal',
+        label: 'Registro semanal',
+        icon: 'check-square',
+        badgeType: 'seg',
+      },
+      {
+        path: '/seguimiento/priorizados',
+        label: 'Cartera priorizada',
+        icon: 'star',
+        iconColorClass: 'text-risk-mid-text',
+      },
+    ],
+  },
+  {
+    title: 'GESTIÓN',
+    items: [
+      { path: '/seguimiento/riesgos', label: 'Riesgos', icon: 'alert-triangle' },
+      {
+        path: '/seguimiento/alertas',
+        label: 'Alertas',
+        icon: 'bell',
+        badgeType: 'alertas',
+      },
+      {
+        path: '/seguimiento/compromisos',
+        label: 'Compromisos',
+        icon: 'clipboard-check',
+      },
+    ],
+  },
+  {
+    title: 'INFORMACIÓN',
+    items: [
+      { path: '/seguimiento/reportes', label: 'Reportes', icon: 'file-text' },
+      {
+        path: '/seguimiento/parametros',
+        label: 'Parámetros',
+        icon: 'sliders',
+        uppOnly: true,
+      },
+    ],
+  },
+];
+
 @Component({
   selector: 'app-ssp-sidebar',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, IconComponent],
+  imports: [RouterLink, RouterLinkActive, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.css',
@@ -81,59 +131,36 @@ export class SspSidebarComponent {
     },
   ];
 
-  readonly sections: readonly NavSectionConfig[] = [
-    {
-      title: 'SEGUIMIENTO',
-      items: [
-        { path: '/seguimiento/dashboard', label: 'Inicio', icon: 'home' },
-        { path: '/seguimiento/cartera', label: 'Proyectos', icon: 'drop' },
-        {
-          path: '/seguimiento/avance-semanal',
-          label: 'Registro semanal',
-          icon: 'check-square',
-          badgeType: 'seg',
-        },
-        {
-          path: '/seguimiento/priorizados',
-          label: 'Cartera priorizada',
-          icon: 'star',
-          iconColorClass: 'text-risk-mid-text',
-        },
-      ],
-    },
-    {
-      title: 'GESTIÓN',
-      items: [
-        { path: '/seguimiento/riesgos', label: 'Riesgos', icon: 'alert-triangle' },
-        {
-          path: '/seguimiento/alertas',
-          label: 'Alertas',
-          icon: 'bell',
-          badgeType: 'alertas',
-        },
-        {
-          path: '/seguimiento/compromisos',
-          label: 'Compromisos',
-          icon: 'clipboard-check',
-        },
-      ],
-    },
-    {
-      title: 'INFORMACIÓN',
-      items: [
-        { path: '/seguimiento/reportes', label: 'Reportes', icon: 'file-text' },
-        {
-          path: '/seguimiento/parametros',
-          label: 'Parámetros',
-          icon: 'sliders',
-          uppOnly: true,
-        },
-      ],
-    },
-  ];
+  /**
+   * Menú dinámico alimentado desde GET /api/v1/auth/me (Sección 8.2).
+   * Agrupa los ítems ordenados por `seccion`; usa respaldo solo en modo demo local sin JWT.
+   */
+  readonly sections = computed<readonly NavSectionConfig[]>(() => {
+    const apiMenus = this.auth.menu();
+    if (!apiMenus || apiMenus.length === 0) {
+      return FALLBACK_DEMO_SECTIONS;
+    }
+
+    const grouped = new Map<string, NavItemConfig[]>();
+    const sorted = [...apiMenus].sort((a, b) => a.orden - b.orden);
+    for (const item of sorted) {
+      const list = grouped.get(item.seccion) ?? [];
+      list.push({
+        path: item.ruta,
+        label: item.etiqueta,
+        icon: item.icono as IconName,
+        iconColorClass: item.claseIcono ?? undefined,
+        badgeType: item.tipoBadge ?? undefined,
+      });
+      grouped.set(item.seccion, list);
+    }
+
+    return Array.from(grouped.entries()).map(([title, items]) => ({ title, items }));
+  });
 
   setMode(mode: NavMode): void {
     this.layout.setNavMode(mode);
+    this.auth.syncNavPreference(mode);
     const messages: Record<NavMode, string> = {
       fijo: 'Menú fijo',
       iconos: 'Menú solo con íconos: se abre al pasar el mouse',

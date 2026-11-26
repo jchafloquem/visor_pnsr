@@ -24,9 +24,9 @@
       [alt]="config.ministryName"
       width="135"
       height="30"
-      class="h-[30px] w-[135px] object-contain"
+      class="h-7.5 w-33.75 object-contain"
     />
-    <span class="hidden sm:block h-[30px] w-px bg-border-base" aria-hidden="true"></span>
+    <span class="hidden sm:block h-7.5 w-px bg-border-base" aria-hidden="true"></span>
     <div class="hidden sm:block">
       <div class="text-[11px] text-ink-muted">{{ config.programShortName }}</div>
       <div class="text-sm font-bold whitespace-nowrap text-gris-estructura">
@@ -36,7 +36,7 @@
   </a>
 
   <!-- Buscador global accesible (combobox) -->
-  <div data-search-root class="relative flex-1 min-w-[240px] max-w-[520px]">
+  <div data-search-root class="relative flex-1 min-w-60 max-w-130">
     <app-icon
       name="search"
       [size]="18"
@@ -64,7 +64,7 @@
       <div
         id="global-search-results"
         role="listbox"
-        class="absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-[360px] overflow-y-auto rounded-xl border border-border-base bg-surface-card shadow-xl"
+        class="absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-90 overflow-y-auto rounded-xl border border-border-base bg-surface-card shadow-xl"
       >
         @for (item of filteredResults(); track item.kind + '-' + item.id; let idx = $index) {
           <button
@@ -89,8 +89,19 @@
     }
   </div>
 
-  <!-- Acciones derechas: Campana de alertas y Usuario -->
+  <!-- Acciones derechas: Reloj de corte, Campana de alertas y Usuario -->
   <div class="ml-auto flex items-center gap-2.5">
+    <!-- Chip de reloj / fecha de corte (v12) -->
+    <button
+      type="button"
+      (click)="onRelojClick()"
+      [title]="auth.hasPermission('parametros.ver') ? 'Configurar en Parámetros → Calendario de cortes' : 'Fecha y hora de corte'"
+      class="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-border-base bg-surface-subtle px-3 py-1.5 text-[12.5px] font-semibold text-gris-estructura transition-colors hover:border-azul-institucional hover:text-azul-institucional cursor-pointer whitespace-nowrap"
+    >
+      <app-icon name="clock" [size]="15" />
+      <span>{{ v12.relojLabel() }}</span>
+    </button>
+
     <!-- Campana -->
     <div data-popover-root class="relative">
       <button
@@ -112,12 +123,12 @@
         <div
           role="dialog"
           aria-label="Alertas recientes"
-          class="absolute right-0 top-[54px] z-40 w-[360px] max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
+          class="absolute right-0 top-13.5 z-40 w-90 max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
         >
           <h4 class="m-0 border-b border-border-base px-4 py-3.5 text-sm font-bold text-gris-estructura">
             Alertas {{ auth.currentUser().rol === 'reg' ? 'de ' + auth.formatAreaLabel(auth.currentUser().area) : '' }}
           </h4>
-          <div class="max-h-[320px] overflow-y-auto">
+          <div class="max-h-80 overflow-y-auto">
             @for (al of topAlerts(); track al.id) {
               <button
                 type="button"
@@ -180,7 +191,7 @@
         <div
           role="dialog"
           aria-label="Opciones de usuario"
-          class="absolute right-0 top-[54px] z-40 w-[360px] max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
+          class="absolute right-0 top-13.5 z-40 w-90 max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
         >
           <div class="border-b border-border-base px-4 py-3.5">
             <div class="text-sm font-bold text-gris-estructura">{{ auth.currentUser().nombre }}</div>
@@ -189,42 +200,13 @@
             </div>
           </div>
 
-          @if (config.demoMode) {
-            <div class="px-4 pt-2.5 pb-1 text-xs text-ink-muted">
-              Cambiar de usuario (modo demostración)
-            </div>
-            <div class="max-h-[260px] overflow-y-auto">
-              @for (u of auth.visibleUsers(); track u.id) {
-                <button
-                  type="button"
-                  (click)="switchUser(u)"
-                  class="flex w-full items-center gap-2.5 border-0 border-b border-border-base bg-surface-card px-4 py-2.5 text-left text-[13px] text-gris-estructura transition-colors hover:bg-azul-soft cursor-pointer"
-                >
-                  <span
-                    class="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-surface-card"
-                    [class.bg-azul-institucional]="u.id === auth.currentUser().id"
-                    [class.bg-ink-muted]="u.id !== auth.currentUser().id"
-                  >
-                    {{ auth.getInitials(u.nombre) }}
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <b class="block truncate">{{ u.nombre }}</b>
-                    <span class="block truncate text-xs text-ink-muted">
-                      {{ u.rol === 'dir' ? 'Despacho' : u.cargo + ' · ' + auth.formatAreaLabel(u.area) }}
-                    </span>
-                  </span>
-                </button>
-              }
-            </div>
-          }
-
           <div class="flex items-center justify-between gap-2 px-4 py-2.5">
             <button
               type="button"
-              (click)="onResetData()"
+              (click)="onRefreshData()"
               class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-azul-institucional transition-colors hover:bg-azul-soft cursor-pointer"
             >
-              Restablecer datos de ejemplo
+              Sincronizar datos
             </button>
             <button
               type="button"

@@ -7,7 +7,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { CORTE_FECHA } from '../../../../core/config/institutional.constants';
 import { IconComponent } from '../../icons/icon.component';
 import {
@@ -24,7 +23,7 @@ import {
 @Component({
   selector: 'app-curva-s',
   standalone: true,
-  imports: [CommonModule, IconComponent],
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './curva-s.component.html',
   styleUrl: './curva-s.component.css',

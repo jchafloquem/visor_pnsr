@@ -6,8 +6,7 @@
     [criticalAlertsCount]="store.criticalAlertsCount()"
     (selectSearchItem)="onSelectSearchItem($event)"
     (selectAlertItem)="onSelectAlertItem($event)"
-    (userSwitched)="onUserSwitched($event)"
-    (resetDemoData)="onResetDemoData()"
+    (refreshData)="onRefreshData()"
   />
 
   <!-- Cuerpo: Sidebar + Main -->
@@ -19,7 +18,7 @@
 
     <div
       class="flex flex-1 flex-col min-w-0"
-      [class.md:ml-[72px]]="layout.navMode() === 'iconos'"
+      [class.md:ml-18]="layout.navMode() === 'iconos'"
     >
       <main
         id="main-content"
@@ -38,7 +37,7 @@
       <div
         role="menu"
         aria-label="Opciones de registro rápido"
-        class="mb-3 flex min-w-[220px] flex-col overflow-hidden rounded-[14px] border border-border-base bg-surface-card shadow-2xl"
+        class="mb-3 flex min-w-55 flex-col overflow-hidden rounded-[14px] border border-border-base bg-surface-card shadow-2xl"
       >
         @if (auth.currentUser().rol === 'reg') {
           <button
@@ -77,7 +76,7 @@
       type="button"
       (click)="layout.toggleFab()"
       [attr.aria-expanded]="layout.fabOpen()"
-      class="inline-flex min-h-[54px] items-center gap-2 rounded-full border border-azul-institucional bg-azul-institucional px-5.5 text-[15px] font-semibold text-surface-card shadow-lg transition-colors hover:bg-azul-institucional-dark cursor-pointer"
+      class="inline-flex min-h-13.5 items-center gap-2 rounded-full border border-azul-institucional bg-azul-institucional px-5.5 text-[15px] font-semibold text-surface-card shadow-lg transition-colors hover:bg-azul-institucional-dark cursor-pointer"
     >
       <app-icon name="plus" [size]="18" />
       <span>Registrar</span>
@@ -86,6 +85,9 @@
 
   <!-- Drawer Host centralizado -->
   <app-drawer-host />
+
+  <!-- Guía interactiva del sistema (v12) -->
+  <app-guia-modal />
 
   <!-- Toast global accesible -->
   <app-ssp-toast />

@@ -2,10 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  HostListener,
   inject,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet } from '@angular/router';
 import { Usuario } from '../../core/auth/auth.models';
 import { SspAuthService } from '../../core/auth/auth.service';
@@ -14,6 +12,7 @@ import { SspDomainStore } from '../cartera/data-access/ssp-domain.store';
 import { IconComponent } from '../shared/icons/icon.component';
 import { DrawerHostComponent } from './drawer-host.component';
 import { SspFooterComponent } from './footer.component';
+import { GuiaModalComponent } from './guia-modal.component';
 import {
   BellAlertItem,
   GlobalSearchItem,
@@ -26,16 +25,20 @@ import { SspToastComponent } from './toast.component';
   selector: 'app-ssp-shell',
   standalone: true,
   imports: [
-    CommonModule,
     RouterOutlet,
     SspHeaderComponent,
     SspSidebarComponent,
     SspFooterComponent,
     SspToastComponent,
     DrawerHostComponent,
+    GuiaModalComponent,
     IconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'onEscapeKey()',
+    '(document:click)': 'onDocumentClick($event)',
+  },
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.css',
 })
@@ -85,7 +88,6 @@ export class SspShellComponent {
       }));
   });
 
-  @HostListener('document:keydown.escape')
   onEscapeKey(): void {
     if (this.layout.isDrawerOpen()) {
       this.layout.closeDrawer();
@@ -93,7 +95,6 @@ export class SspShellComponent {
     this.layout.closePopovers();
   }
 
-  @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     if (!this.layout.activePopover() && !this.layout.fabOpen()) {
       return;
@@ -101,13 +102,6 @@ export class SspShellComponent {
     const target = event.target as HTMLElement | null;
     if (!target || !target.closest('[data-popover-root]')) {
       this.layout.closePopovers();
-    }
-  }
-
-  onUserSwitched(user: Usuario): void {
-    this.store.uoFilter.set('');
-    if (user.rol !== 'upp' && this.router.url.startsWith('/seguimiento/parametros')) {
-      this.router.navigate(['/seguimiento/dashboard']);
     }
   }
 
@@ -158,10 +152,10 @@ export class SspShellComponent {
     }
   }
 
-  onResetDemoData(): void {
-    this.store.resetAllDemoData();
+  onRefreshData(): void {
+    this.store.refreshFromBackend();
     this.layout.closeDrawer();
-    this.layout.showToast('Datos de ejemplo restablecidos');
+    this.layout.showToast('Sincronizando datos institucionales...');
   }
 
   onFabAction(action: 'seg' | 'risk' | 'comp'): void {

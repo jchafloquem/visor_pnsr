@@ -1,0 +1,157 @@
+@if (layout.guiaOpen()) {
+  <div
+    class="fixed inset-0 bg-gris-estructura/45 z-90 backdrop-blur-[2px]"
+    (click)="layout.closeGuia()"
+  ></div>
+
+  <div
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Guía del sistema"
+    class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(920px,95vw)] max-h-[90vh] bg-surface-card rounded-2xl shadow-[0_24px_60px_rgba(8,25,48,0.32)] z-100 flex flex-col overflow-hidden"
+  >
+    <!-- Header -->
+    <div class="flex items-start justify-between gap-3 py-4 px-6 border-b border-border-base bg-surface-subtle">
+      <div>
+        <div class="text-[12px] font-semibold text-azul-institucional">Guía del sistema</div>
+        <h2 class="m-0 mt-0.5 text-[20px] font-bold text-gris-estructura">
+          Sistema de Seguimiento de Proyectos de Inversión — PNSR
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="w-8 h-8 rounded-full bg-surface-card border border-border-base text-gris-estructura grid place-items-center cursor-pointer hover:bg-azul-soft"
+        aria-label="Cerrar guía"
+        (click)="layout.closeGuia()"
+      >
+        <app-icon name="close" [size]="16" />
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="p-6 overflow-y-auto flex-1 min-h-0 flex flex-col gap-5">
+      <div>
+        <h3 class="m-0 mb-1 text-[15px] font-bold text-azul-institucional-dark">¿Qué es?</h3>
+        <p class="m-0 text-[13.5px] text-gris-estructura leading-relaxed">
+          Una sola plataforma para saber <b>cómo avanzan los proyectos del PNSR</b>,
+          <b>anticipar los riesgos</b> que podrían impedir que culminen e
+          <b>informar a la Dirección</b> con datos trazables y código de verificación.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+          <div class="border border-border-base rounded-xl p-3.5 bg-surface-subtle flex flex-col gap-1">
+            <app-icon name="eye" [size]="20" class="text-azul-institucional" />
+            <b class="text-[14px]">Ver</b>
+            <span class="text-[12px] text-ink-muted">
+              Avance físico y financiero, hitos, curva S, cartas fianza y ubicación.
+            </span>
+          </div>
+          <div class="border border-border-base rounded-xl p-3.5 bg-surface-subtle flex flex-col gap-1">
+            <app-icon name="alert-triangle" [size]="20" class="text-risk-mid" />
+            <b class="text-[14px]">Anticipar</b>
+            <span class="text-[12px] text-ink-muted">
+              Riesgos con plan de acción, validación, calendario de cortes y alertas automáticas.
+            </span>
+          </div>
+          <div class="border border-border-base rounded-xl p-3.5 bg-surface-subtle flex flex-col gap-1">
+            <app-icon name="file-text" [size]="20" class="text-verde-eficiencia" />
+            <b class="text-[14px]">Informar</b>
+            <span class="text-[12px] text-ink-muted">
+              Ayuda memoria en PDF y reportes en Excel con trazabilidad verificable.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Perfil actual -->
+      <div class="border border-azul-institucional/30 border-l-4 border-l-azul-institucional rounded-xl p-4 bg-azul-soft/40 flex flex-wrap gap-4">
+        <div class="flex items-start gap-3 flex-[1_1_220px]">
+          <span class="w-10 h-10 rounded-full bg-azul-institucional text-white grid place-items-center font-bold text-[13px] shrink-0">
+            {{ auth.userInitials() }}
+          </span>
+          <div>
+            <b class="block text-[14px]">{{ auth.currentUser().nombre }}</b>
+            <div class="text-[12px] text-ink-muted">
+              {{ auth.currentUser().cargo }} · {{ auth.formatAreaLabel(auth.currentUser().area) }}
+            </div>
+            <span class="inline-block mt-1.5 py-0.5 px-2.5 rounded-full text-[11px] font-bold bg-azul-soft text-azul-institucional-dark">
+              {{ profileLabel() }}
+            </span>
+          </div>
+        </div>
+        <div class="flex-[2_1_320px]">
+          <ul class="m-0 p-0 list-none flex flex-col gap-1.5 text-[13px]">
+            @for (cap of capabilities(); track cap.text) {
+              <li class="flex items-center gap-2" [class.text-ink-muted]="!cap.allowed">
+                <span
+                  class="w-5 h-5 rounded-full grid place-items-center text-[11px] shrink-0"
+                  [class]="cap.allowed ? 'bg-risk-low-bg text-risk-low-text' : 'bg-surface-subtle text-ink-muted'"
+                >
+                  <app-icon [name]="cap.allowed ? 'check' : 'close'" [size]="12" />
+                </span>
+                <span>{{ cap.text }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+
+      <!-- Accesos rápidos por pantalla -->
+      <div>
+        <h3 class="m-0 mb-2 text-[14px] font-bold text-azul-institucional-dark">
+          Explorar pantallas principales
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          @for (sc of quickScreens(); track sc.route) {
+            <button
+              type="button"
+              class="flex items-center gap-2.5 text-left border border-border-base bg-surface-card rounded-xl p-3 cursor-pointer transition-all hover:border-azul-institucional hover:bg-azul-soft/40"
+              (click)="goToScreen(sc.route)"
+            >
+              <span class="w-8 h-8 rounded-full bg-azul-institucional text-white grid place-items-center shrink-0">
+                <app-icon name="play" [size]="14" />
+              </span>
+              <span class="min-w-0">
+                <b class="block text-[13px] text-gris-estructura">{{ sc.title }}</b>
+                <span class="block text-[11.5px] text-ink-muted truncate">{{ sc.desc }}</span>
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Glosario -->
+      <div>
+        <h3 class="m-0 mb-2 text-[14px] font-bold text-azul-institucional-dark">Palabras clave</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          @for (g of glossary; track g.term) {
+            <details class="border border-border-base rounded-[10px] py-2 px-3 bg-surface-card open:bg-azul-soft/30">
+              <summary class="cursor-pointer font-semibold text-[13px] text-gris-estructura">
+                {{ g.term }}
+              </summary>
+              <p class="m-0 mt-1.5 text-[12.5px] text-ink-muted leading-relaxed">
+                {{ g.def }}
+              </p>
+            </details>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="py-3 px-6 border-t border-border-base bg-surface-subtle flex items-center justify-between gap-2">
+      <span class="text-[12px] text-ink-muted">
+        Puedes volver a abrir esta guía desde el menú lateral: <b>Guía del sistema</b>.
+      </span>
+      <button
+        type="button"
+        class="py-2 px-4 rounded-lg font-semibold text-[13px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        (click)="layout.closeGuia()"
+      >
+        Cerrar
+      </button>
+    </div>
+  </div>
+}
