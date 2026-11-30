@@ -9,4 +9,5 @@ export const environment = crearEnvironment({
   production: true,
   ambiente: 'Producción',
   portalUrl: 'https://munisanisidro.gob.pe',
+  sscpiApiUrl: 'https://192.168.74.19/api/v1',
 });
