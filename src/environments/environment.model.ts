@@ -24,6 +24,7 @@ export interface ParametrosEnvironment {
   codigoSistema?: string;
   dataGisServerUrl?: string;
   tusneServerUrl?: string;
+  sscpiApiUrl?: string;
 }
 
 /** Objeto environment (mismo contrato que consumía la app) */
@@ -65,7 +66,7 @@ export function crearEnvironment(cfg: ParametrosEnvironment) {
     encuestaSalidaUrl: 'https://forms.gle/zadpPzpAR6h8Ud2P7',
     
     // --- API DE SEGUIMIENTO DE PROYECTOS PNSR (SSCPI .NET 10) ---
-    sscpiApiUrl: '/api/v1',
+    sscpiApiUrl: cfg.sscpiApiUrl ?? '/api/v1',
 
     // --- CONFIGURACIÓN DEL SERVIDOR DE DATOS CATASTRALES (DataGIS) ---
     // Centraliza las URLs de los servidores internos para no exponerlas

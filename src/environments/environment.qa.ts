@@ -8,5 +8,6 @@ import { crearEnvironment } from './environment.model';
 export const environment = crearEnvironment({
   production: false,
   ambiente: 'QA',
-  portalUrl: 'https://test.munisanisidro.gob.pe'
+  portalUrl: 'https://test.munisanisidro.gob.pe',
+  sscpiApiUrl: 'https://192.168.74.19/api/v1',
 });
