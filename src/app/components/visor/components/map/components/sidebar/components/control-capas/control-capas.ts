@@ -14,13 +14,8 @@ export class ControlCapas {
   private readonly mapService = inject(MapService);
 
   readonly sections = computed(() => this.mapService.panelSections());
-  readonly expandedInfoLayerId = signal<string | null>(null);
-  readonly actionFeedback = signal<{ layerId: string; message: string } | null>(null);
   private readonly collapsedOpacityLayerIds = signal<Set<string>>(new Set());
 
-  toggleLayerInfo(layerId: string): void {
-    this.expandedInfoLayerId.update(current => current === layerId ? null : layerId);
-  }
   isOpacityExpanded(layerId: string): boolean {
     return !this.collapsedOpacityLayerIds().has(layerId);
   }
@@ -35,28 +30,6 @@ export class ControlCapas {
       }
       return next;
     });
-  }
-
-  async copyLayerServiceUrl(layer: LayerItem): Promise<void> {
-    if (!layer.serviceUrl) {
-      throw new Error(`Layer "${layer.id}" does not have a service URL to copy.`);
-    }
-
-    if (typeof navigator === 'undefined' || !navigator.clipboard) {
-      this.actionFeedback.set({
-        layerId: layer.id,
-        message: 'El navegador no permite copiar el enlace.',
-      });
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(layer.serviceUrl);
-      this.actionFeedback.set({ layerId: layer.id, message: 'Enlace copiado.' });
-    } catch (error) {
-      console.error(`No se pudo copiar el enlace de servicio de "${layer.id}".`, error);
-      this.actionFeedback.set({ layerId: layer.id, message: 'No se pudo copiar el enlace.' });
-    }
   }
 
   getLayerCount(section: Section): number {

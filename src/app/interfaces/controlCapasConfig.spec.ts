@@ -1,10 +1,10 @@
 import {
   COEN_FEN_2027_LAYER_GROUPS,
+  GEOPERU_CCPP_WMS_LAYER,
   LAYER_PANEL_SECTIONS,
   ORTOFOTOS_LAYER_CONFIGS,
   PERU_ADMINISTRATIVE_LAYER_IDS,
   PERU_LIMITS_LAYER_CONFIGS,
-  PERU_LIMITS_PANEL_ITEMS,
   VIVIENDAS_RURALES_LAYER_CONFIGS,
 } from './controlCapasConfig';
 import type { LayerItem, SubSection } from './geoLayers';
@@ -79,10 +79,11 @@ describe('controlCapasConfig · estructura del panel', () => {
 
   it('mantiene el orden de secciones declarado', () => {
     expect(LAYER_PANEL_SECTIONS.map(s => s.id)).toEqual([
-      'limitesPeru',
       'viviendasRurales',
       'coenFen2027',
       'ortofotos',
+      'centrosPoblados',
+      'limitesPeru',
     ]);
   });
 
@@ -102,33 +103,49 @@ describe('controlCapasConfig · estructura del panel', () => {
   });
 });
 describe('controlCapasConfig · coherencia con los servicios del mapa', () => {
-  it('solo publica capas ArcGIS REST con fuente activa', () => {
-    const idsArcGis = new Set([
+  it('solo publica capas de servicios con fuente activa', () => {
+    const idsServicios = new Set([
       ...PERU_LIMITS_LAYER_CONFIGS.map(layer => layer.itemId),
       ...VIVIENDAS_RURALES_LAYER_CONFIGS.map(layer => layer.itemId),
       ...COEN_FEN_2027_LAYER_GROUPS.flatMap(group => group.layers.map(layer => layer.itemId)),
       ...ORTOFOTOS_LAYER_CONFIGS.map(layer => layer.itemId),
+      GEOPERU_CCPP_WMS_LAYER.itemId,
     ]);
-    expect(capasDelPanel().every(layer => idsArcGis.has(layer.id))).toBe(true);
-    expect(PERU_LIMITS_LAYER_CONFIGS).toHaveLength(12);
-    expect(capasDelPanel().filter(layer => idsArcGis.has(layer.id))).toHaveLength(
-      idsArcGis.size
-    );
+    expect(capasDelPanel().every(layer => idsServicios.has(layer.id))).toBe(true);
+    expect(PERU_LIMITS_LAYER_CONFIGS).toHaveLength(3);
+    expect(capasDelPanel().filter(layer => idsServicios.has(layer.id))).toHaveLength(idsServicios.size);
   });
 
-  it('representa las subcapas del MapServer de límites en su jerarquía publicada', () => {
+  it('registra el WMS de centros poblados en su propia sección', () => {
+    const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'centrosPoblados');
+
+    expect(section?.title).toBe('CENTROS POBLADOS');
+    expect(section?.items).toEqual([
+      expect.objectContaining({
+        id: GEOPERU_CCPP_WMS_LAYER.itemId,
+        label: GEOPERU_CCPP_WMS_LAYER.title,
+        visible: false,
+        serviceUrl: GEOPERU_CCPP_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_CCPP_WMS_LAYER.legendUrl,
+      }),
+    ]);
+  });
+
+  it('solo incluye los límites departamentales, provinciales y distritales', () => {
     const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'limitesPeru');
     const groups = section?.items.filter((item): item is SubSection => 'layers' in item);
 
     expect(PERU_LIMITS_LAYER_CONFIGS.map(layer => layer.arcgisLayerId)).toEqual([
-      0, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13,
+      PERU_ADMINISTRATIVE_LAYER_IDS.departments,
+      PERU_ADMINISTRATIVE_LAYER_IDS.provinces,
+      PERU_ADMINISTRATIVE_LAYER_IDS.districts,
     ]);
-    expect(groups?.map(group => group.title)).toEqual(['VÍAS', 'HIDROGRAFÍA']);
-    expect(groups?.map(group => group.layers.map(layer => layer.label))).toEqual([
-      ['Vías Vecinales', 'Vías Departamentales', 'Vías Nacionales', 'Vía Férrea'],
-      ['Ríos Principales', 'Ríos', 'Quebradas'],
+    expect(groups).toEqual([]);
+    expect(section?.items.map(item => item.id)).toEqual([
+      'limites-departamentos',
+      'limites-provincias',
+      'limites-distritos',
     ]);
-    expect(PERU_LIMITS_PANEL_ITEMS.filter(item => item.type === 'layer')).toHaveLength(5);
   });
 
   it('representa FEN 2027 con sección, grupos y subcapas hoja del MapServer', () => {
@@ -155,15 +172,47 @@ describe('controlCapasConfig · coherencia con los servicios del mapa', () => {
     );
   });
 
-  it('representa las ortofotos IDEP como capas disponibles', () => {
+  it('agrupa las ortofotos por nivel administrativo y conserva las otras zonas', () => {
     const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'ortofotos');
+    const groups = section?.items.filter((item): item is SubSection => 'layers' in item);
 
     expect(section?.title).toBe('ORTOFOTOS');
-    expect(section?.items.map(item => item.id)).toEqual(
-      ORTOFOTOS_LAYER_CONFIGS.map(layer => layer.itemId)
-    );
-    expect(section?.items).toHaveLength(21);
-    expect(section?.items.every(item => item.type === 'layer' && !item.visible)).toBe(true);
+    expect(groups?.map(group => group.title)).toEqual([
+      'DEPARTAMENTOS',
+      'PROVINCIAS',
+      'DISTRITOS',
+      'OTRAS ZONAS',
+    ]);
+    expect(groups?.map(group => group.layers.map(layer => layer.id))).toEqual([
+      [
+        'ortofoto-arequipa',
+        'ortofoto-ica',
+        'ortofoto-puno',
+        'ortofoto-tacna',
+        'ortofoto-tumbes',
+      ],
+      [
+        'ortofoto-casma',
+        'ortofoto-carhuaz',
+        'ortofoto-canete',
+        'ortofoto-huancayo',
+        'ortofoto-huaraz',
+        'ortofoto-ilo',
+        'ortofoto-nasca',
+        'ortofoto-trujillo',
+      ],
+      [
+        'ortofoto-caral',
+        'ortofoto-lurin',
+        'ortofoto-machu-pichu',
+        'ortofoto-puente-piedra',
+        'ortofoto-san-clemente',
+        'ortofoto-tingo-maria',
+      ],
+      ['ortofoto-antartico', 'ortofoto-ferraz'],
+    ]);
+    expect(groups?.flatMap(group => group.layers).every(layer => !layer.visible)).toBe(true);
+    expect(groups?.map(group => group.layers.length)).toEqual([5, 8, 6, 2]);
     expect(ORTOFOTOS_LAYER_CONFIGS.find(layer => layer.itemId === 'ortofoto-casma')?.subLayerId)
       .toBe(0);
   });

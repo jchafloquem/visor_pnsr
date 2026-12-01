@@ -5,7 +5,9 @@ import { LayerItem, Section, SubSection } from './geoLayers';
 /* ------------------------------------------------------------------------- */
 
 /** Propiedades opcionales al declarar una capa (lo omitido toma el valor por defecto). */
-type CapaOpciones = Partial<Pick<LayerItem, 'visible' | 'opacity' | 'showInLegend' | 'disabled' | 'legendColor'>>;
+type CapaOpciones = Partial<
+  Pick<LayerItem, 'visible' | 'opacity' | 'showInLegend' | 'disabled' | 'legendColor' | 'legendUrl' | 'serviceUrl'>
+>;
 
 /**
  * Crea una capa del panel aplicando los valores por defecto
@@ -71,77 +73,43 @@ export interface PeruLimitsLayerConfig {
   visible?: boolean;
 }
 
-type PeruLimitsPanelItemConfig =
-  | { type: 'layer'; layer: PeruLimitsLayerConfig }
-  | { type: 'group'; id: string; title: string; layers: PeruLimitsLayerConfig[] };
-
 export const PERU_ADMINISTRATIVE_LAYER_IDS = {
   departments: 6,
   provinces: 7,
   districts: 8,
 } as const;
 
-export const PERU_LIMITS_PANEL_ITEMS: readonly PeruLimitsPanelItemConfig[] = [
+export const PERU_LIMITS_LAYER_CONFIGS: readonly PeruLimitsLayerConfig[] = [
   {
-    type: 'layer',
-    layer: { arcgisLayerId: 0, itemId: 'limites-centros-poblados', label: 'Centros Poblados' },
+    arcgisLayerId: PERU_ADMINISTRATIVE_LAYER_IDS.departments,
+    itemId: 'limites-departamentos',
+    label: 'Departamentos',
+    visible: true,
   },
   {
-    type: 'group',
-    id: 'limites-vias',
-    title: 'VÍAS',
-    layers: [
-      { arcgisLayerId: 2, itemId: 'limites-vias-vecinales', label: 'Vías Vecinales' },
-      { arcgisLayerId: 3, itemId: 'limites-vias-departamentales', label: 'Vías Departamentales' },
-      { arcgisLayerId: 4, itemId: 'limites-vias-nacionales', label: 'Vías Nacionales' },
-      { arcgisLayerId: 5, itemId: 'limites-via-ferrea', label: 'Vía Férrea' },
-    ],
+    arcgisLayerId: PERU_ADMINISTRATIVE_LAYER_IDS.provinces,
+    itemId: 'limites-provincias',
+    label: 'Provincias',
+    visible: true,
   },
   {
-    type: 'layer',
-    layer: {
-      arcgisLayerId: PERU_ADMINISTRATIVE_LAYER_IDS.departments,
-      itemId: 'limites-departamentos',
-      label: 'Departamentos',
-      visible: true,
-    },
-  },
-  {
-    type: 'layer',
-    layer: {
-      arcgisLayerId: PERU_ADMINISTRATIVE_LAYER_IDS.provinces,
-      itemId: 'limites-provincias',
-      label: 'Provincias',
-      visible: true,
-    },
-  },
-  {
-    type: 'layer',
-    layer: {
-      arcgisLayerId: PERU_ADMINISTRATIVE_LAYER_IDS.districts,
-      itemId: 'limites-distritos',
-      label: 'Distritos',
-      visible: true,
-    },
-  },
-  {
-    type: 'group',
-    id: 'limites-hidrografia',
-    title: 'HIDROGRAFÍA',
-    layers: [
-      { arcgisLayerId: 10, itemId: 'limites-rios-principales', label: 'Ríos Principales' },
-      { arcgisLayerId: 11, itemId: 'limites-rios', label: 'Ríos' },
-      { arcgisLayerId: 12, itemId: 'limites-quebradas', label: 'Quebradas' },
-    ],
-  },
-  {
-    type: 'layer',
-    layer: { arcgisLayerId: 13, itemId: 'limites-centros-poblados-v2', label: 'Centros Poblados v2' },
+    arcgisLayerId: PERU_ADMINISTRATIVE_LAYER_IDS.districts,
+    itemId: 'limites-distritos',
+    label: 'Distritos',
+    visible: true,
   },
 ];
 
-export const PERU_LIMITS_LAYER_CONFIGS: readonly PeruLimitsLayerConfig[] =
-  PERU_LIMITS_PANEL_ITEMS.flatMap(item => item.type === 'group' ? item.layers : [item.layer]);
+export const GEOPERU_CCPP_WMS_LAYER = {
+  itemId: 'centros-poblados-censo-2025',
+  title: 'Centros poblados (Censo 2025)',
+  serviceUrl: 'https://espacialg.geoperu.gob.pe/geoserver/geoperu/peru_ccpp_mayor_/wms',
+  layerName: 'peru_ccpp_mayor_',
+  legendUrl:
+    'https://espacialg.geoperu.gob.pe/geoserver/geoperu/peru_ccpp_mayor_/ows?service=WMS&request=GetLegendGraphic&format=image%2Fpng&width=280&height=120&layer=peru_ccpp_mayor_',
+  visible: false,
+  zIndex: 40,
+} as const;
 
 export const COEN_FEN_2027_LAYER_GROUPS = [
   {
@@ -236,31 +204,145 @@ export interface OrtofotoLayerConfig {
   serviceName: string;
   itemId: string;
   label: string;
+  level: 'departamento' | 'provincia' | 'distrito' | 'otros';
   subLayerId?: number;
 }
 
 export const ORTOFOTOS_LAYER_CONFIGS: readonly OrtofotoLayerConfig[] = [
-  { serviceName: 'GDR_CASMA', itemId: 'ortofoto-casma', label: 'CASMA', subLayerId: 0 },
-  { serviceName: 'ORTOFOTO_ANTARTICO', itemId: 'ortofoto-antartico', label: 'ANTÁRTICO' },
-  { serviceName: 'ORTOFOTO_AREQUIPA', itemId: 'ortofoto-arequipa', label: 'AREQUIPA' },
-  { serviceName: 'ORTOFOTO_CARAL', itemId: 'ortofoto-caral', label: 'CARAL' },
-  { serviceName: 'ORTOFOTO_CARHUAZ', itemId: 'ortofoto-carhuaz', label: 'CARHUAZ' },
-  { serviceName: 'ORTOFOTO_CAÑETE', itemId: 'ortofoto-canete', label: 'CAÑETE' },
-  { serviceName: 'ORTOFOTO_FERRAZ', itemId: 'ortofoto-ferraz', label: 'FERRAZ' },
-  { serviceName: 'ORTOFOTO_HUANCAYO', itemId: 'ortofoto-huancayo', label: 'HUANCAYO' },
-  { serviceName: 'ORTOFOTO_HUARAZ', itemId: 'ortofoto-huaraz', label: 'HUARAZ' },
-  { serviceName: 'ORTOFOTO_ICA', itemId: 'ortofoto-ica', label: 'ICA' },
-  { serviceName: 'ORTOFOTO_ILO', itemId: 'ortofoto-ilo', label: 'ILO' },
-  { serviceName: 'ORTOFOTO_LURÍN', itemId: 'ortofoto-lurin', label: 'LURÍN' },
-  { serviceName: 'ORTOFOTO_MACHU_PICHU', itemId: 'ortofoto-machu-pichu', label: 'MACHU PICCHU' },
-  { serviceName: 'ORTOFOTO_NASCA', itemId: 'ortofoto-nasca', label: 'NASCA' },
-  { serviceName: 'ORTOFOTO_PUENTE_PIEDRA', itemId: 'ortofoto-puente-piedra', label: 'PUENTE PIEDRA' },
-  { serviceName: 'ORTOFOTO_PUNO', itemId: 'ortofoto-puno', label: 'PUNO' },
-  { serviceName: 'ORTOFOTO_SAN_CLEMENTE', itemId: 'ortofoto-san-clemente', label: 'SAN CLEMENTE' },
-  { serviceName: 'ORTOFOTO_TACNA', itemId: 'ortofoto-tacna', label: 'TACNA' },
-  { serviceName: 'ORTOFOTO_TINGO_MARÍA', itemId: 'ortofoto-tingo-maria', label: 'TINGO MARÍA' },
-  { serviceName: 'ORTOFOTO_TRUJILLO', itemId: 'ortofoto-trujillo', label: 'TRUJILLO' },
-  { serviceName: 'ORTOFOTO_TUMBES', itemId: 'ortofoto-tumbes', label: 'TUMBES' },
+  {
+    serviceName: 'GDR_CASMA',
+    itemId: 'ortofoto-casma',
+    label: 'CASMA',
+    level: 'provincia',
+    subLayerId: 0,
+  },
+  {
+    serviceName: 'ORTOFOTO_ANTARTICO',
+    itemId: 'ortofoto-antartico',
+    label: 'ANTÁRTICO',
+    level: 'otros',
+  },
+  {
+    serviceName: 'ORTOFOTO_AREQUIPA',
+    itemId: 'ortofoto-arequipa',
+    label: 'AREQUIPA',
+    level: 'departamento',
+  },
+  {
+    serviceName: 'ORTOFOTO_CARAL',
+    itemId: 'ortofoto-caral',
+    label: 'CARAL',
+    level: 'distrito',
+  },
+  {
+    serviceName: 'ORTOFOTO_CARHUAZ',
+    itemId: 'ortofoto-carhuaz',
+    label: 'CARHUAZ',
+    level: 'provincia',
+  },
+  {
+    serviceName: 'ORTOFOTO_CAÑETE',
+    itemId: 'ortofoto-canete',
+    label: 'CAÑETE',
+    level: 'provincia',
+  },
+  {
+    serviceName: 'ORTOFOTO_FERRAZ',
+    itemId: 'ortofoto-ferraz',
+    label: 'FERRAZ',
+    level: 'otros',
+  },
+  {
+    serviceName: 'ORTOFOTO_HUANCAYO',
+    itemId: 'ortofoto-huancayo',
+    label: 'HUANCAYO',
+    level: 'provincia',
+  },
+  {
+    serviceName: 'ORTOFOTO_HUARAZ',
+    itemId: 'ortofoto-huaraz',
+    label: 'HUARAZ',
+    level: 'provincia',
+  },
+  {
+    serviceName: 'ORTOFOTO_ICA',
+    itemId: 'ortofoto-ica',
+    label: 'ICA',
+    level: 'departamento',
+  },
+  {
+    serviceName: 'ORTOFOTO_ILO',
+    itemId: 'ortofoto-ilo',
+    label: 'ILO',
+    level: 'provincia',
+  },
+  {
+    serviceName: 'ORTOFOTO_LURÍN',
+    itemId: 'ortofoto-lurin',
+    label: 'LURÍN',
+    level: 'distrito',
+  },
+  {
+    serviceName: 'ORTOFOTO_MACHU_PICHU',
+    itemId: 'ortofoto-machu-pichu',
+    label: 'MACHU PICCHU',
+    level: 'distrito',
+  },
+  {
+    serviceName: 'ORTOFOTO_NASCA',
+    itemId: 'ortofoto-nasca',
+    label: 'NASCA',
+    level: 'provincia',
+  },
+  {
+    serviceName: 'ORTOFOTO_PUENTE_PIEDRA',
+    itemId: 'ortofoto-puente-piedra',
+    label: 'PUENTE PIEDRA',
+    level: 'distrito',
+  },
+  {
+    serviceName: 'ORTOFOTO_PUNO',
+    itemId: 'ortofoto-puno',
+    label: 'PUNO',
+    level: 'departamento',
+  },
+  {
+    serviceName: 'ORTOFOTO_SAN_CLEMENTE',
+    itemId: 'ortofoto-san-clemente',
+    label: 'SAN CLEMENTE',
+    level: 'distrito',
+  },
+  {
+    serviceName: 'ORTOFOTO_TACNA',
+    itemId: 'ortofoto-tacna',
+    label: 'TACNA',
+    level: 'departamento',
+  },
+  {
+    serviceName: 'ORTOFOTO_TINGO_MARÍA',
+    itemId: 'ortofoto-tingo-maria',
+    label: 'TINGO MARÍA',
+    level: 'distrito',
+  },
+  {
+    serviceName: 'ORTOFOTO_TRUJILLO',
+    itemId: 'ortofoto-trujillo',
+    label: 'TRUJILLO',
+    level: 'provincia',
+  },
+  {
+    serviceName: 'ORTOFOTO_TUMBES',
+    itemId: 'ortofoto-tumbes',
+    label: 'TUMBES',
+    level: 'departamento',
+  },
+] as const;
+
+const ORTOFOTO_LEVEL_GROUPS = [
+  { id: 'ortofotos-departamentos', title: 'DEPARTAMENTOS', level: 'departamento' },
+  { id: 'ortofotos-provincias', title: 'PROVINCIAS', level: 'provincia' },
+  { id: 'ortofotos-distritos', title: 'DISTRITOS', level: 'distrito' },
+  { id: 'ortofotos-otras-zonas', title: 'OTRAS ZONAS', level: 'otros' },
 ] as const;
 
 const capasViviendasRurales = (group: 'agua' | 'alcantarillado'): LayerItem[] =>
@@ -293,24 +375,6 @@ const subseccion = (
 
 const PANEL_BASE: Section[] = [
   {
-    id: 'limitesPeru',
-    title: 'LÍMITES DEL PERÚ',
-    expanded: false,
-    items: PERU_LIMITS_PANEL_ITEMS.map(item =>
-      item.type === 'group'
-        ? subseccion(
-          item.id,
-          item.title,
-          item.layers.map(layer => capa(layer.itemId, layer.label, { showInLegend: true })),
-          true
-        )
-        : capa(item.layer.itemId, item.layer.label, {
-          visible: item.layer.visible ?? false,
-          showInLegend: true,
-        })
-    ),
-  },
-  {
     id: 'viviendasRurales',
     title: 'VIVIENDAS RURALES',
     expanded: true,
@@ -341,7 +405,40 @@ const PANEL_BASE: Section[] = [
     id: 'ortofotos',
     title: 'ORTOFOTOS',
     expanded: false,
-    items: ORTOFOTOS_LAYER_CONFIGS.map(layer => capa(layer.itemId, layer.label)),
+    items: ORTOFOTO_LEVEL_GROUPS.map(group =>
+      subseccion(
+        group.id,
+        group.title,
+        ORTOFOTOS_LAYER_CONFIGS
+          .filter(layer => layer.level === group.level)
+          .map(layer => capa(layer.itemId, layer.label)),
+        false
+      )
+    ),
+  },
+  {
+    id: 'centrosPoblados',
+    title: 'CENTROS POBLADOS',
+    expanded: false,
+    items: [
+      capa(GEOPERU_CCPP_WMS_LAYER.itemId, GEOPERU_CCPP_WMS_LAYER.title, {
+        visible: GEOPERU_CCPP_WMS_LAYER.visible,
+        showInLegend: true,
+        serviceUrl: GEOPERU_CCPP_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_CCPP_WMS_LAYER.legendUrl,
+      }),
+    ],
+  },
+  {
+    id: 'limitesPeru',
+    title: 'LÍMITES DEL PERÚ',
+    expanded: false,
+    items: PERU_LIMITS_LAYER_CONFIGS.map(layer =>
+      capa(layer.itemId, layer.label, {
+        visible: layer.visible ?? false,
+        showInLegend: true,
+      })
+    ),
   },
 ];
 

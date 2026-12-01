@@ -106,6 +106,7 @@ export class MapService {
     this._map.set(olMap);
     olMap.getViewport().style.cursor = 'pointer';
     this.setupPeruLimitsLayers();
+    this.setupGeoperuCcppWmsLayer();
     this.setupCoenFen2027Layers();
     this.setupOrtofotosLayers();
     this.setupViviendasRuralesLayers();
@@ -240,7 +241,6 @@ export class MapService {
         layerUrl
       );
     }
-
     this.arcgisRestService.getPeruAdministrativeCatalog().subscribe({
       error: error => console.error('No se pudo precargar el catálogo de límites geográficos.', error),
     });
@@ -270,6 +270,38 @@ export class MapService {
       },
       error: error => console.error('No se pudo cargar la leyenda del MapServer de límites del Perú.', error),
     });
+  }
+  /** Agrega el servicio WMS de centros poblados de GeoPerú. */
+  private setupGeoperuCcppWmsLayer(): void {
+    const map = this._map();
+    if (!map) return;
+
+    const config = ControlCapasConfig.GEOPERU_CCPP_WMS_LAYER;
+    const source = new OpenLayers.ImageWMS({
+      url: config.serviceUrl,
+      params: {
+        LAYERS: config.layerName,
+        VERSION: '1.3.0',
+        FORMAT: 'image/png',
+        TRANSPARENT: true,
+      },
+      serverType: 'geoserver',
+      projection: 'EPSG:4326',
+      ratio: 1,
+    });
+    source.on('imageloaderror', event => {
+      console.error(`No se pudo cargar el servicio WMS "${config.title}".`, event);
+    });
+
+    const layer = new OpenLayers.ImageLayer({
+      source,
+      properties: { title: config.title },
+      visible: config.visible,
+      zIndex: config.zIndex,
+    });
+    layer.set('id', config.itemId);
+    map.addLayer(layer);
+    this.updateLayerInSectionsSignal(config.itemId, layer, config.serviceUrl);
   }
   /** Agrega las subcapas publicadas en el grupo FEN2027 de CENEPRED. */
   private setupCoenFen2027Layers(): void {

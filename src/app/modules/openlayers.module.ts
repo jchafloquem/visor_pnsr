@@ -20,6 +20,7 @@ export { default as Graticule } from 'ol/layer/Graticule';
 export { default as Overlay } from 'ol/Overlay';
 export type { Positioning as OverlayPositioning } from 'ol/Overlay';
 export { default as XYZ } from 'ol/source/XYZ';
+export { default as ImageWMS } from 'ol/source/ImageWMS';
 export { default as ImageTile } from 'ol/ImageTile';
 export { default as OlTile } from 'ol/Tile';
 export { default as TileState } from 'ol/TileState';

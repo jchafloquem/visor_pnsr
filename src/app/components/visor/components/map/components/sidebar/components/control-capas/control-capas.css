@@ -28,7 +28,7 @@
 
 .layer-control__row {
   display: grid;
-  grid-template-columns: 1.65rem 1rem minmax(0, 1fr) 1.65rem 1.65rem;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 1.65rem;
   align-items: center;
   gap: 0.35rem;
 }
@@ -88,11 +88,45 @@
 }
 
 .checkbox__class {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  margin: 0;
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  border-radius: 9999px;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.checkbox__class::before {
+  position: absolute;
+  top: 1px;
+  left: 1px;
   width: 1rem;
   height: 1rem;
-  margin: 0;
-  accent-color: #df1021;
-  cursor: pointer;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 25%);
+  content: '';
+  transition: transform 150ms ease;
+}
+
+.checkbox__class:checked {
+  border-color: #1d70d5;
+  background: #1d70d5;
+}
+
+.checkbox__class:checked::before {
+  transform: translateX(1rem);
+}
+
+.checkbox__class:focus-visible {
+  outline: 2px solid #1d70d5;
+  outline-offset: 2px;
 }
 
 .checkbox__class:disabled {
@@ -119,7 +153,7 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  margin: 0.4rem 0 0 2.95rem;
+  margin: 0.4rem 0 0 2.6rem;
 }
 
 .opacity-control input[type='range'] {
@@ -181,45 +215,10 @@
   opacity: 0.7;
 }
 
-.layer-info-panel {
-  display: grid;
-  gap: 0.2rem;
-  margin: 0.45rem 0 0 2rem;
-  padding: 0.5rem 0.65rem;
-  border: 1px solid #e8edf3;
-  border-radius: 0.6rem;
-  background: #f8fafc;
-  color: #475569;
-  font-size: 9px;
-  overflow-wrap: anywhere;
-}
-
-.layer-info-panel p {
-  margin: 0;
-}
-
-.layer-info-panel strong {
-  color: #263445;
-}
-
-.layer-info-panel a {
-  width: fit-content;
-  margin-top: 0.15rem;
-  color: #df1021;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.layer-control__feedback {
-  display: block;
-  margin: 0.25rem 0 0 2rem;
-  color: #475569;
-  font-size: 9px;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .layer-action-btn {
+  .layer-action-btn,
+  .checkbox__class,
+  .checkbox__class::before {
     transition: none;
   }
 }
