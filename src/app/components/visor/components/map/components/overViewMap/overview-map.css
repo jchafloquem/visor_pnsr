@@ -7,6 +7,8 @@
   z-index: 45;
   display: block;
   overflow: visible;
+  transform: scale(0.9);
+  transform-origin: bottom right;
   background: transparent;
   pointer-events: auto;
   padding: 0 !important;
