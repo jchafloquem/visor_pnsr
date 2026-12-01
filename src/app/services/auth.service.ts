@@ -1,9 +1,6 @@
-import { Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable, catchError, map, switchMap, throwError, timeout } from 'rxjs';
-import { environment } from '../../environments/environment';
-import { AUDITORIA_OPCIONES, AuditoriaService } from './auditoria.service';
-import { IpEquipoService } from './ip-equipo.service';
+import { Observable, catchError, map, throwError, timeout } from 'rxjs';
 
 /* ---------------------------------------------------------------------------
  * CONTRATOS DEL MÓDULO DE SEGURIDAD (MSICAS) DEL API WSGEOVISOR
@@ -91,6 +88,8 @@ const CLAVE_SESION = 'gmsi_sesion_geovisor';
 const MINUTOS_SESION_POR_DEFECTO = 30;
 /** Tiempo máximo de espera de la respuesta del API de seguridad (ms). */
 const TIEMPO_MAXIMO_MS = 20000;
+const URL_INICIAR_SESION = '/WSGEOVISOR/api/seguridad/auth/iniciar-sesion';
+const CODIGO_SISTEMA_GEOVISOR = '010011';
 /**
  * Antelación (ms) con la que se avisa al usuario antes de cerrar la sesión.
  * Solo aplica cuando `SESION_CADUCA` es `true`.
@@ -143,21 +142,6 @@ const CODIGO_SIN_SESION = '99';
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  /** IP de la PC que ingresa al visor: viaja en `direccionIp` del login. */
-  private readonly ipEquipo = inject(IpEquipoService);
-
-  /**
-   * `AuditoriaService` se resuelve de forma **perezosa** (y no con `inject`)
-   * porque depende de esta clase para leer el usuario: inyectarlo aquí crearía
-   * un ciclo de dependencias. Se pide al `Injector` en el momento de auditar,
-   * cuando ambos servicios ya están construidos.
-   */
-  private readonly injector = inject(Injector);
-
-  /** Servicio de auditoría, resuelto bajo demanda. */
-  private get auditoria(): AuditoriaService {
-    return this.injector.get(AuditoriaService);
-  }
 
   /**
    * Indica si la caducidad de la sesión la impuso el API (emitió `token`): el
@@ -265,48 +249,28 @@ export class AuthService {
    *  - el cuerpo va como `application/x-www-form-urlencoded` (el endpoint
    *    también acepta JSON);
    *  - los campos obligatorios son `codigoUsuario`, `contrasena` y
-   *    `codigoSistema`, y el código de sistema DEBE estar registrado en el API
-   *    (ver `environment.codigoSistema`);
-   *  - `direccionIp` lo declara el front con la IP de la PC (ver
-   *    `IpEquipoService`): si no se envía, el backend lo rellena con la IP que
-   *    ve en la petición y, detrás del proxy inverso, eso es la IP del
-   *    servidor —no la de la PC que entra—;
+   *    `codigoSistema`, y el código del Geovisor debe estar registrado en el API;
    *  - en caso de error responde HTTP 200 con `codigoRespuesta: "ERR-..."` (o
    *    `"99"` sin sesión) y el detalle en `mensajeRespuesta`, por lo que el
    *    error se valida en el body.
    *
    * @param codigoUsuario Usuario (código) ingresado en el formulario.
    * @param contrasena Contraseña ingresada.
-   * @param codigoSistema Código del sistema (por defecto el del Geovisor).
    * @returns Observable con la información del usuario autenticado.
    */
   iniciarSesion(
     codigoUsuario: string,
-    contrasena: string,
-    codigoSistema: string = environment.codigoSistema
+    contrasena: string
   ): Observable<UsuarioSesion> {
-    const url = `${environment.seguridadApiUrl}/auth/iniciar-sesion`;
     const cabeceras = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
 
-    // `direccionIp` (BeLoginEntrada) es el campo donde el negocio guarda la IP
-    // de la PC que INGRESA al visor. La declara el front porque es la única vía
-    // fiable: si viene sin declarar, el backend lo rellena con la IP que ve en
-    // la petición y, detrás del proxy inverso (nginx), eso es la IP del
-    // servidor (p. ej. 192.168.40.58), no la de la PC. La resuelve
-    // `IpEquipoService` con el mismo techo y la misma caché que la auditoría.
-    return this.ipEquipo.ip().pipe(
-      switchMap(ip => {
-        const declarada = ip.trim();
-        const cuerpo = new HttpParams()
-          .set('codigoUsuario', codigoUsuario)
-          .set('contrasena', contrasena)
-          .set('codigoSistema', codigoSistema);
-        // Sin IP no se manda el campo: así el comportamiento del login es el
-        // mismo que hasta ahora y el backend aplica su propia lógica.
-        const cuerpoFinal = declarada ? cuerpo.set('direccionIp', declarada) : cuerpo;
+    const cuerpo = new HttpParams()
+      .set('codigoUsuario', codigoUsuario)
+      .set('contrasena', contrasena)
+      .set('codigoSistema', CODIGO_SISTEMA_GEOVISOR);
 
-        return this.http
-          .post<LoginRespuesta>(url, cuerpoFinal.toString(), { headers: cabeceras })
+    return this.http
+      .post<LoginRespuesta>(URL_INICIAR_SESION, cuerpo.toString(), { headers: cabeceras })
           .pipe(
             timeout(TIEMPO_MAXIMO_MS),
             map(respuesta => {
@@ -325,26 +289,13 @@ export class AuthService {
                 codigoRol: ''
               };
               this.guardarSesion(respuesta, informacion.codigoUsuario || codigoUsuario);
-              this.auditoria.accion(
-                AUDITORIA_OPCIONES.SESION,
-                `Inicio de sesión de ${informacion.codigoUsuario || codigoUsuario}`,
-                { conexionNombre: 'ORACLE' }
-              );
               return informacion;
             }),
             catchError(error => {
               const fallo = AuthService.normalizarError(error);
-              this.auditoria.error(
-                AUDITORIA_OPCIONES.SESION,
-                `Fallo al iniciar sesión de ${codigoUsuario}: ${fallo.message}`,
-                { conexionNombre: 'ORACLE' },
-                fallo.codigo || 'ERR-SESION'
-              );
               return throwError(() => fallo);
             })
           );
-      })
-    );
   }
 
   /**
@@ -353,10 +304,6 @@ export class AuthService {
    * caducada (`sesionExpirada`).
    */
   logout(): void {
-    // Se audita antes de limpiar: después, `codigoUsuario()` ya está vacío.
-    this.auditoria.accion(AUDITORIA_OPCIONES.SESION, 'Cierre de sesión voluntario', {
-      conexionNombre: 'ORACLE',
-    });
     this.limpiarSesion();
     this.sesionExpirada.set(false);
   }
@@ -540,9 +487,6 @@ export class AuthService {
    */
   private expirarSesion(): void {
     if (!this.isAuthenticated()) return;
-    this.auditoria.accion(AUDITORIA_OPCIONES.SESION_EXPIRADA, 'La sesión expiró por tiempo', {
-      conexionNombre: 'ORACLE',
-    });
     this.limpiarSesion();
     this.sesionExpirada.set(true);
   }

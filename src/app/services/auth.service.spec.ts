@@ -4,8 +4,6 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { AuthService } from './auth.service';
-import { fijarIpDePruebas } from './ip-equipo.service';
-
 /** Minuto en milisegundos, para avanzar el reloj simulado. */
 const MINUTO = 60_000;
 /** Minutos que dura el JWT que emite el API de Seguridad (verificado). */
@@ -14,20 +12,11 @@ const MINUTOS_TOKEN_API = 60;
 const MINUTOS_POR_DEFECTO = 30;
 /** Clave de `sessionStorage` usada por el servicio para persistir la sesión. */
 const CLAVE_SESION = 'gmsi_sesion_geovisor';
-/** IP con la que estas pruebas ven `direccionIp` (y `vchequipo`) del login. */
-const IP_PRUEBA = '192.168.0.50';
-
-// La IP real de la PC se resuelve con WebRTC o servicios externos, vías de red
-// que no deben correr en pruebas (el entorno ya la fija en
-// `src/test-setup.ts`); aquí se reafirma para que el valor declarado en el
-// login sea explícito y previsible.
-beforeEach(() => fijarIpDePruebas(IP_PRUEBA));
-
 /** Usuario autenticado y permisos que devuelve el API (`BeLoginSalida`). */
 const INFORMACION_USUARIO = {
   codigoUsuario: 'ADMIN',
   nombres: 'ADMINISTRADOR EQDS EQDS',
-  correoElectronico: '@munisanisidro@gob.pe',
+  correoElectronico: '@vivienda.gob.pe',
   codigoRol: 'COORDINADOR INSPECCION',
 };
 const PAGINAS = [{ codigoPagina: 'PAG260', url: '0', nombre: 'Distritos' }];
@@ -44,7 +33,7 @@ function jwtDePrueba(expiraEnSegundos: number): string {
 
 /**
  * Respuesta REAL del API (`POST /WSGEOVISOR/api/seguridad/auth/iniciar-sesion`
- * con `ADMIN` / `123456` y `codigoSistema: "010004"`): `codigoRespuesta: "00"`,
+ * con credenciales válidas): `codigoRespuesta: "00"`,
  * JWT de 60 minutos, información del usuario, 56 páginas y 174 controles.
  *
  * @param minutosVigencia Minutos que dura el JWT.
@@ -121,6 +110,28 @@ describe('AuthService · sesión sin caducidad', () => {
     service = TestBed.inject(AuthService);
     service.iniciarSesion('ADMIN', '123456').subscribe();
   }
+
+  it('envía el inicio de sesión al API de seguridad con el código del Geovisor', () => {
+    const peticiones: { url: string; cuerpo: string }[] = [];
+    TestBed.configureTestingModule({
+      providers: [{
+        provide: HttpClient,
+        useValue: {
+          post: (url: string, cuerpo: unknown) => {
+            peticiones.push({ url, cuerpo: String(cuerpo) });
+            return of(respuestaApi());
+          },
+        },
+      }],
+    });
+    service = TestBed.inject(AuthService);
+
+    service.iniciarSesion('ADMIN', '123456').subscribe();
+
+    expect(peticiones).toHaveLength(1);
+    expect(peticiones[0].url).toBe('/WSGEOVISOR/api/seguridad/auth/iniciar-sesion');
+    expect(new URLSearchParams(peticiones[0].cuerpo).get('codigoSistema')).toBe('010011');
+  });
 
   /**
    * Comprueba el tiempo que le queda a la sesión. La caducidad se toma del `exp`
@@ -332,39 +343,5 @@ describe('AuthService · sesión sin caducidad', () => {
     expect(service.expiraEn()).toBeNull();
     expect(sessionStorage.getItem(CLAVE_SESION)).toBeNull();
     expect(mensaje).toContain('código 99');
-  });
-
-  // --- direccionIp: la IP de la PC que ingresa -----------------------------
-
-  it('declara la IP de la PC en direccionIp del login', () => {
-    // El éxito del login dispara además la auditoría de sesión, que también
-    // pasa por `post`: se capturan las peticiones con su URL para poder
-    // mirar SOLO la del login sin que la auditoría pise el valor.
-    const peticiones: { url: string; cuerpo: string }[] = [];
-    TestBed.configureTestingModule({
-      providers: [
-        {
-          provide: HttpClient,
-          useValue: {
-            post: (url: string, body: unknown) => {
-              peticiones.push({ url, cuerpo: String(body) });
-              return of(url.includes('iniciar-sesion') ? respuestaApi() : { codigoRespuesta: '00' });
-            },
-          },
-        },
-      ],
-    });
-    service = TestBed.inject(AuthService);
-
-    service.iniciarSesion('ADMIN', '123456').subscribe();
-
-    // `BeLoginEntrada.direccionIp` es el campo donde el negocio guarda la IP
-    // de la PC que entra. Si no se declara, el backend lo rellena con la IP
-    // que ve en la petición y, detrás del proxy inverso, eso es la IP del
-    // servidor (192.168.40.58), no la de la PC.
-    const login = peticiones.filter(p => p.url.includes('iniciar-sesion'));
-    expect(login).toHaveLength(1);
-    expect(login[0].cuerpo).toContain(`direccionIp=${IP_PRUEBA}`);
-    expect(service.isAuthenticated()).toBe(true);
   });
 });

@@ -43,6 +43,11 @@
   --font-dm-sans: "DM Sans", sans-serif;
 }
 
+:root {
+  /* OpenLayers usa cian por defecto; alinearlo al color secundario institucional. */
+  --ol-brand-color: var(--color-secondary);
+}
+
 @media print {
   .no-print {
     display: none !important;

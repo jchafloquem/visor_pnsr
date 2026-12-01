@@ -29,6 +29,10 @@ export class Bienvenido implements OnInit, OnDestroy {
     { link: '/geovisor/metadata', icono: 'assets/images/logos/geoico4.png', alt: 'Ícono de acceso a metadatos', label: 'Ingresar a Metadatos', texto: 'METADATA' }
   ];
 
+  estaDeshabilitado(texto: string): boolean {
+    return texto === 'REPORTES' || texto === 'REPOSITORIO' || texto === 'METADATA';
+  }
+
   private readonly wallpaperDirectory = '/assets/images/wallpapers';
   private readonly backgroundImages = [`${this.wallpaperDirectory}/wallpaper1.png`];
 
@@ -57,7 +61,7 @@ export class Bienvenido implements OnInit, OnDestroy {
     this.initialLoadingTimeout = setTimeout(() => {
       this.initialLoadingTimeout = undefined;
       this.navegando.set(false);
-    }, 5000);
+    }, 3000);
     this.navigationSubscription = this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd
         || event instanceof NavigationCancel
@@ -98,7 +102,7 @@ export class Bienvenido implements OnInit, OnDestroy {
         this.navegando.set(false);
         console.error(`No se pudo navegar a ${destino}`, error);
       });
-    }, 100);
+    }, 3000);
   }
 
   private async discoverBackgroundImages(index: number): Promise<void> {

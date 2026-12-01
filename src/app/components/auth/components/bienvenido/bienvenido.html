@@ -1,95 +1,187 @@
-<div class="bienvenido-screen relative flex items-center justify-center overflow-hidden bg-gray-900">
+<div
+  class="bienvenido-screen relative flex items-center justify-center overflow-hidden bg-slate-950"
+>
   @if (navegando()) {
-    <div class="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-gray-900"
-      role="status" aria-live="polite" aria-busy="true">
-      <app-spinner [showBackground]="true" size="h-24 w-24 sm:h-32 sm:w-32" color="text-white"></app-spinner>
+    <div
+      class="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-slate-950"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <app-spinner
+        [showBackground]="true"
+        size="h-24 w-24 sm:h-32 sm:w-32"
+        color="text-white"
+      ></app-spinner>
       <span class="relative z-10 mt-4 text-sm font-bold uppercase tracking-[0.2em] text-white/80">
         Cargando…
       </span>
     </div>
   }
-  <div class="welcome-content"
-       [class.welcome-content-visible]="!navegando()">
-    <div class="background-image"
-         [style.backgroundImage]="backgrounds[0].url"
-         [class.fade-out]="backgrounds[0].fade"></div>
-    <div class="background-image"
-         [style.backgroundImage]="backgrounds[1].url"
-         [class.fade-out]="backgrounds[1].fade"></div>
-    <div class="absolute inset-0 bg-black/50"></div>
-    <div class="absolute top-4 left-4 z-10">
-      <img class="h-16 w-auto hidden sm:block drop-shadow-[0_0_6px_rgba(255,255,255,0.7)]" src="assets/images/logos/logo.png" alt="PNSR" />
-      <img class="h-16 w-auto sm:hidden drop-shadow-[0_0_6px_rgba(255,255,255,0.7)]" src="assets/images/logos/logoWelBNMini.png" alt="PNSR" />
-    </div>
-    <!-- Contenido principal -->
-    <div class="relative z-10 text-white text-center px-6">
-    <!-- Título -->
-    <h1 id="welcome-title" class="mt-2 text-4xl md:text-6xl font-bold flex items-center justify-center gap-3 flex-wrap">
-      <img src="assets/images/logos/mapa.png" alt="Ícono Geoportal" class="w-12 h-12 md:w-16 md:h-16 drop-shadow-[0_0_6px_rgba(255,255,255,0.7)]" />
-      <span class="hover:text-primary transition-colors duration-300">SSCPI</span>
-    </h1>
-    <!-- Subtítulo -->
-    <h2 class="mt-2 text-2xl md:text-4xl font-bold hover:text-primary transition-colors duration-300">
-      Sistema de Seguimiento y Control de Proyectos de Inversión
-    </h2>    
-    <!-- Contenedor de botones -->
-    <div id="main-buttons" class="mt-8 bg-opacity-60 rounded-lg mx-auto p-6 flex flex-wrap justify-center gap-6">
-      <!-- Botón para Iniciar Tour Virtual -->
-      <div id="button-tour" class="flex flex-col items-center group">
-        <!-- Wrapper para el efecto de borde animado -->
-        <div class="animated-border-wrapper group-hover:scale-110 transition-all duration-300">
-          <button (click)="startTourWelcome()"
-            class="flex w-16 h-16 md:w-24 md:h-24 lg:w-28 lg:h-28 justify-center items-center bg-primary text-white rounded-full shadow-lg focus:ring-4 focus:bg-secondary focus:ring-primary">
-            <img src="https://cdn-icons-png.freepik.com/512/6554/6554183.png" alt="Iniciar Tour Virtual" class="w-2/3 h-2/3 object-contain" />
-          </button>
+
+  <div class="welcome-content" [class.welcome-content-visible]="!navegando()">
+    <div
+      class="background-image"
+      [style.backgroundImage]="backgrounds[0].url"
+      [class.fade-out]="backgrounds[0].fade"
+    ></div>
+    <div
+      class="background-image"
+      [style.backgroundImage]="backgrounds[1].url"
+      [class.fade-out]="backgrounds[1].fade"
+    ></div>
+    <div class="welcome-atmosphere" aria-hidden="true"></div>
+
+    <header class="brand-bar" aria-label="Identidad institucional">
+      <img class="brand-logo brand-logo-full" src="assets/images/logos/logo.png" alt="PNSR" />
+      <img
+        class="brand-logo brand-logo-compact"
+        src="assets/images/logos/logoWelBNMini.png"
+        alt="PNSR"
+      />
+      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="brand-caption">ENTORNO DIGITAL</span>
+    </header>
+
+    <main class="welcome-main">
+      <section class="welcome-panel" aria-labelledby="welcome-title">
+        <div class="panel-topline" aria-hidden="true">
+          <span class="panel-topline-label">SISTEMA DE GESTIÓN</span>
+          <span class="panel-topline-status"><span></span> EN LÍNEA</span>
         </div>
-        <span class="mt-2 text-sm md:text-base font-semibold">
-          TOUR VIRTUAL
-        </span>
-      </div>
-      <div *ngFor="let boton of botones" class="flex flex-col items-center group relative pb-4" [id]="'button-' + boton.texto.toLowerCase()">
-        <ng-container *ngIf="{ disabled: (boton.texto === 'REPOSITORIO' || boton.texto === 'METADATA') } as state">
-          <!-- Wrapper para el efecto de borde animado -->
-          <div class="animated-border-wrapper transition-all duration-300" [class.group-hover:scale-110]="!state.disabled">
-            <a [attr.href]="state.disabled ? null : boton.link"
-              (click)="navegar($event, state.disabled, boton.link)"
-              class="flex w-16 h-16 md:w-24 md:h-24 lg:w-28 lg:h-28 justify-center items-center text-white rounded-full shadow-lg"
-              [ngClass]="state.disabled
-                ? 'bg-gray-600 opacity-70 cursor-not-allowed'
-                : 'bg-primary focus:ring-4 focus:bg-secondary focus:ring-primary'">
-              <img [src]="boton.icono" [alt]="boton.alt" class="w-2/3 h-2/3 object-contain" />
-            </a>
+
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="hero-kicker-line" aria-hidden="true"></span>
+            <span>PLATAFORMA INSTITUCIONAL</span>
           </div>
-          <span class="mt-2 text-sm md:text-base font-semibold" [class.text-gray-400]="state.disabled">
-            {{ boton.texto }}
-          </span>
-          <span *ngIf="state.disabled" class="absolute bottom-0 text-xs text-amber-400 font-semibold">
-            (En elaboración)
-          </span>
-        </ng-container>
-      </div>
-    </div>
-    <!-- Redes Sociales -->
-    <div id="social-media-links" class="mt-8 flex justify-center gap-6 text-2xl">
-      <a href="" target="_blank"
-        class="transition-all duration-300 hover:text-[#1877F2] hover:drop-shadow-[0_0_4px_rgba(255,255,255,1)]">
-        <i class="bi bi-facebook"></i>
-      </a>
-      <a href="" target="_blank" class="transition-all duration-300 hover:text-black hover:drop-shadow-[0_0_4px_rgba(255,255,255,1)]">
-        <i class="bi bi-twitter-x"></i>
-      </a>
-      <a href="" target="_blank"
-        class="transition-all duration-300 hover:text-[#e4405f] hover:drop-shadow-[0_0_4px_rgba(255,255,255,1)]">
-        <i class="bi bi-instagram"></i>
-      </a>
-      <a href="" target="_blank"
-        class="transition-all duration-300 hover:text-[#0077b5] hover:drop-shadow-[0_0_4px_rgba(255,255,255,1)]">
-        <i class="bi bi-linkedin"></i>
-      </a>
-      <a href="" target="_blank" class="transition-all duration-300 hover:text-black hover:drop-shadow-[0_0_4px_rgba(255,255,255,1)]">
-        <i class="bi bi-threads"></i>
-      </a>
-    </div>
-    </div>
+          <h1 id="welcome-title" class="hero-title">
+            <img src="assets/images/logos/mapa.png" alt="" class="hero-icon" />
+            <span>SSCPI</span>
+          </h1>
+          <h2 class="hero-subtitle">
+            Sistema de Seguimiento y Control<br class="desktop-break" />
+            de Proyectos de Inversión
+          </h2>
+          <p class="hero-description">
+            Explora el territorio, consulta proyectos y accede a herramientas de gestión desde un
+            solo espacio.
+          </p>
+        </div>
+
+        <div class="access-heading">
+          <span>ACCESO RÁPIDO</span>
+          <span class="access-heading-rule" aria-hidden="true"></span>
+        </div>
+
+        <div
+          id="main-buttons"
+          class="access-grid"
+          role="group"
+          aria-label="Accesos rápidos; desplázate horizontalmente para ver todos"
+          tabindex="0"
+        >
+          <div id="button-tour" class="access-item">
+            <button
+              type="button"
+              class="access-card tour-card"
+              (click)="startTourWelcome()"
+              aria-label="Iniciar tour virtual"
+            >
+              <span class="access-icon-wrap tour-icon-wrap">
+                <img
+                  src="https://cdn-icons-png.freepik.com/512/6554/6554183.png"
+                  alt=""
+                  class="access-icon tour-icon"
+                />
+              </span>
+              <span class="access-card-copy">
+                <span class="access-card-eyebrow">TOUR GUIADO</span>
+                <span class="access-card-title">Tour virtual</span>
+              </span>
+            </button>
+          </div>
+
+          <div
+            *ngFor="let boton of botones"
+            class="access-item"
+            [id]="'button-' + boton.texto.toLowerCase()"
+          >
+            <ng-container
+              *ngIf="{
+                disabled: estaDeshabilitado(boton.texto),
+              } as state"
+            >
+              <a
+                [attr.href]="state.disabled ? null : boton.link"
+                (click)="navegar($event, state.disabled, boton.link)"
+                class="access-card module-card"
+                [class.access-card-disabled]="state.disabled"
+                [attr.aria-label]="state.disabled ? boton.texto + ', en elaboración' : boton.label"
+                [attr.aria-disabled]="state.disabled"
+              >
+                <span class="access-icon-wrap">
+                  <img [src]="boton.icono" [alt]="boton.alt" class="access-icon" />
+                </span>
+                <span class="access-card-copy">
+                  <span *ngIf="state.disabled" class="access-card-eyebrow">PRÓXIMAMENTE</span>
+                  <span class="access-card-title">{{ boton.texto }}</span>
+                  <span *ngIf="state.disabled" class="access-card-note">En elaboración</span>
+                </span>
+              </a>
+            </ng-container>
+          </div>
+        </div>
+
+        <footer class="panel-footer">
+          <div class="footer-caption">
+            <span class="footer-mark" aria-hidden="true"></span>
+            <span>GESTIÓN TERRITORIAL · INFORMACIÓN INTEGRADA</span>
+          </div>
+          <nav id="social-media-links" class="social-links" aria-label="Redes sociales">
+            <a
+              href=""
+              target="_blank"
+              aria-label="Facebook"
+              class="social-link transition-all duration-300 hover:text-[#48ade5]"
+            >
+              <i class="bi bi-facebook" aria-hidden="true"></i>
+            </a>
+            <a
+              href=""
+              target="_blank"
+              aria-label="X"
+              class="social-link transition-all duration-300 hover:text-white"
+            >
+              <i class="bi bi-twitter-x" aria-hidden="true"></i>
+            </a>
+            <a
+              href=""
+              target="_blank"
+              aria-label="Instagram"
+              class="social-link transition-all duration-300 hover:text-[#48ade5]"
+            >
+              <i class="bi bi-instagram" aria-hidden="true"></i>
+            </a>
+            <a
+              href=""
+              target="_blank"
+              aria-label="LinkedIn"
+              class="social-link transition-all duration-300 hover:text-[#48ade5]"
+            >
+              <i class="bi bi-linkedin" aria-hidden="true"></i>
+            </a>
+            <a
+              href=""
+              target="_blank"
+              aria-label="Threads"
+              class="social-link transition-all duration-300 hover:text-white"
+            >
+              <i class="bi bi-threads" aria-hidden="true"></i>
+            </a>
+          </nav>
+        </footer>
+      </section>
+    </main>
   </div>
 </div>

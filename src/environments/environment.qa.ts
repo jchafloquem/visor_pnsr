@@ -8,5 +8,5 @@ import { crearEnvironment } from './environment.model';
 export const environment = crearEnvironment({
   production: false,
   ambiente: 'QA',
-  portalUrl: 'https://test.munisanisidro.gob.pe'
+  portalUrl: ''
 });

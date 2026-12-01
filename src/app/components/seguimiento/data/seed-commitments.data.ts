@@ -41,7 +41,7 @@ export const SEED_COMMITMENTS: CompromisoSsp[] = [
     id: 'C-004',
     cui: '9100106',
     prob: 'Oposición de la población al reservorio',
-    dec: 'Instalar mesa de diálogo con la municipalidad',
+    dec: 'Instalar mesa de diálogo con la entidad responsable',
     resp: 'Especialista social UTP',
     f: '2026-11-14',
     est: 'Cumplido',

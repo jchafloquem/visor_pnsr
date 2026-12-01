@@ -8,7 +8,6 @@ import {
   PERU_LIMITS_MAPSERVER_URL,
   VIVIENDAS_RURALES_COARSE_RESOLUTION,
 } from './arcgis-rest.service';
-import { AUDITORIA_OPCIONES, AuditoriaService } from './auditoria.service';
 import { easeOut } from 'ol/easing';
 import { defaults as defaultInteractions } from 'ol/interaction';
 import type { Coordinate } from 'ol/coordinate';
@@ -89,8 +88,6 @@ export class MapService {
   private readonly drawMeasureService = inject(DrawMeasureService);
   private readonly authService = inject(AuthService);
   private readonly arcgisRestService = inject(ArcGISRestService);
-  /** Registro de auditoría de las capas seleccionadas por el usuario. */
-  private readonly auditoria = inject(AuditoriaService);
   baseLayerType = signal<TipoMapaBase>('satellite');
   /** Instancia del mapa OpenLayers */
   private readonly _map = signal<OlMap | undefined>(undefined);
@@ -215,8 +212,6 @@ export class MapService {
   ptoGeodesicoUrl = signal<string | null>(null);
   /** URL con la información de un arbol (2015) para mostrar en un modal. */
   arboladoUrbano2015Url = signal<string | null>(null);
-  /** URL del PDF de levantamiento topográfico (TUSNE) para mostrar en un modal. */
-  tusneUrl = signal<string | null>(null);
   /** URL con la información de un cruce de accesibilidad para mostrar en un modal. */
   cruceAccesibilidadUrl = signal<string | null>(null);
   /** URL con la información de una manzana de accesibilidad para mostrar en un modal. */
@@ -706,12 +701,6 @@ export class MapService {
     this.arboladoUrbano2015Url.set(null);
   }
   /**
-   * Limpia la URL del levantamiento topográfico (TUSNE), para cerrar el modal.
-   */
-  clearTusneUrl(): void {
-    this.tusneUrl.set(null);
-  }
-  /**
    * Limpia la URL del cruce de accesibilidad, para cerrar el modal.
    */
   clearCruceAccesibilidadUrl(): void {
@@ -1100,8 +1089,6 @@ export class MapService {
     // Se guarda cuántas simbologías había activas para saber si esta acción
     // acaba de encender leyenda y mostrar la ventana automáticamente.
     const simbologiaAntes = capasConSimbologiaVisible(this.panelSections()).length;
-    const clicked = this.findLayerItem(sectionId, layerId);
-    if (clicked) this.registrarCambioVisibilidad(clicked, !clicked.visible);
     this.updateLayerProperties(layerId, (layer) => ({ visible: !layer.visible }));
     // La leyenda aparece sola al encender una capa con simbología (y se oculta
     // al apagar la última): ver `sincronizarLeyendaConCapas`.
@@ -1109,10 +1096,6 @@ export class MapService {
   }
   setLayerVisibility(sectionId: string, layerId: string, visible: boolean) {
     const simbologiaAntes = capasConSimbologiaVisible(this.panelSections()).length;
-    const layer = this.findLayerItem(sectionId, layerId);
-    if (layer && layer.visible !== visible) {
-      this.registrarCambioVisibilidad(layer, visible);
-    }
     this.updateLayerProperties(layerId, { visible });
     this.sincronizarLeyendaConCapas(simbologiaAntes);
   }
@@ -1132,12 +1115,6 @@ export class MapService {
     return section?.items
       .flatMap(item => item.type === 'subsection' ? item.layers : [item])
       .find(layer => layer.id === layerId);
-  }
-  private registrarCambioVisibilidad(layer: LayerItem, visible: boolean): void {
-    this.auditoria.accion(
-      AUDITORIA_OPCIONES.CAPA_VISIBILIDAD,
-      `Capa "${layer.label ?? layer.id}" ${visible ? 'activada' : 'desactivada'}`
-    );
   }
   /**
    * Itera sobre los items de una sección para actualizar una capa.

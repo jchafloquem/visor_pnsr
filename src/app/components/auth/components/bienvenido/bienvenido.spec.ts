@@ -18,4 +18,11 @@ describe('Bienvenido', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should disable reports alongside repository and metadata', () => {
+    expect(component.estaDeshabilitado('REPORTES')).toBe(true);
+    expect(component.estaDeshabilitado('REPOSITORIO')).toBe(true);
+    expect(component.estaDeshabilitado('METADATA')).toBe(true);
+    expect(component.estaDeshabilitado('VISOR')).toBe(false);
+  });
 });

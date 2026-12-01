@@ -1,10 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideHttpClient, withXhr } from '@angular/common/http';
-import { firstValueFrom, Observable, of } from 'rxjs';
-import { vi } from 'vitest';
 
-import { ApisService } from './apis.service';
 import { AuthService } from './auth.service';
 import { MapService } from './map.service';
 import type { Section } from '../interfaces/geoLayers';
@@ -19,22 +16,10 @@ import type { Section } from '../interfaces/geoLayers';
  *  - alternar una sección/capa actualiza `sections` y sincroniza la leyenda;
  *  - la leyenda se abre y se cierra sola según las capas con simbología;
  *  - el aviso de términos se dispara al entrar al distrito y se rearma al salir;
- *  - las búsquedas del Geovisor se delegan en `ApisService` (endpoint único).
  *
- * `ApisService` y `AuthService` se sustituyen por dobles: aquí importa la
- * frontera del servicio, no el HTTP (cubierto en `apis.service.spec.ts`).
+ * `AuthService` se sustituye por un doble: aquí importa el estado de sesión,
+ * no el flujo de autenticación HTTP.
  */
-
-/** Doble de `ApisService`: devuelve observables prefabricados. */
-class ApisServiceDoble {
-  buscarPorCuc = vi.fn((): Observable<any[]> => of([]));
-  buscarPorCodPredial = vi.fn((): Observable<any[]> => of([]));
-  listarViaNumeros = vi.fn((): Observable<any[]> => of([]));
-  buscarTitularCatastral = vi.fn((): Observable<any[]> => of([]));
-  buscarDenominacionLote = vi.fn((): Observable<any[]> => of([]));
-  listarDatosLote = vi.fn((): Observable<any> => of(null));
-  listarVias = vi.fn((): Observable<any[]> => of([]));
-}
 
 /** Doble de `AuthService` con la señal de sesión controlable. */
 class AuthServiceDoble {
@@ -43,17 +28,14 @@ class AuthServiceDoble {
 
 describe('MapService', () => {
   let service: MapService;
-  let apis: ApisServiceDoble;
   let auth: AuthServiceDoble;
 
   beforeEach(() => {
-    apis = new ApisServiceDoble();
     auth = new AuthServiceDoble();
 
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withXhr()),
-        { provide: ApisService, useValue: apis },
         { provide: AuthService, useValue: auth },
       ],
     });
@@ -280,31 +262,4 @@ describe('MapService', () => {
     });
   });
 
-  describe('delegación en ApisService', () => {
-    it('delega las búsquedas del Geovisor con su argumento original', () => {
-      service.buscarPorCuc('12345678');
-      service.buscarPorCodPredial('270543112');
-      service.listarViaNumeros('L271170');
-      service.buscarTitularCatastral('PEREZ');
-      service.buscarDenominacionLote('MZ-A');
-      service.listarDatosLote('LOTE-1');
-
-      // Endpoint, reintentos y desempaquetado viven en `ApisService`: aquí no
-      // se duplica ninguna URL.
-      expect(apis.buscarPorCuc).toHaveBeenCalledWith('12345678');
-      expect(apis.buscarPorCodPredial).toHaveBeenCalledWith('270543112');
-      expect(apis.listarViaNumeros).toHaveBeenCalledWith('L271170');
-      expect(apis.buscarTitularCatastral).toHaveBeenCalledWith('PEREZ');
-      expect(apis.buscarDenominacionLote).toHaveBeenCalledWith('MZ-A');
-      expect(apis.listarDatosLote).toHaveBeenCalledWith('LOTE-1');
-    });
-
-    it('propaga el resultado del servicio delegado', async () => {
-      apis.buscarPorCuc.mockReturnValue(of([{ txtcuc: '12345678' }]));
-
-      await expect(firstValueFrom(service.buscarPorCuc('12345678'))).resolves.toEqual([
-        { txtcuc: '12345678' },
-      ]);
-    });
-  });
 });

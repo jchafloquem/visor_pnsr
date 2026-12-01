@@ -183,7 +183,7 @@ export const SEED_RISKS: RiesgoSsp[] = [
     flim: '2026-11-25',
     acc: [
       makeAcc(
-        'Mesa de diálogo con la comunidad y la municipalidad',
+        'Mesa de diálogo con la comunidad y la entidad responsable',
         'Especialista social UTP',
         '2026-11-14',
         50,
@@ -554,7 +554,7 @@ export const SEED_SUGGESTIONS: SugerenciaRiesgoSsp[] = [
     z: [],
     cats: ['Político'],
     causa: 'el cambio de autoridades municipales en enero de 2027',
-    evento: 'que se retrasen convenios, actas o transferencias con la municipalidad',
+    evento: 'que se retrasen convenios, actas o transferencias con la entidad responsable',
     consec: 'la continuidad de las gestiones',
     p: 'Moderada',
     i: 'Moderado',

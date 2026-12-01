@@ -211,7 +211,7 @@ export interface CodPredialResultado {
   numeroint: string;
 }
 
-/** Vía devuelta por el API `listar-vias` del Geovisor municipal. */
+/** Vía devuelta por el API `listar-vias` del Geovisor. */
 export interface ViaApi {
   codvia: string;
   txtnomvia: string;
@@ -231,7 +231,7 @@ export type TipoMapaBase = 'satellite' | 'streets' | 'topo' | 'blanco';
 
 /**
  * Datos resumidos de un lote devueltos por el API listar-datos-lote del
- * Geovisor municipal. Se muestran en el popup al pasar el mouse sobre el lote.
+ * Geovisor. Se muestran en el popup al pasar el mouse sobre el lote.
  */
 export interface LoteDatosHover {
   codlote: string;

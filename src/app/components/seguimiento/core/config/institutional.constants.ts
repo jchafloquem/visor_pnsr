@@ -10,7 +10,7 @@ export const INSTITUTIONAL_CONFIG = {
   storageSchemaVersion: '1',
   demoMode: true,
   footer: {
-    address: 'Av. República de Panamá 3650, San Isidro · Lima, Perú',
+    address: 'Perú',
     phone: 'Central telefónica: (01) 211-7930',
     legalNotice:
       'Ministerio de Vivienda, Construcción y Saneamiento · Programa Nacional de Saneamiento Rural (PNSR). Documento y plataforma de uso interno institucional.',
