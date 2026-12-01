@@ -3,6 +3,27 @@
   position: relative;
 }
 
+.map-loading-overlay {
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgb(72 173 229 / 14%), transparent 48%),
+    linear-gradient(125deg, #081321, #11263a 52%, #091522);
+}
+
+.map-loading-overlay::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(72 173 229 / 10%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(72 173 229 / 10%) 1px, transparent 1px);
+  background-size: 64px 64px;
+  content: '';
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  pointer-events: none;
+}
+
 .map-container {
   position: relative; /* Importante para que el z-index de los hijos o hermanos funcione */
   width: 100%;
