@@ -1,4 +1,15 @@
-import { Component, inject, computed, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  Input,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MapService } from '@app/services/map.service';
 import { capasConSimbologiaVisible } from '@interfaces/geoLayers';
@@ -21,6 +32,13 @@ import { capasConSimbologiaVisible } from '@interfaces/geoLayers';
 })
 export class Leyenda {
   public readonly mapService = inject(MapService);
+  @ViewChild('legendPanel') private legendPanel?: ElementRef<HTMLElement>;
+
+  @Input()
+  set sidebarOpen(_: boolean) {
+    this.schedulePositionAboveScaleBar();
+  }
+
   /** Posición de la ventana flotante (px desde la esquina superior izquierda) */
   x = signal(16);
   y = signal(76);
@@ -32,6 +50,35 @@ export class Leyenda {
     // Posición inicial: anclada al borde derecho, bajo la barra superior (w-80 = 320px + 16px de margen)
     this.x.set(Math.max(16, window.innerWidth - 336));
     this.y.set(76);
+    effect(() => {
+      if (this.mapService.isReady()) {
+        this.mapService.leyendaVisible();
+        this.activeLegends();
+        this.isMinimized();
+        this.schedulePositionAboveScaleBar();
+      }
+    });
+  }
+
+  @HostListener('window:resize')
+  handleViewportResize(): void {
+    this.schedulePositionAboveScaleBar();
+  }
+
+  private schedulePositionAboveScaleBar(): void {
+    requestAnimationFrame(() => {
+      const scaleBar = document.querySelector<HTMLElement>('#mapContainer .ol-scale-bar');
+      const panel = this.legendPanel?.nativeElement;
+      if (!scaleBar || !panel) return;
+
+      const scaleBounds = scaleBar.getBoundingClientRect();
+      const margin = 8;
+      const gap = 28;
+      const maxLeft = window.innerWidth - panel.offsetWidth - margin;
+
+      this.x.set(Math.max(margin, Math.min(scaleBounds.left, maxLeft)));
+      this.y.set(Math.max(margin, scaleBounds.top - panel.offsetHeight - gap));
+    });
   }
 
   /** Cierra la ventana (botón X): apaga `leyendaVisible` y el CSS anima la salida */

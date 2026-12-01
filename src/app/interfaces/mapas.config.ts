@@ -18,35 +18,10 @@ export const ANIMATION_DURATION = 1000;
 /** Nivel de zoom al que se acerca el mapa al obtener la ubicación del usuario */
 export const ZOOM_LEVEL_LOCATION = 14;
 /**
- * Tope de acercamiento al ubicar un parque (área recreacional) por su nombre:
- * evita que las áreas muy pequeñas se amplíen hasta perder el contexto del
- * entorno. Coincide con el `maxZoom` de las teselas de los mapas base (19), por
- * lo que no se provoca ampliación digital de teselas ("overzoom").
- */
-export const ZOOM_MAX_PARQUE = 19;
-/**
- * Tope de acercamiento al ubicar un área recreativa de la que solo se conoce su
- * centroide (geometría `Point`, capa `vw_tg_area_rec_nombres`): con un zoom
- * mayor la vista quedaría tan cerca del punto que se perdería el contexto del
- * entorno del parque.
- */
-export const ZOOM_MAX_PARQUE_CENTROIDE = 17;
-/** Centro de la cobertura configurada del visor (longitud, latitud). */
-export const COVERAGE_CENTER: [number, number] = [-77.0295427, -12.0972444];
-/** Zoom para enfocar la cobertura configurada. */
-export const COVERAGE_ZOOM = 17;
-/** Extensión de la cobertura configurada en EPSG:32718 [oeste, sur, este, norte]. */
-export const COVERAGE_EXTENT_UTM = [275224.08, 8660213.79, 281557.72, 8663299.55];
-/** Zoom mínimo sobre la cobertura para mostrar los términos y condiciones. */
-export const TERMS_ZOOM_COVERAGE = 14;
-/**
  * Convención de apilado (zIndex) de las capas del visor, de menor a mayor:
  * - `0 – 15`: capas temáticas.
  * - `998`: cuadrícula UTM-18S de la captura de planos.
- * - `1000`: resaltado de geometrías de búsqueda.
- * - `1001`: lote seleccionado para impresión (borde rojo).
- * - `1002`: geometrías creadas por el usuario (herramientas de dibujo y
- *   marcador del buscador de coordenadas). Deben quedar SIEMPRE por encima de
- *   las capas temáticas.
+ * - `1000 – 1001`: resaltados y selecciones.
+ * - `1002`: geometrías creadas por herramientas y marcadores del usuario.
  */
 export const ZINDEX_GEOMETRIAS_USUARIO = 1002;

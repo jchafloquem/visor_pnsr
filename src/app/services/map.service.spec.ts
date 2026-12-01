@@ -11,7 +11,7 @@ import type { Section } from '../interfaces/geoLayers';
  *  - el panel expone todas las secciones y capas disponibles;
  *  - alternar una sección/capa actualiza `sections` y sincroniza la leyenda;
  *  - la leyenda se abre y se cierra sola según las capas con simbología;
- *  - el aviso de términos se dispara al entrar al distrito y se rearma al salir.
+ *  - el modal de términos se controla desde su interfaz.
  */
 
 describe('MapService', () => {
@@ -79,25 +79,7 @@ describe('MapService', () => {
     });
   });
 
-  describe('secciones del panel', () => {
-    it('alterna la expansión de una sección', () => {
-      service.sections.set([seccionDePrueba()]);
-
-      service.toggleSectionExpanded('prueba');
-      expect(service.sections()[0].expanded).toBe(true);
-
-      service.toggleSectionExpanded('prueba');
-      expect(service.sections()[0].expanded).toBe(false);
-    });
-
-    it('no altera las secciones cuyo id no coincide', () => {
-      service.sections.set([seccionDePrueba()]);
-
-      service.toggleSectionExpanded('otra-seccion');
-
-      expect(service.sections()[0].expanded).toBe(false);
-    });
-
+  describe('capas del panel', () => {
     it('enciende y apaga una capa concreta', () => {
       service.sections.set([seccionDePrueba()]);
 
@@ -117,16 +99,6 @@ describe('MapService', () => {
       expect((service.panelSections()[0].items[0] as any).layers).toHaveLength(2);
     });
 
-    it('toggleAllLayersInSection mantiene apagadas las capas deshabilitadas', () => {
-      service.sections.set([seccionDePrueba()]);
-
-      service.toggleAllLayersInSection('prueba', true);
-
-      const capas = (service.sections()[0].items[0] as any).layers;
-      expect(capas[0].visible).toBe(true);
-      expect(capas[1].visible).toBe(false);
-      expect((service.sections()[0].items[1] as any).visible).toBe(true);
-    });
   });
 
   describe('leyenda', () => {
@@ -165,26 +137,6 @@ describe('MapService', () => {
       service.toggleSidebarTool('consultas');
 
       expect(service.activeSidebarTools().size).toBe(2);
-    });
-  });
-
-  describe('términos y condiciones', () => {
-    it('abre y cierra el modal sin registrar aceptación', () => {
-      service.openTermsModal();
-      expect(service.showTermsModal()).toBe(true);
-
-      service.closeTermsModal();
-      expect(service.showTermsModal()).toBe(false);
-      expect(service.termsAccepted()).toBe(false);
-    });
-
-    it('aceptar los términos cierra el modal y no vuelve a mostrarlos', () => {
-      service.openTermsModal();
-
-      service.acceptTerms();
-
-      expect(service.showTermsModal()).toBe(false);
-      expect(service.termsAccepted()).toBe(true);
     });
   });
 

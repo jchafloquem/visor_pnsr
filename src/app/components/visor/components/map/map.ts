@@ -87,7 +87,6 @@ export class MapComponent {
     effect(() => {
       if (this.mapService.isReady()) {
         this.funcionesComponent.goHome();
-        setTimeout(() => this.mapService.removeLayerById('ig_departamento'), 2000);
       }
     });
 

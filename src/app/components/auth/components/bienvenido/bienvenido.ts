@@ -36,22 +36,10 @@ export class Bienvenido implements OnInit, OnDestroy {
       label: 'Ingresar a Reportes',
       texto: 'REPORTES',
     },
-    {
-      link: '/geovisor/repositorio',
-      icono: 'repositorio',
-      label: 'Ingresar a Documentacion',
-      texto: 'REPOSITORIO',
-    },
-    {
-      link: '/geovisor/metadata',
-      icono: 'metadata',
-      label: 'Ingresar a Metadatos',
-      texto: 'METADATA',
-    },
   ];
 
   estaDeshabilitado(texto: string): boolean {
-    return texto === 'REPORTES' || texto === 'REPOSITORIO' || texto === 'METADATA';
+    return texto === 'REPORTES';
   }
 
   private readonly wallpaperDirectory = '/assets/images/wallpapers';
