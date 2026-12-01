@@ -7,12 +7,7 @@ import {
   OnDestroy,
   ViewEncapsulation,
 } from '@angular/core';
-import {
-  OlMap,
-  OverviewMap,
-  TileLayer,
-  View,
-} from '../../../../../../modules/openlayers.module';
+import { OlMap, OverviewMap, TileLayer, View } from '../../../../../../modules/openlayers.module';
 import { ARCGIS_WORLD_TOPO_TILES_URL } from '../../../../../../interfaces/mapas.config';
 import { ArcGISRestService } from '../../../../../../services/arcgis-rest.service';
 import type { ObjectEvent } from 'ol/Object';
@@ -69,8 +64,8 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
       }),
       collapsible: true,
       collapsed: false,
-      label: '−',
-      collapseLabel: '⌖',
+      label: '+',
+      collapseLabel: '−',
       tipLabel: 'Mapa de contexto',
     });
 
@@ -80,8 +75,9 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
     this.mainMap.addControl(control);
 
     this.toggleButton =
-      this.mainMap.getTargetElement()?.querySelector<HTMLButtonElement>('.custom-overview button') ??
-      undefined;
+      this.mainMap
+        .getTargetElement()
+        ?.querySelector<HTMLButtonElement>('.custom-overview button') ?? undefined;
     if (!this.toggleButton) {
       this.mainMap.removeControl(control);
       mainView.un('change:center', this.onMainViewPropertyChange);
