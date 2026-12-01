@@ -196,6 +196,7 @@
 .hero-icon {
   width: clamp(38px, 5vw, 58px);
   height: clamp(38px, 5vw, 58px);
+  color: var(--welcome-secondary);
   object-fit: contain;
   filter: drop-shadow(0 0 16px rgb(72 173 229 / 48%));
 }
@@ -289,6 +290,7 @@
 .access-icon {
   width: 30px;
   height: 30px;
+  color: var(--welcome-secondary);
   object-fit: contain;
   filter: drop-shadow(0 0 8px rgb(72 173 229 / 32%));
 }
@@ -299,7 +301,8 @@
 .tour-icon {
   width: 34px;
   height: 34px;
-  filter: brightness(0) invert(1) drop-shadow(0 0 8px var(--welcome-primary));
+  color: #fff;
+  filter: drop-shadow(0 0 8px var(--welcome-primary));
 }
 .access-card-copy {
   display: flex;

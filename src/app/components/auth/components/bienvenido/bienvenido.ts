@@ -1,32 +1,53 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
-import { NavigationCancel, NavigationEnd, NavigationError, Router, RouterModule } from '@angular/router';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  Router,
+  RouterModule,
+} from '@angular/router';
 import { Subscription } from 'rxjs';
 import { Spinner } from '../../../../animations/spinner/spinner';
 import { WelcomeTourService } from '../../../../services/welcome-tour.service';
 
-
 @Component({
-  imports: [
-    CommonModule,
-    RouterModule,
-    Spinner
-  ],
+  imports: [CommonModule, RouterModule, Spinner],
   selector: 'app-bienvenido',
   standalone: true,
   templateUrl: './bienvenido.html',
-  styleUrls: ['./bienvenido.css']
+  styleUrls: ['./bienvenido.css'],
 })
 export class Bienvenido implements OnInit, OnDestroy {
   public readonly navegando = signal(true);
 
   public botones = [
-    { link: '/visor', icono: 'assets/images/logos/geoico1.png', alt: 'Ícono de acceso al visor GIS', label: 'Ingresar al Geovisor', texto: 'VISOR' },
-    { link: '/seguimiento/dashboard', icono: 'assets/images/logos/geoico3.png', alt: 'Ícono de acceso al dashboard', label: 'Ingresar al Dashboard', texto: 'DASHBOARD' },
-    { link: '/seguimiento/reportes', icono: 'assets/images/logos/geoico5.png', alt: 'Ícono de acceso a reportes', label: 'Ingresar a Reportes', texto: 'REPORTES' },
-    { link: '/geovisor/repositorio', icono: 'assets/images/logos/geoico2.png', alt: 'Ícono de acceso a documentación', label: 'Ingresar a Documentacion', texto: 'REPOSITORIO' },
-    { link: '/geovisor/metadata', icono: 'assets/images/logos/geoico4.png', alt: 'Ícono de acceso a metadatos', label: 'Ingresar a Metadatos', texto: 'METADATA' }
+    { link: '/visor', icono: 'visor', label: 'Ingresar al Geovisor', texto: 'VISOR' },
+    {
+      link: '/seguimiento/dashboard',
+      icono: 'dashboard',
+      label: 'Ingresar al Dashboard',
+      texto: 'DASHBOARD',
+    },
+    {
+      link: '/seguimiento/reportes',
+      icono: 'reportes',
+      label: 'Ingresar a Reportes',
+      texto: 'REPORTES',
+    },
+    {
+      link: '/geovisor/repositorio',
+      icono: 'repositorio',
+      label: 'Ingresar a Documentacion',
+      texto: 'REPOSITORIO',
+    },
+    {
+      link: '/geovisor/metadata',
+      icono: 'metadata',
+      label: 'Ingresar a Metadatos',
+      texto: 'METADATA',
+    },
   ];
 
   estaDeshabilitado(texto: string): boolean {
@@ -38,7 +59,7 @@ export class Bienvenido implements OnInit, OnDestroy {
 
   public backgrounds = [
     { url: '', fade: false },
-    { url: '', fade: false }
+    { url: '', fade: false },
   ];
 
   private intervalId: any;
@@ -53,7 +74,7 @@ export class Bienvenido implements OnInit, OnDestroy {
     private readonly changeDetectorRef: ChangeDetectorRef,
     private readonly router: Router,
     private readonly welcomeTourService: WelcomeTourService,
-  ) { }
+  ) {}
 
   ngOnInit(): void {
     this.startImageCarousel();
@@ -62,10 +83,12 @@ export class Bienvenido implements OnInit, OnDestroy {
       this.initialLoadingTimeout = undefined;
       this.navegando.set(false);
     }, 3000);
-    this.navigationSubscription = this.router.events.subscribe(event => {
-      if (event instanceof NavigationEnd
-        || event instanceof NavigationCancel
-        || event instanceof NavigationError) {
+    this.navigationSubscription = this.router.events.subscribe((event) => {
+      if (
+        event instanceof NavigationEnd ||
+        event instanceof NavigationCancel ||
+        event instanceof NavigationError
+      ) {
         this.navegando.set(false);
       }
     });
@@ -94,14 +117,17 @@ export class Bienvenido implements OnInit, OnDestroy {
     this.navegando.set(true);
     this.navigationTimeout = setTimeout(() => {
       this.navigationTimeout = undefined;
-      void this.router.navigateByUrl(destino).then(navegacionExitosa => {
-        if (!navegacionExitosa) {
+      void this.router
+        .navigateByUrl(destino)
+        .then((navegacionExitosa) => {
+          if (!navegacionExitosa) {
+            this.navegando.set(false);
+          }
+        })
+        .catch((error) => {
           this.navegando.set(false);
-        }
-      }).catch(error => {
-        this.navegando.set(false);
-        console.error(`No se pudo navegar a ${destino}`, error);
-      });
+          console.error(`No se pudo navegar a ${destino}`, error);
+        });
     }, 3000);
   }
 
@@ -122,7 +148,10 @@ export class Bienvenido implements OnInit, OnDestroy {
       return;
     }
 
-    if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('image/png')) {
+    if (
+      !response.ok ||
+      !response.headers.get('content-type')?.toLowerCase().startsWith('image/png')
+    ) {
       console.error(`Wallpaper image ${imagePath} is not a valid PNG (HTTP ${response.status})`);
       return;
     }
@@ -136,7 +165,7 @@ export class Bienvenido implements OnInit, OnDestroy {
     this.backgrounds[0].url = `url('${this.backgroundImages[this.imageIndex]}')`;
     this.backgrounds[1].url = '';
     this.backgrounds[0].fade = false; // Visible
-    this.backgrounds[1].fade = true;  // Oculto
+    this.backgrounds[1].fade = true; // Oculto
     this.activeBgIndex = 0;
 
     // Duración basada en la animación original de 35s con 4 pasos (0, 25, 50, 75)
@@ -163,5 +192,4 @@ export class Bienvenido implements OnInit, OnDestroy {
   startTourWelcome() {
     this.welcomeTourService.startWelcomeTour();
   }
-
 }
