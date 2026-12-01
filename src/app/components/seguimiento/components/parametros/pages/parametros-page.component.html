@@ -1,5 +1,5 @@
 <!-- Page Header -->
-<div class="flex flex-wrap items-end justify-between gap-[14px]">
+<div class="flex flex-wrap items-end justify-between gap-3.5">
   <div>
     <div class="text-[12px] text-ink-muted mb-1">
       <a routerLink="/seguimiento/dashboard" class="text-azul-institucional font-semibold hover:underline">Inicio</a>
@@ -8,9 +8,9 @@
     <h1 class="m-0 text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-rojo-nacional">
       Parámetros de medición y alertas
     </h1>
-    <div class="w-[56px] h-[4px] rounded-[2px] bg-azul-institucional my-2"></div>
+    <div class="w-14 h-1 rounded-xs bg-azul-institucional my-2"></div>
     @if (auth.isUpp()) {
-      <p class="m-0 text-[13.5px] text-ink-muted max-w-[780px]">
+      <p class="m-0 text-[13.5px] text-ink-muted max-w-195">
         La fórmula no cambia: nivel = probabilidad × impacto. Al cambiar un valor, todo el
         sistema se recalcula al instante.
       </p>
@@ -19,7 +19,7 @@
   @if (auth.isUpp()) {
     <button
       type="button"
-      class="py-[9px] px-[14px] rounded-[10px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+      class="py-2.25 px-3.5 rounded-[10px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
       (click)="resetOece()"
     >
       Volver a los valores OECE
@@ -29,15 +29,15 @@
 
 @if (!auth.isUpp()) {
   <div
-    class="bg-surface-card border border-border-base rounded-[14px] py-[26px] px-3 text-center text-ink-muted"
+    class="bg-surface-card border border-border-base rounded-[14px] py-6.5 px-3 text-center text-ink-muted"
   >
     Esta sección la administra UPP.
   </div>
 } @else {
   <!-- Row: Scales & Live Matrix -->
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-[18px] items-stretch">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4.5 items-stretch">
     <section
-      class="bg-surface-card border border-border-base rounded-[14px] p-[18px] shadow-[0_1px_2px_rgba(15,35,60,0.05)] min-w-0"
+      class="bg-surface-card border border-border-base rounded-[14px] p-4.5 shadow-[0_1px_2px_rgba(15,35,60,0.05)] min-w-0"
     >
       <h2 class="m-0 mb-3 text-[16px] font-bold">Escalas y cortes</h2>
       <div class="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-4">
@@ -54,7 +54,7 @@
                 max="1"
                 [value]="params().P[pLab]"
                 [attr.aria-label]="pLab"
-                class="w-24 border border-border-strong rounded-[8px] p-[7px] font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
+                class="w-24 border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
                 (change)="onUpdateProb(pLab, $event)"
               />
             </div>
@@ -74,7 +74,7 @@
                 max="1"
                 [value]="params().I[iLab]"
                 [attr.aria-label]="iLab"
-                class="w-24 border border-border-strong rounded-[8px] p-[7px] font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
+                class="w-24 border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
                 (change)="onUpdateImp(iLab, $event)"
               />
             </div>
@@ -93,7 +93,7 @@
               max="1"
               [value]="params().cBaja"
               aria-label="Corte baja"
-              class="w-24 border border-border-strong rounded-[8px] p-[7px] font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
+              class="w-24 border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
               (change)="onUpdateCutoff('cBaja', $event)"
             />
           </div>
@@ -106,7 +106,7 @@
               max="1"
               [value]="params().cAlta"
               aria-label="Corte alta"
-              class="w-24 border border-border-strong rounded-[8px] p-[7px] font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
+              class="w-24 border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
               (change)="onUpdateCutoff('cAlta', $event)"
             />
           </div>
@@ -116,7 +116,7 @@
     </section>
 
     <section
-      class="bg-surface-card border border-border-base rounded-[14px] p-[18px] shadow-[0_1px_2px_rgba(15,35,60,0.05)] min-w-0"
+      class="bg-surface-card border border-border-base rounded-[14px] p-4.5 shadow-[0_1px_2px_rgba(15,35,60,0.05)] min-w-0"
     >
       <h2 class="m-0 mb-3 text-[16px] font-bold">Así queda la matriz</h2>
       <app-risk-matrix
@@ -129,7 +129,7 @@
 
   <!-- Anticipation Days Table -->
   <section
-    class="bg-surface-card border border-border-base rounded-[14px] p-[18px] shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
+    class="bg-surface-card border border-border-base rounded-[14px] p-4.5 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
   >
     <h2 class="m-0 mb-3 text-[16px] font-bold">¿Con cuánta anticipación avisar?</h2>
     <div class="overflow-x-auto">
@@ -137,35 +137,35 @@
         <thead>
           <tr>
             <th
-              class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
+              class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
             >
               Unidad o proyecto
             </th>
             <th
-              class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
+              class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
             >
               Hitos
             </th>
             <th
-              class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
+              class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
             >
               Acciones del plan
             </th>
             <th
-              class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
+              class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
             ></th>
           </tr>
         </thead>
         <tbody>
           @for (u of unidades; track u) {
             <tr>
-              <td class="py-[11px] px-3 border-b border-border-base">
+              <td class="py-2.75 px-3 border-b border-border-base">
                 <b>{{ auth.formatAreaLabel(u) }}</b>
               </td>
-              <td class="py-[11px] px-3 border-b border-border-base">
+              <td class="py-2.75 px-3 border-b border-border-base">
                 <select
-                  class="border border-border-strong rounded-[8px] p-[7px] font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
-                  [value]="params().dias[u].hito"
+                  class="border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
+                  [value]="params().dias[u]?.hito ?? 5"
                   (change)="onUpdateUoDias(u, 'hito', $event)"
                 >
                   @for (n of diasOptions; track n) {
@@ -173,10 +173,10 @@
                   }
                 </select>
               </td>
-              <td class="py-[11px] px-3 border-b border-border-base">
+              <td class="py-2.75 px-3 border-b border-border-base">
                 <select
-                  class="border border-border-strong rounded-[8px] p-[7px] font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
-                  [value]="params().dias[u].accion"
+                  class="border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
+                  [value]="params().dias[u]?.accion ?? 5"
                   (change)="onUpdateUoDias(u, 'accion', $event)"
                 >
                   @for (n of diasOptions; track n) {
@@ -184,19 +184,19 @@
                   }
                 </select>
               </td>
-              <td class="py-[11px] px-3 border-b border-border-base"></td>
+              <td class="py-2.75 px-3 border-b border-border-base"></td>
             </tr>
           }
 
           @for (exc of exceptionRows(); track exc.cui) {
             <tr class="bg-azul-soft/60">
-              <td class="py-[11px] px-3 border-b border-border-base">
+              <td class="py-2.75 px-3 border-b border-border-base">
                 <b>{{ exc.corto }}</b>
                 <span class="text-[12px] text-ink-muted"> (excepción)</span>
               </td>
-              <td class="py-[11px] px-3 border-b border-border-base">
+              <td class="py-2.75 px-3 border-b border-border-base">
                 <select
-                  class="border border-border-strong rounded-[8px] p-[7px] font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
+                  class="border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
                   [value]="exc.hito"
                   (change)="onUpdateExcDias(exc.cui, 'hito', $event)"
                 >
@@ -205,9 +205,9 @@
                   }
                 </select>
               </td>
-              <td class="py-[11px] px-3 border-b border-border-base">
+              <td class="py-2.75 px-3 border-b border-border-base">
                 <select
-                  class="border border-border-strong rounded-[8px] p-[7px] font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
+                  class="border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
                   [value]="exc.accion"
                   (change)="onUpdateExcDias(exc.cui, 'accion', $event)"
                 >
@@ -216,10 +216,10 @@
                   }
                 </select>
               </td>
-              <td class="py-[11px] px-3 border-b border-border-base">
+              <td class="py-2.75 px-3 border-b border-border-base">
                 <button
                   type="button"
-                  class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                  class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                   (click)="removeException(exc.cui)"
                 >
                   Quitar
@@ -233,11 +233,11 @@
 
     <div class="flex gap-2 items-end mt-3 flex-wrap">
       <label
-        class="flex flex-col gap-[5px] text-[12.5px] font-semibold text-ink-muted max-w-[360px] flex-1"
+        class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted max-w-90 flex-1"
       >
         Excepción para un proyecto
         <select
-          class="border border-border-strong rounded-[7px] py-[9px] px-[11px] font-dm-sans text-[13.5px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[13.5px] text-gris-estructura bg-surface-card"
           [value]="effectiveExcCui()"
           (change)="onExcCuiChange($event)"
         >
@@ -248,7 +248,7 @@
       </label>
       <button
         type="button"
-        class="py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         (click)="addException()"
       >
         Agregar
@@ -258,13 +258,13 @@
 
   <!-- Risk Categories -->
   <section
-    class="bg-surface-card border border-border-base rounded-[8px] p-[18px] shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
+    class="bg-surface-card border border-border-base rounded-lg p-4.5 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
   >
     <h2 class="m-0 mb-3 text-[16px] font-bold">Categorías de riesgo</h2>
-    <div class="flex gap-[6px] flex-wrap">
+    <div class="flex gap-1.5 flex-wrap">
       @for (cat of params().cats; track cat) {
         <span
-          class="py-[6px] px-3 rounded-full border border-azul-institucional bg-azul-institucional text-white text-[12.5px] font-semibold cursor-default"
+          class="py-1.5 px-3 rounded-full border border-azul-institucional bg-azul-institucional text-white text-[12.5px] font-semibold cursor-default"
         >
           {{ cat }}
         </span>
@@ -272,24 +272,301 @@
     </div>
     <div class="flex gap-2 items-end mt-3 flex-wrap">
       <label
-        class="flex flex-col gap-[5px] text-[12.5px] font-semibold text-ink-muted max-w-[320px] flex-1"
+        class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted max-w-xs flex-1"
       >
         Nueva categoría
         <input
           type="text"
           [value]="newCategory()"
           placeholder="p. ej. Predios"
-          class="border border-border-strong rounded-[7px] py-[9px] px-[11px] font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           (input)="onNewCategoryInput($event)"
         />
       </label>
       <button
         type="button"
-        class="py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         (click)="addCategory()"
       >
         Agregar
       </button>
     </div>
+  </section>
+
+  <!-- Calendario de cortes y Umbral de obra atrasada (v12) -->
+  <section
+    id="calCortes"
+    class="bg-surface-card border border-border-base rounded-[14px] p-4.5 shadow-[0_1px_2px_rgba(15,35,60,0.05)] flex flex-col gap-4"
+  >
+    <div>
+      <h2 class="m-0 mb-1 text-[16px] font-bold">Calendario de cortes y obra atrasada</h2>
+      <p class="m-0 text-[12.5px] text-ink-muted">
+        Al llegar la fecha y hora de cierre, lo registrado para ese corte queda en
+        <b>solo lectura para todos los usuarios</b>. Los cambios rigen para los cortes que aún no
+        cierran.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+      <div class="bg-surface-subtle border border-border-base rounded-xl p-3.5 flex flex-col gap-2">
+        <b class="text-[13.5px]">Registro semanal del avance</b>
+        <div class="flex items-center gap-2 flex-wrap text-[13px]">
+          <span>Se abre el</span>
+          <select
+            [value]="v12.calendario().semA"
+            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            (change)="onUpdateCalField('semA', $event)"
+          >
+            @for (d of diasSemanaOptions; track d.value) {
+              <option [value]="d.value">{{ d.label }}</option>
+            }
+          </select>
+          <span>a las</span>
+          <input
+            type="time"
+            [value]="v12.calendario().semAH"
+            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            (change)="onUpdateCalField('semAH', $event)"
+          />
+        </div>
+        <div class="flex items-center gap-2 flex-wrap text-[13px]">
+          <span>Cierra el</span>
+          <select
+            [value]="v12.calendario().semV"
+            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            (change)="onUpdateCalField('semV', $event)"
+          >
+            @for (d of diasSemanaOptions; track d.value) {
+              <option [value]="d.value">{{ d.label }}</option>
+            }
+          </select>
+          <span>a las</span>
+          <input
+            type="time"
+            [value]="v12.calendario().semVH"
+            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            (change)="onUpdateCalField('semVH', $event)"
+          />
+        </div>
+      </div>
+
+      <div class="bg-surface-subtle border border-border-base rounded-xl p-3.5 flex flex-col gap-2">
+        <b class="text-[13.5px]">Proyección mensual</b>
+        <div class="flex items-center gap-2 flex-wrap text-[13px]">
+          <span>Cierra</span>
+          <select
+            [value]="v12.calendario().menN"
+            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            (change)="onUpdateCalField('menN', $event)"
+          >
+            @for (n of menDaysOptions; track n) {
+              <option [value]="n">{{ n }} día{{ n > 1 ? 's' : '' }} antes de fin de mes</option>
+            }
+          </select>
+          <span>a las</span>
+          <input
+            type="time"
+            [value]="v12.calendario().menH"
+            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            (change)="onUpdateCalField('menH', $event)"
+          />
+        </div>
+        <div class="text-[11.5px] text-ink-muted">
+          Si cae en sábado, domingo o feriado, se adelanta al día hábil anterior.
+        </div>
+      </div>
+
+      <div class="bg-surface-subtle border border-border-base rounded-xl p-3.5 flex flex-col gap-2">
+        <b class="text-[13.5px]">Umbral de obra atrasada</b>
+        <div class="flex items-center gap-2 flex-wrap text-[13px]">
+          <span>Avance real menor al</span>
+          <input
+            type="number"
+            min="50"
+            max="100"
+            step="1"
+            [value]="params().atrPct ?? 80"
+            aria-label="Umbral de atraso en porcentaje"
+            class="w-20 border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            (change)="onUpdateAtrPct($event)"
+          />
+          <span>% de lo programado</span>
+        </div>
+        <div class="text-[11.5px] text-ink-muted">
+          Base: Reglamento Ley 32069 (D. S. 009-2025-EF), art. 207.1.
+        </div>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-[13px]">
+        <thead>
+          <tr>
+            <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Registro</th>
+            <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Se abre</th>
+            <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Cierra</th>
+            <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of upcomingCalendarRows(); track row.label) {
+            <tr class="border-b border-border-base last:border-b-0">
+              <td class="py-2 px-3 font-medium">{{ row.label }}</td>
+              <td class="py-2 px-3 text-[12.5px]">{{ row.abre }}</td>
+              <td class="py-2 px-3 text-[12.5px]">{{ row.cierra }}</td>
+              <td class="py-2 px-3">
+                <span
+                  class="inline-flex items-center py-0.5 px-2.5 rounded-full text-[11px] font-bold"
+                  [class]="getCalBadge(row.st).cls"
+                >
+                  {{ getCalBadge(row.st).label }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rounded-xl p-3.5 bg-risk-mid-bg/50 border border-risk-mid/40 flex flex-wrap items-center gap-2.5 text-[13px]">
+      <b>Fecha y hora de prueba:</b>
+      <input
+        type="datetime-local"
+        [value]="v12.nowIso()"
+        aria-label="Fecha y hora de prueba"
+        class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+        (change)="onRelojChange($event)"
+      />
+      <button
+        type="button"
+        class="py-1.5 px-3 rounded-[7px] text-[12px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        (click)="resetReloj('2026-11-18T10:00')"
+      >
+        Volver al 18/11/2026 10:00
+      </button>
+      <button
+        type="button"
+        class="py-1.5 px-3 rounded-[7px] text-[12px] font-semibold cursor-pointer bg-transparent text-azul-institucional border-0 hover:underline"
+        (click)="resetReloj('real')"
+      >
+        Usar fecha y hora reales
+      </button>
+    </div>
+  </section>
+
+  <!-- External Sources Synchronization (SSP / OGEI-MVCS / SSI-MEF / Invierte.pe) -->
+  <section
+    class="bg-surface-card border border-border-base rounded-[14px] p-4.5 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <div>
+        <h2 class="m-0 text-[16px] font-bold">
+          Sincronización de fuentes externas (OGEI-MVCS / SSP / MEF)
+        </h2>
+        <p class="m-0 mt-1 text-[12.5px] text-ink-muted">
+          Actualiza bajo demanda la cartera activa del PNSR (~388 proyectos georreferenciados), el
+          presupuesto SIAF y el Formato 12-B del SSI-MEF.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          [disabled]="!!syncingFuente()"
+          class="py-2 px-3.25 rounded-lg font-semibold text-[13px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-50"
+          (click)="triggerSync('SSP')"
+        >
+          {{ syncingFuente() === 'SSP' ? 'Sincronizando cartera…' : 'Sincronizar Cartera SSP / OGEI' }}
+        </button>
+        <button
+          type="button"
+          [disabled]="!!syncingFuente()"
+          class="py-2 px-3.25 rounded-lg font-semibold text-[13px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50 disabled:opacity-50"
+          (click)="triggerSync('SSI_MEF')"
+        >
+          {{ syncingFuente() === 'SSI_MEF' ? 'Sincronizando SIAF…' : 'Sincronizar SIAF / MEF' }}
+        </button>
+        <button
+          type="button"
+          [disabled]="!!syncingFuente()"
+          class="py-2 px-3.25 rounded-lg font-semibold text-[13px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50 disabled:opacity-50"
+          (click)="triggerSync('INVIERTE_PE')"
+        >
+          {{ syncingFuente() === 'INVIERTE_PE' ? 'Consultando F12-B…' : 'Actualizar Formato 12-B' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 mb-3 pt-2 border-t border-border-base text-[12.5px]">
+      <label class="inline-flex items-center gap-2 text-ink-muted font-semibold">
+        <span>Respaldo CSV oficial MEF (opcional):</span>
+        <input
+          type="file"
+          accept=".csv"
+          class="text-[12px] font-normal"
+          (change)="onMefCsvSelected($event)"
+        />
+      </label>
+      @if (mefCsvFile(); as f) {
+        <span class="text-azul-institucional font-semibold">
+          Archivo listo: {{ f.name }} (pulsa «Sincronizar SIAF / MEF» para cargarlo)
+        </span>
+      }
+    </div>
+
+    @if (lotesSincronizacion().length > 0) {
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-[13px]">
+          <thead>
+            <tr>
+              <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">
+                Lote
+              </th>
+              <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">
+                Fuente
+              </th>
+              <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">
+                Modo
+              </th>
+              <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">
+                Estado
+              </th>
+              <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">
+                Aplicados / Leídos
+              </th>
+              <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">
+                Detalle
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (lote of lotesSincronizacion().slice(0, 6); track lote.id) {
+              <tr>
+                <td class="py-2 px-3 border-b border-border-base font-semibold">#{{ lote.id }}</td>
+                <td class="py-2 px-3 border-b border-border-base">{{ lote.fuenteCodigo }}</td>
+                <td class="py-2 px-3 border-b border-border-base">{{ lote.tipoEjecucion }}</td>
+                <td class="py-2 px-3 border-b border-border-base">
+                  <span
+                    class="inline-flex items-center py-0.5 px-2 rounded-full text-[11px] font-bold"
+                    [class]="
+                      lote.estadoCodigo === 'EXITOSO'
+                        ? 'bg-risk-low-bg text-risk-low-text'
+                        : 'bg-risk-high-bg text-risk-high-text'
+                    "
+                  >
+                    {{ lote.estadoCodigo }}
+                  </span>
+                </td>
+                <td class="py-2 px-3 border-b border-border-base">
+                  {{ lote.registrosAplicados }} / {{ lote.registrosLeidos }}
+                </td>
+                <td class="py-2 px-3 border-b border-border-base text-ink-muted">
+                  {{ lote.detalle || '—' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   </section>
 }

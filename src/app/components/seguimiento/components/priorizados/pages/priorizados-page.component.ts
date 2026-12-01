@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
@@ -10,14 +12,14 @@ import {
   formatDateShort,
   formatMillions,
 } from '../../cartera/domain/project-projection.rules';
-import { ProyectoSsp } from '../../cartera/models/ssp.models';
+import { PriorizadoTipo, ProyectoSsp, UNIDADES_OPERATIVAS } from '../../cartera/models/ssp.models';
 
 @Component({
   selector: 'app-priorizados-page',
   standalone: true,
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, CdkTrapFocus, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-[18px] w-full min-w-0' },
+  host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './priorizados-page.component.html',
   styleUrl: './priorizados-page.component.css',
 })
@@ -25,6 +27,104 @@ export class PriorizadosPageComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  readonly v12 = inject(SspV12FeaturesService);
+
+  readonly unidades = UNIDADES_OPERATIVAS;
+  readonly metasList = [
+    'Culminar la obra',
+    'Aprobar el expediente técnico',
+    'Aprobar la ficha técnica',
+    'Convocar el saldo de obra (destrabe)',
+    'Iniciar la obra',
+  ];
+
+  // Modal de inclusión múltiple (v12)
+  readonly multiOpen = signal<boolean>(false);
+  readonly multiQuery = signal<string>('');
+  readonly multiUo = signal<string>('');
+  readonly multiSelected = signal<string[]>([]);
+  readonly multiTipo = signal<PriorizadoTipo>('Compromiso');
+  readonly multiMeta = signal<string>('Culminar la obra');
+  readonly multiFm = signal<string>('2026-12-31');
+  readonly multiSust = signal<string>('');
+  readonly multiMot = signal<string>('');
+
+  readonly multiCandidates = computed(() => {
+    const q = this.multiQuery().trim().toLowerCase();
+    const uo = this.multiUo();
+    return this.store
+      .proyectos()
+      .filter((p) => !p.pri && (!uo || p.uo === uo))
+      .filter((p) => !q || `${p.cui} ${p.corto} ${p.dist} ${p.dep}`.toLowerCase().includes(q))
+      .slice(0, 80);
+  });
+
+  openMultiModal(): void {
+    this.multiQuery.set('');
+    this.multiUo.set('');
+    this.multiSelected.set([]);
+    this.multiTipo.set('Compromiso');
+    this.multiMeta.set('Culminar la obra');
+    this.multiFm.set('2026-12-31');
+    this.multiSust.set('');
+    this.multiMot.set('');
+    this.multiOpen.set(true);
+  }
+
+  closeMultiModal(): void {
+    this.multiOpen.set(false);
+  }
+
+  toggleMultiCui(cui: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.multiSelected.update((list) =>
+      checked ? (list.includes(cui) ? list : [...list, cui]) : list.filter((c) => c !== cui),
+    );
+  }
+
+  onMultiInput(sig: { set(v: string): void }, event: Event): void {
+    sig.set((event.target as HTMLInputElement | HTMLSelectElement).value);
+  }
+
+  onMultiTipoChange(event: Event): void {
+    this.multiTipo.set((event.target as HTMLSelectElement).value as PriorizadoTipo);
+  }
+
+  saveMultiPriorizados(): void {
+    const cuis = this.multiSelected();
+    if (!cuis.length) {
+      this.layout.showToast('Marca al menos un proyecto');
+      return;
+    }
+    if (!this.multiSust().trim()) {
+      this.layout.showToast('Indica el sustento');
+      return;
+    }
+    if (!this.multiMot().trim()) {
+      this.layout.showToast('Escribe el motivo');
+      return;
+    }
+
+    for (const cui of cuis) {
+      this.store.savePriorizado({
+        modo: 'nuevo',
+        cui,
+        tipo: this.multiTipo(),
+        meta: this.multiMeta(),
+        fm: this.multiFm(),
+        sust: this.multiSust().trim(),
+        mot: this.multiMot().trim(),
+      });
+    }
+    this.v12.recordAudit(
+      'Priorización',
+      'Inclusión múltiple en compromisos 2026',
+      `${cuis.length} proyecto(s) incluidos como ${this.multiTipo()}`,
+      { mot: this.multiMot().trim() },
+    );
+    this.closeMultiModal();
+    this.layout.showToast(`${cuis.length} proyecto(s) incluidos en compromisos 2026`);
+  }
 
   private checkLlega(p: ProyectoSsp): { llega: boolean | null; fecha: string | null } {
     if (!p.priX || p.priX.meta !== 'Culminar la obra' || p.fis == null || p.ritmo == null) {

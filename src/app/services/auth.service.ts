@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular
 import { Observable, catchError, map, throwError, timeout } from 'rxjs';
 
 /* ---------------------------------------------------------------------------
- * CONTRATOS DEL MÓDULO DE SEGURIDAD (MSICAS) DEL API WSGEOVISOR
+ * Contratos de autenticación del API del geovisor.
  * Fuente: swagger del propio API (`/WSGEOVISOR/swagger/docs/v1`), definiciones
  * BeLoginEntrada / BeLoginSalida / BeUsuarioInformacion / BePaginaAutorizada /
  * BeControlAutorizado del endpoint `POST /api/seguridad/auth/iniciar-sesion`.
@@ -77,7 +77,7 @@ interface SesionPersistida {
 }
 
 /** Clave de `sessionStorage` donde se conserva la sesión del Geovisor. */
-const CLAVE_SESION = 'gmsi_sesion_geovisor';
+const CLAVE_SESION = 'visor_sesion';
 /**
  * Minutos de cortesía que aplica el front cuando el API no acota la sesión
  * (respuesta sin `token` ni `tokenExpiraEnMinutos`). Con el API actual este

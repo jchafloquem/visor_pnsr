@@ -1,5 +1,5 @@
 <!-- Page Header -->
-<div class="flex flex-wrap items-end justify-between gap-[14px]">
+<div class="flex flex-wrap items-end justify-between gap-3.5">
   <div>
     <div class="text-[12px] text-ink-muted mb-1">
       <a routerLink="/seguimiento/dashboard" class="text-azul-institucional font-semibold hover:underline">Inicio</a>
@@ -8,20 +8,45 @@
     <h1 class="m-0 text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-rojo-nacional">
       Alertas
     </h1>
-    <div class="w-[56px] h-[4px] rounded-[2px] bg-azul-institucional my-2"></div>
-    <p class="m-0 text-[13.5px] text-ink-muted max-w-[780px]">
+    <div class="w-14 h-1 rounded-xs bg-azul-institucional my-2"></div>
+    <p class="m-0 text-[13.5px] text-ink-muted max-w-195">
       El sistema revisa hitos, riesgos y acciones cada día y te avisa con anticipación. Desde
       cada alerta puedes actuar.
     </p>
   </div>
 </div>
 
+<!-- Cortes de registro (v12) -->
+@if (corteNotifications().length > 0) {
+  <section class="bg-surface-card border border-border-base rounded-[14px] p-4 shadow-[0_1px_2px_rgba(15,35,60,0.05)]">
+    <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+      <h2 class="m-0 text-[15px] font-bold">Cortes de registro</h2>
+      <span class="text-[12px] text-ink-muted">Además de las alertas de hitos y riesgos</span>
+    </div>
+    <div class="flex flex-col divide-y divide-border-base">
+      @for (c of corteNotifications(); track c.titulo) {
+        <a
+          [routerLink]="c.ruta"
+          class="flex items-center gap-3 py-2.5 px-2 rounded-lg no-underline text-gris-estructura hover:bg-azul-soft/50 transition-colors"
+        >
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" [class]="c.colorClass"></span>
+          <span class="flex-1 min-w-0">
+            <b class="block text-[13.5px]">{{ c.titulo }}</b>
+            <span class="text-[12px] text-ink-muted">{{ c.subtitulo }}</span>
+          </span>
+          <span class="text-[12px] font-bold text-azul-institucional">Ir →</span>
+        </a>
+      }
+    </div>
+  </section>
+}
+
 <!-- 3 Severity Filter KPI Cards -->
-<div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[14px]">
+<div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
   @for (card of severityCards(); track card.sev) {
     <button
       type="button"
-      class="bg-surface-card border rounded-[14px] p-4 flex flex-col gap-1 shadow-[0_1px_2px_rgba(15,35,60,0.05)] cursor-pointer text-left transition-all hover:border-azul-institucional hover:shadow-[0_8px_20px_rgba(11,106,194,0.12)] hover:-translate-y-[2px]"
+      class="bg-surface-card border rounded-[14px] p-4 flex flex-col gap-1 shadow-[0_1px_2px_rgba(15,35,60,0.05)] cursor-pointer text-left transition-all hover:border-azul-institucional hover:shadow-[0_8px_20px_rgba(11,106,194,0.12)] hover:-translate-y-0.5"
       [class.border-border-base]="store.alertSevFilter() !== card.sev"
       [class.ring-2]="store.alertSevFilter() === card.sev"
       [class.border-rojo-nacional]="store.alertSevFilter() === card.sev && card.sev === 'Crítica'"
@@ -51,14 +76,14 @@
   class="bg-surface-card border border-border-base rounded-[14px] py-2 px-3 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
 >
   @if (filteredAlertas().length === 0) {
-    <div class="text-center py-[26px] px-3 text-ink-muted">Sin alertas.</div>
+    <div class="text-center py-6.5 px-3 text-ink-muted">Sin alertas.</div>
   } @else {
     @for (a of filteredAlertas(); track $index) {
       <div
-        class="flex items-center gap-3 py-[11px] px-[10px] border-b border-border-base last:border-b-0 flex-wrap sm:flex-nowrap"
+        class="flex items-center gap-3 py-2.75 px-2.5 border-b border-border-base last:border-b-0 flex-wrap sm:flex-nowrap"
       >
         <span
-          class="w-[10px] h-[10px] rounded-full shrink-0"
+          class="w-2.5 h-2.5 rounded-full shrink-0"
           [class]="getSevDotClass(a.sev)"
         ></span>
         <span class="flex-1 min-w-0">
@@ -69,7 +94,7 @@
               class="bg-transparent border-0 p-0 font-bold text-azul-institucional cursor-pointer hover:underline"
               (click)="openProject(a.p.cui)"
             >
-              {{ a.p.corto }}
+              {{ a.p.nombre }}
             </button>
             · {{ auth.formatAreaLabel(a.p.uo) }}
           </span>
@@ -88,7 +113,7 @@
         @if (a.rk) {
           <button
             type="button"
-            class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+            class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
             (click)="openRisk(a.rk.id)"
           >
             Ver riesgo
@@ -96,7 +121,7 @@
         } @else if (auth.canEditUnit(a.p.uo) && a.hid !== undefined) {
           <button
             type="button"
-            class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+            class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
             (click)="openNewRisk(a)"
           >
             Registrar riesgo
@@ -104,7 +129,7 @@
         } @else if (a.k === 'A08' && auth.canEditUnit(a.p.uo)) {
           <button
             type="button"
-            class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+            class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
             (click)="openProject(a.p.cui)"
           >
             Revisar
@@ -112,7 +137,7 @@
         } @else {
           <button
             type="button"
-            class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+            class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
             (click)="openProject(a.p.cui)"
           >
             Ver proyecto

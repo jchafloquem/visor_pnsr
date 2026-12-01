@@ -37,10 +37,10 @@ import {
   ANIMATION_DURATION,
   ZOOM_MAX_PARQUE,
   ZOOM_MAX_PARQUE_CENTROIDE,
-  SAN_ISIDRO_CENTER,
-  SAN_ISIDRO_ZOOM,
-  SAN_ISIDRO_EXTENT,
-  TERMS_ZOOM_DISTRICTO
+  COVERAGE_CENTER,
+  COVERAGE_ZOOM,
+  COVERAGE_EXTENT_UTM,
+  TERMS_ZOOM_COVERAGE
 } from '../interfaces/mapas.config';
 import {
   BaseLayer,
@@ -248,7 +248,7 @@ export class MapService {
   termsAccepted = signal(false);
   /**
    * Bandera interna: el aviso de términos se dispara una vez por cada "entrada"
-   * al distrito (zoom >= TERMS_ZOOM_DISTRICTO con vista sobre SAN_ISIDRO_EXTENT).
+   * al área configurada (zoom >= TERMS_ZOOM_COVERAGE con vista sobre COVERAGE_EXTENT_UTM).
    * Se rearma al salir del área o bajar del zoom mínimo.
    */
   private termsTriggerArmed = true;
@@ -935,7 +935,7 @@ export class MapService {
   /**
    * Centra y acerca el mapa al área geográfica configurada con un vuelo animado.
    */
-  goToCoordinates(lat: number, lon: number, zoom = SAN_ISIDRO_ZOOM, duration = 2200, onComplete?: (complete: boolean) => void): void {
+  goToCoordinates(lat: number, lon: number, zoom = COVERAGE_ZOOM, duration = 2200, onComplete?: (complete: boolean) => void): void {
     const map = this._map();
     if (!map) return;
 
@@ -999,12 +999,12 @@ export class MapService {
   }
   /**
    * Centra y acerca el mapa al área geográfica configurada usando la constante
-   * `SAN_ISIDRO_CENTER`. Esta función mantiene compatibilidad con llamadas
+   * `COVERAGE_CENTER`. Esta función mantiene compatibilidad con llamadas
    * previas que no pasan explícitamente lat/lon.
    */
-  goToSanIsidro(duration = 1800, onComplete?: (complete: boolean) => void): void {
+  goToCoverageArea(duration = 1800, onComplete?: (complete: boolean) => void): void {
     // Usamos goToCoordinates para una animación de "vuelo" más suave.
-    this.goToCoordinates(SAN_ISIDRO_CENTER[1], SAN_ISIDRO_CENTER[0], SAN_ISIDRO_ZOOM, duration, onComplete);
+    this.goToCoordinates(COVERAGE_CENTER[1], COVERAGE_CENTER[0], COVERAGE_ZOOM, duration, onComplete);
   }
   /** Restaura la vista inicial de Perú al pulsar el botón "Mapa Completo". */
   goToInitialView(duration = ANIMATION_DURATION / 2): void {
@@ -1041,7 +1041,7 @@ export class MapService {
   /**
    * Escucha el evento 'moveend' del mapa y muestra el modal de Términos y
    * Condiciones cuando el usuario hace zoom sobre el área geográfica configurada:
-   * zoom >= TERMS_ZOOM_DISTRICTO y la vista intersecta SAN_ISIDRO_EXTENT.
+   * zoom >= TERMS_ZOOM_COVERAGE y la vista intersecta COVERAGE_EXTENT_UTM.
    * El aviso se dispara una vez por cada entrada al área (se rearma al salir).
    * @param olMap Instancia del mapa de OpenLayers.
    */
@@ -1053,18 +1053,18 @@ export class MapService {
       const view = olMap.getView();
       const zoom = view.getZoom();
       const size = olMap.getSize();
-      let sobreDistrito = false;
-      if (zoom !== undefined && size && zoom >= TERMS_ZOOM_DISTRICTO) {
-        // Extensión visible transformada al sistema UTM oficial del distrito (EPSG:32718)
+      let sobreAreaConfigurada = false;
+      if (zoom !== undefined && size && zoom >= TERMS_ZOOM_COVERAGE) {
+        // Extensión visible transformada al sistema UTM configurado (EPSG:32718).
         const extentUTM = transformExtent(view.calculateExtent(size), view.getProjection(), 'EPSG:32718');
         // Intersección de bounding boxes ([oeste, sur, este, norte])
-        sobreDistrito =
-          extentUTM[0] <= SAN_ISIDRO_EXTENT[2] &&
-          extentUTM[2] >= SAN_ISIDRO_EXTENT[0] &&
-          extentUTM[1] <= SAN_ISIDRO_EXTENT[3] &&
-          extentUTM[3] >= SAN_ISIDRO_EXTENT[1];
+        sobreAreaConfigurada =
+          extentUTM[0] <= COVERAGE_EXTENT_UTM[2] &&
+          extentUTM[2] >= COVERAGE_EXTENT_UTM[0] &&
+          extentUTM[1] <= COVERAGE_EXTENT_UTM[3] &&
+          extentUTM[3] >= COVERAGE_EXTENT_UTM[1];
       }
-      if (!sobreDistrito) {
+      if (!sobreAreaConfigurada) {
         // Al alejarse o salir del área se rearma para el próximo ingreso
         this.termsTriggerArmed = true;
         return;

@@ -18,7 +18,7 @@ import { Subscription, take } from 'rxjs';
 import { AuthService } from '../../../../services/auth.service';
 import { Spinner } from '../../../../animations/spinner/spinner';
 
-const CLAVE_RECORDADA = 'gmsi_usuario_recordado';
+const CLAVE_RECORDADA = 'visor_usuario_recordado';
 
 @Component({
   selector: 'app-login',

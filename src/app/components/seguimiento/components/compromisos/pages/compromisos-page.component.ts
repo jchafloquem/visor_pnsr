@@ -15,7 +15,7 @@ import {
   standalone: true,
   imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-[18px] w-full min-w-0' },
+  host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './compromisos-page.component.html',
   styleUrl: './compromisos-page.component.css',
 })
@@ -54,7 +54,7 @@ export class CompromisosPageComponent {
           c,
           vencido,
           badgeClass,
-          projectCorto: byCui[c.cui]?.corto || c.cui,
+          projectCorto: byCui[c.cui]?.nombre || c.cui,
         };
       });
   });

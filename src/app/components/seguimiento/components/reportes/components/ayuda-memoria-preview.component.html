@@ -1,8 +1,8 @@
 <div
-  class="bg-surface-card border border-border-base rounded-[8px] pt-[22px] px-[26px] pb-[18px] text-[12.5px] leading-[1.4] text-gris-estructura shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
+  class="bg-surface-card border border-border-base rounded-lg pt-5.5 px-6.5 pb-4.5 text-[12.5px] leading-[1.4] text-gris-estructura shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
 >
   <img
-    class="h-[34px] w-auto block mb-3"
+    class="h-8.5 w-auto block mb-3"
     src="assets/images/logo_mvcs.png"
     alt="Ministerio de Vivienda, Construcción y Saneamiento"
   />
@@ -19,7 +19,7 @@
             {{ bk.lab }} <b>{{ bk.fecha }}</b>
           </i>
         </div>
-        <div class="font-bold mt-1.5 mb-[10px] text-justify">
+        <div class="font-bold mt-1.5 mb-2.5 text-justify">
           {{ bk.nombre }}
         </div>
       }
@@ -47,13 +47,13 @@
                   @for (cell of row; track $index) {
                     <td
                       [attr.colspan]="cell.span && cell.span > 1 ? cell.span : null"
-                      class="border-b border-gris-estructura py-[5px] px-2 align-middle break-words border-r last:border-r-0"
+                      class="border-b border-gris-estructura py-1.25 px-2 align-middle wrap-break-word border-r last:border-r-0"
                       [class]="getCellFillClass(cell.fill)"
                       [style.text-align]="getCellAlign(cell)"
                       [style.font-size.px]="cell.sz ? cell.sz / 2 + 1.5 : null"
                     >
                       @for (para of cell.ps; track $index) {
-                        <div class="my-[1px]">
+                        <div class="my-px">
                           @for (run of para; track $index) {
                             <span
                               [class.font-bold]="isBold(run[1].b, cell.b)"

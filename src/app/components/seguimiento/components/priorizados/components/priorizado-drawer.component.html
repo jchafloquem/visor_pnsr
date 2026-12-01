@@ -1,12 +1,12 @@
 <!-- Drawer Header (.dh) -->
 <div
-  class="bg-[linear-gradient(110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_72%,var(--color-celeste-agua)_100%)] text-white pt-[18px] px-6 pb-4 flex justify-between gap-[14px] items-start border-b-[3px] border-rojo-nacional"
+  class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_72%,var(--color-celeste-agua)_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
 >
   <div>
     @if (previousDrawer(); as prev) {
       <button
         type="button"
-        class="inline-flex items-center gap-[5px] bg-white/16 border border-white/28 text-white py-[5px] px-[11px] rounded-[7px] text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
+        class="inline-flex items-center gap-1.25 bg-white/16 border border-white/28 text-white py-1.25 px-2.75 rounded-[7px] text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
         (click)="goBack()"
       >
         <app-icon name="chevron-left" [size]="16" />
@@ -32,10 +32,10 @@
 <!-- Drawer Body (.db) -->
 <div class="py-5 px-6 overflow-y-auto flex-1 min-h-0 flex flex-col gap-4">
   <div
-    class="bg-azul-soft/60 border border-azul-institucional/25 rounded-[8px] py-[10px] px-3 flex items-center gap-[10px] text-[13px]"
+    class="bg-azul-soft/60 border border-azul-institucional/25 rounded-lg py-2.5 px-3 flex items-center gap-2.5 text-[13px]"
   >
     <span
-      class="w-[34px] h-[34px] rounded-full bg-azul-institucional text-white grid place-items-center font-bold text-[13px] shrink-0"
+      class="w-8.5 h-8.5 rounded-full bg-azul-institucional text-white grid place-items-center font-bold text-[13px] shrink-0"
     >
       {{ auth.userInitials() }}
     </span>
@@ -47,7 +47,7 @@
   </div>
 
   @if (modo() === 'nuevo') {
-    <label class="flex flex-col gap-[5px] text-[12.5px] font-semibold text-ink-muted">
+    <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
       Proyecto
       <app-project-picker
         [projects]="nonPrioritizedProjects()"
@@ -59,10 +59,10 @@
 
   @if (modo() !== 'out') {
     <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
-      <label class="flex flex-col gap-[5px] text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Tipo
         <select
-          class="border border-border-strong rounded-[7px] py-[9px] px-[11px] font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           [value]="tipo()"
           (change)="onTipoChange($event)"
         >
@@ -71,10 +71,10 @@
         </select>
       </label>
 
-      <label class="flex flex-col gap-[5px] text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Meta comprometida
         <select
-          class="border border-border-strong rounded-[7px] py-[9px] px-[11px] font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           [value]="meta()"
           (change)="onMetaChange($event)"
         >
@@ -84,45 +84,61 @@
         </select>
       </label>
 
-      <label class="flex flex-col gap-[5px] text-[12.5px] font-semibold text-ink-muted">
+      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Fecha meta
         <input
           type="date"
-          class="border border-border-strong rounded-[7px] py-[9px] px-[11px] font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           [value]="fm()"
           (change)="onFmChange($event)"
         />
       </label>
     </div>
 
-    <label class="flex flex-col gap-[5px] text-[12.5px] font-semibold text-ink-muted">
+    <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
       Sustento (acta, oficio o presentación)
       <input
         type="text"
-        class="border border-border-strong rounded-[7px] py-[9px] px-[11px] font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+        class="border rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+        [class.border-rojo-nacional]="submitted() && modo() !== 'out' && !sust().trim() && !ev()"
+        [class.border-border-strong]="!(submitted() && modo() !== 'out' && !sust().trim() && !ev())"
+        [attr.aria-invalid]="submitted() && modo() !== 'out' && !sust().trim() && !ev()"
         [value]="sust()"
         placeholder="Ej.: Acta de reunión DE – Viceministerio del 12/11"
         (input)="onSustInput($event)"
       />
+      @if (submitted() && modo() !== 'out' && !sust().trim() && !ev()) {
+        <span class="text-[11.5px] font-normal text-risk-high-text">
+          Indica el sustento o adjunta un documento
+        </span>
+      }
     </label>
   } @else {
     <div
-      class="border border-rojo-nacional/30 rounded-[8px] p-[14px] bg-risk-high-bg/50 text-[13.5px]"
+      class="border border-rojo-nacional/30 rounded-lg p-3.5 bg-risk-high-bg/50 text-[13.5px]"
     >
       <b>{{ projectCorto() }}</b> dejará de contar en la meta de priorizados. Sus datos, riesgos
       e historial se conservan.
     </div>
   }
 
-  <label class="flex flex-col gap-[5px] text-[12.5px] font-semibold text-ink-muted">
+  <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
     Motivo {{ modo() === 'nuevo' ? '(opcional)' : '(obligatorio)' }}
     <textarea
       rows="3"
-      class="border border-border-strong rounded-[7px] py-[9px] px-[11px] font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-[70px] resize-y"
+      class="border rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
+      [class.border-rojo-nacional]="submitted() && modo() !== 'nuevo' && !mot().trim()"
+      [class.border-border-strong]="!(submitted() && modo() !== 'nuevo' && !mot().trim())"
+      [attr.aria-invalid]="submitted() && modo() !== 'nuevo' && !mot().trim()"
       [value]="mot()"
       placeholder="¿Por qué se hace este cambio?"
       (input)="onMotInput($event)"
     ></textarea>
+    @if (submitted() && modo() !== 'nuevo' && !mot().trim()) {
+      <span class="text-[11.5px] font-normal text-risk-high-text">
+        Escribe el motivo del cambio
+      </span>
+    }
   </label>
 
   <div>
@@ -133,7 +149,7 @@
       </span>
     } @else {
       <label
-        class="py-[6px] px-[10px] text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
       >
         Adjuntar documento de sustento
         <input
@@ -148,12 +164,12 @@
 
 <!-- Drawer Footer (.df) -->
 <div
-  class="py-[14px] px-6 border-t border-border-base flex justify-between gap-[10px] bg-surface-subtle flex-wrap items-center"
+  class="py-3.5 px-6 border-t border-border-base flex justify-between gap-2.5 bg-surface-subtle flex-wrap items-center"
 >
   <span></span>
   <button
     type="button"
-    class="py-[9px] px-[14px] rounded-[7px] font-semibold text-[13.5px] cursor-pointer text-white border-0"
+    class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer text-white border-0"
     [class.bg-rojo-nacional]="modo() === 'out'"
     [class.bg-azul-institucional]="modo() !== 'out'"
     (click)="savePriorizado()"

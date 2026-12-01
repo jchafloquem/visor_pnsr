@@ -9,7 +9,7 @@
       @for (opt of filterOptions; track opt.value) {
         <button
           type="button"
-          class="px-[11px] py-[6px] text-[12.5px] font-semibold border-0 cursor-pointer transition-colors"
+          class="px-2.75 py-1.5 text-[12.5px] font-semibold border-0 cursor-pointer transition-colors"
           [class.bg-azul-institucional]="severityFilter() === opt.value"
           [class.text-white]="severityFilter() === opt.value"
           [class.bg-transparent]="severityFilter() !== opt.value"
@@ -29,7 +29,7 @@
       >
         <button
           type="button"
-          class="px-2.5 py-[5px] text-[12px] font-semibold border-0 cursor-pointer transition-colors"
+          class="px-2.5 py-1.25 text-[12px] font-semibold border-0 cursor-pointer transition-colors"
           [class.bg-azul-institucional]="baseMode() === 'topo'"
           [class.text-white]="baseMode() === 'topo'"
           [class.bg-transparent]="baseMode() !== 'topo'"
@@ -40,7 +40,7 @@
         </button>
         <button
           type="button"
-          class="px-2.5 py-[5px] text-[12px] font-semibold border-0 cursor-pointer transition-colors"
+          class="px-2.5 py-1.25 text-[12px] font-semibold border-0 cursor-pointer transition-colors"
           [class.bg-azul-institucional]="baseMode() === 'sat'"
           [class.text-white]="baseMode() === 'sat'"
           [class.bg-transparent]="baseMode() !== 'sat'"
@@ -53,7 +53,7 @@
 
       <a
         routerLink="/visor"
-        class="px-2.5 py-[5px] text-[12px] font-semibold rounded-[7px] border border-border-strong bg-surface-card text-azul-institucional no-underline hover:bg-azul-soft transition-colors"
+        class="px-2.5 py-1.25 text-[12px] font-semibold rounded-[7px] border border-border-strong bg-surface-card text-azul-institucional no-underline hover:bg-azul-soft transition-colors"
       >
         Abrir Geovisor →
       </a>
@@ -63,7 +63,7 @@
   <!-- Contenedor OpenLayers -->
   <div
     #mapWrap
-    class="ssp-ol-map relative w-full h-[360px] rounded-[8px] border border-border-base overflow-hidden bg-azul-soft"
+    class="ssp-ol-map relative w-full h-90 rounded-lg border border-border-base overflow-hidden bg-azul-soft"
     (mouseleave)="clearHover()"
   >
     <div
@@ -75,7 +75,7 @@
 
     <!-- Botones de Zoom (+/-) -->
     <div
-      class="absolute top-3 left-3 z-10 flex flex-col bg-surface-card border border-border-base rounded-[8px] shadow-[0_2px_8px_rgba(15,35,60,0.12)] overflow-hidden"
+      class="absolute top-3 left-3 z-10 flex flex-col bg-surface-card border border-border-base rounded-lg shadow-[0_2px_8px_rgba(15,35,60,0.12)] overflow-hidden"
     >
       <button
         type="button"
@@ -100,7 +100,7 @@
     <!-- Botón Vista Nacional -->
     <button
       type="button"
-      class="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-[8px] bg-surface-card border border-border-base text-[12px] font-semibold text-gris-estructura shadow-[0_2px_8px_rgba(15,35,60,0.12)] cursor-pointer hover:bg-azul-soft/50"
+      class="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-lg bg-surface-card border border-border-base text-[12px] font-semibold text-gris-estructura shadow-[0_2px_8px_rgba(15,35,60,0.12)] cursor-pointer hover:bg-azul-soft/50"
       (click)="resetNationalView()"
     >
       Vista Nacional
@@ -109,7 +109,7 @@
     <!-- Tooltip flotante -->
     @if (hoveredProject(); as tip) {
       <div
-        class="pointer-events-none absolute bg-gris-estructura text-white px-[11px] py-[9px] rounded-[7px] text-[12px] max-w-[260px] shadow-[0_8px_20px_rgba(0,0,0,0.28)] z-20 leading-[1.35]"
+        class="pointer-events-none absolute bg-gris-estructura text-white px-2.75 py-2.25 rounded-[7px] text-[12px] max-w-65 shadow-[0_8px_20px_rgba(0,0,0,0.28)] z-20 leading-[1.35]"
         [style.left.px]="tooltipX()"
         [style.top.px]="tooltipY()"
       >
@@ -126,7 +126,7 @@
     @for (item of legendCounts(); track item.key) {
       <span class="inline-flex items-center gap-1.5">
         <span
-          class="w-[10px] h-[10px] rounded-full shrink-0"
+          class="w-2.5 h-2.5 rounded-full shrink-0"
           [style.background]="item.colorVar"
         ></span>
         <span>{{ item.label }}</span>
@@ -135,7 +135,7 @@
     }
     <span class="inline-flex items-center gap-1.5">
       <span
-        class="w-[10px] h-[10px] rounded-full shrink-0 bg-ink-muted"
+        class="w-2.5 h-2.5 rounded-full shrink-0 bg-ink-muted"
       ></span>
       <span>Sin riesgos</span>
       <b class="text-gris-estructura">({{ noRiskCount() }})</b>

@@ -12,15 +12,23 @@ export const sspAuthGuard: CanActivateFn = () => {
   return router.createUrlTree(['/seguimiento/acceso']);
 };
 
-export const uppRoleGuard: CanActivateFn = () => {
-  const auth = inject(SspAuthService);
-  const router = inject(Router);
+/**
+ * Guard genérico basado en permisos atómicos devueltos por /api/v1/auth/me (Sección 8.2).
+ */
+export function permissionGuard(permissionCode: string): CanActivateFn {
+  return () => {
+    const auth = inject(SspAuthService);
+    const router = inject(Router);
 
-  if (!auth.isLoggedIn()) {
-    return router.createUrlTree(['/seguimiento/acceso']);
-  }
-  if (auth.currentUser().rol === 'upp') {
-    return true;
-  }
-  return router.createUrlTree(['/seguimiento/dashboard']);
-};
+    if (!auth.isLoggedIn()) {
+      return router.createUrlTree(['/seguimiento/acceso']);
+    }
+    if (auth.hasPermission(permissionCode)) {
+      return true;
+    }
+    return router.createUrlTree(['/seguimiento/dashboard']);
+  };
+}
+
+export const uppRoleGuard: CanActivateFn = permissionGuard('parametros.ver');
+export const adminGuard: CanActivateFn = permissionGuard('admin.usuarios.ver');

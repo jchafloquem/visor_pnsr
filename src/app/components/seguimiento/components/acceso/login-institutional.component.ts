@@ -1,10 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
   inject,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
   ReactiveFormsModule,
@@ -12,15 +12,13 @@ import {
 } from '@angular/forms';
 import { Router } from '@angular/router';
 import { SspAuthService } from '../../core/auth/auth.service';
-import { Usuario } from '../../core/auth/auth.models';
-import { INSTITUTIONAL_CONFIG } from '../../core/config/institutional.constants';
 import { LayoutStore } from '../../core/layout/layout.store';
 import { IconComponent } from '../shared/icons/icon.component';
 
 @Component({
   selector: 'app-auth-login-institutional',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IconComponent],
+  imports: [ReactiveFormsModule, IconComponent],
   templateUrl: './login-institutional.component.html',
   styleUrl: './login-institutional.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,8 +29,8 @@ export class AuthLoginInstitutionalComponent {
   readonly sspAuth = inject(SspAuthService);
   private readonly layoutStore = inject(LayoutStore);
 
-  readonly demoEnabled = INSTITUTIONAL_CONFIG.demoMode;
   readonly mostrarClave = signal(false);
+  readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly loginForm = this.fb.nonNullable.group({
@@ -52,20 +50,30 @@ export class AuthLoginInstitutionalComponent {
       return;
     }
 
-    const { correo } = this.loginForm.getRawValue();
-    const user = this.sspAuth.loginByEmail(correo);
-    this.completeLogin(user);
+    const { correo, clave } = this.loginForm.getRawValue();
+    this.loading.set(true);
+
+    this.sspAuth.loginWithCredentials(correo, clave).subscribe({
+      next: () => {
+        this.loading.set(false);
+        const me = this.sspAuth.currentUser();
+        this.completeLogin(me.nombre, me.rol);
+      },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        const detail =
+          err instanceof HttpErrorResponse && err.error?.detail
+            ? String(err.error.detail)
+            : err instanceof HttpErrorResponse && err.status === 0
+              ? 'No se pudo conectar con el servicio de autenticación SSCPI.'
+              : 'Credenciales inválidas o error de autenticación.';
+        this.error.set(detail);
+      },
+    });
   }
 
-  entrarComoDemo(user: Usuario): void {
-    this.error.set(null);
-    const logged = this.sspAuth.loginAsUser(user.id);
-    this.completeLogin(logged);
-  }
-
-  private completeLogin(user: Usuario): void {
-    const saludo =
-      user.rol === 'dir' ? 'Dirección Ejecutiva' : user.nombre;
+  private completeLogin(nombre: string, rol: string): void {
+    const saludo = rol === 'dir' ? 'Dirección Ejecutiva' : nombre;
     this.layoutStore.showToast(`Bienvenido(a), ${saludo}`);
     this.router.navigate(['/seguimiento/dashboard']);
   }

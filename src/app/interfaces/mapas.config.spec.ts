@@ -5,10 +5,10 @@ import {
   INITIAL_ZOOM,
   MAP_MAX_ZOOM,
   ARCGIS_WORLD_TOPO_TILES_URL,
-  SAN_ISIDRO_CENTER,
-  SAN_ISIDRO_EXTENT,
-  SAN_ISIDRO_ZOOM,
-  TERMS_ZOOM_DISTRICTO,
+  COVERAGE_CENTER,
+  COVERAGE_EXTENT_UTM,
+  COVERAGE_ZOOM,
+  TERMS_ZOOM_COVERAGE,
   ZINDEX_GEOMETRIAS_USUARIO,
   ZOOM_LEVEL_LOCATION,
   ZOOM_MAX_PARQUE,
@@ -28,7 +28,7 @@ describe('mapas.config · vista inicial', () => {
     expect(INITIAL_CENTER[0]).toBeCloseTo(-75, 0);
     expect(INITIAL_CENTER[1]).toBeCloseTo(-9, 0);
     expect(INITIAL_ZOOM).toBeGreaterThanOrEqual(4);
-    expect(INITIAL_ZOOM).toBeLessThan(SAN_ISIDRO_ZOOM);
+    expect(INITIAL_ZOOM).toBeLessThan(COVERAGE_ZOOM);
   });
 
   it('ubica al usuario más cerca que la vista inicial, pero sin llegar al tope de la vista del distrito', () => {
@@ -67,15 +67,17 @@ describe('mapas.config · topes de acercamiento', () => {
 });
 
 describe('mapas.config · cobertura geográfica del visor', () => {
-  it('sitúa el centro del distrito en el Jirón Augusto Tamayo', () => {
-    expect(SAN_ISIDRO_CENTER).toHaveLength(2);
-    expect(SAN_ISIDRO_CENTER[0]).toBeCloseTo(-77.0295, 3);
-    expect(SAN_ISIDRO_CENTER[1]).toBeCloseTo(-12.0972, 3);
+  it('define un centro de cobertura válido en longitud y latitud', () => {
+    expect(COVERAGE_CENTER).toHaveLength(2);
+    expect(COVERAGE_CENTER[0]).toBeGreaterThanOrEqual(-180);
+    expect(COVERAGE_CENTER[0]).toBeLessThanOrEqual(180);
+    expect(COVERAGE_CENTER[1]).toBeGreaterThanOrEqual(-90);
+    expect(COVERAGE_CENTER[1]).toBeLessThanOrEqual(90);
   });
 
   it('declara la extensión en EPSG:32718 como [oeste, sur, este, norte]', () => {
-    expect(SAN_ISIDRO_EXTENT).toHaveLength(4);
-    const [oeste, sur, este, norte] = SAN_ISIDRO_EXTENT;
+    expect(COVERAGE_EXTENT_UTM).toHaveLength(4);
+    const [oeste, sur, este, norte] = COVERAGE_EXTENT_UTM;
     expect(oeste).toBeLessThan(este);
     expect(sur).toBeLessThan(norte);
     // Coordenadas de la zona 18S (millares): ~275-282 km E, ~8660-8663 km N.
@@ -83,14 +85,14 @@ describe('mapas.config · cobertura geográfica del visor', () => {
     expect(sur).toBeGreaterThan(1_000_000);
   });
 
-  it('abre la vista del distrito más cerca que la vista inicial', () => {
-    expect(SAN_ISIDRO_ZOOM).toBeGreaterThan(INITIAL_ZOOM);
-    expect(SAN_ISIDRO_ZOOM).toBeLessThanOrEqual(ZOOM_MAX_PARQUE);
+  it('abre la vista de cobertura más cerca que la vista inicial', () => {
+    expect(COVERAGE_ZOOM).toBeGreaterThan(INITIAL_ZOOM);
+    expect(COVERAGE_ZOOM).toBeLessThanOrEqual(ZOOM_MAX_PARQUE);
   });
 
-  it('exige acercarse al distrito para aceptar los términos', () => {
-    expect(TERMS_ZOOM_DISTRICTO).toBeGreaterThan(INITIAL_ZOOM);
-    expect(TERMS_ZOOM_DISTRICTO).toBeLessThanOrEqual(SAN_ISIDRO_ZOOM);
+  it('exige acercarse a la cobertura para aceptar los términos', () => {
+    expect(TERMS_ZOOM_COVERAGE).toBeGreaterThan(INITIAL_ZOOM);
+    expect(TERMS_ZOOM_COVERAGE).toBeLessThanOrEqual(COVERAGE_ZOOM);
   });
 });
 

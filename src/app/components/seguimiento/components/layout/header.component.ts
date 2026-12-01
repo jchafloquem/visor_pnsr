@@ -2,16 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  HostListener,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { SspV12FeaturesService } from '../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../core/auth/auth.service';
-import { Usuario } from '../../core/auth/auth.models';
 import { INSTITUTIONAL_CONFIG } from '../../core/config/institutional.constants';
 import { LayoutStore } from '../../core/layout/layout.store';
 import { IconComponent } from '../shared/icons/icon.component';
@@ -37,16 +35,28 @@ export interface BellAlertItem {
 @Component({
   selector: 'app-ssp-header',
   standalone: true,
-  imports: [CommonModule, RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+  },
   templateUrl: './header.component.html',
   styleUrl: './header.component.css',
 })
 export class SspHeaderComponent {
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  readonly v12 = inject(SspV12FeaturesService);
   private readonly router = inject(Router);
   readonly config = INSTITUTIONAL_CONFIG;
+
+  onRelojClick(): void {
+    if (this.auth.hasPermission('parametros.ver')) {
+      this.router.navigate(['/seguimiento/parametros']);
+    } else {
+      this.layout.showToast('Calendario de cortes administrado por UPP');
+    }
+  }
 
   readonly searchCorpus = input<GlobalSearchItem[]>([]);
   readonly topAlerts = input<BellAlertItem[]>([]);
@@ -54,8 +64,7 @@ export class SspHeaderComponent {
 
   readonly selectSearchItem = output<GlobalSearchItem>();
   readonly selectAlertItem = output<BellAlertItem>();
-  readonly userSwitched = output<Usuario>();
-  readonly resetDemoData = output<void>();
+  readonly refreshData = output<void>();
 
   readonly query = signal<string>('');
   readonly activeIndex = signal<number>(-1);
@@ -75,7 +84,6 @@ export class SspHeaderComponent {
     () => !this.searchDismissed() && this.query().trim().length >= 2,
   );
 
-  @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
     if (this.searchOpen() && (!target || !target.closest('[data-search-root]'))) {
@@ -126,16 +134,9 @@ export class SspHeaderComponent {
     this.selectAlertItem.emit(alert);
   }
 
-  switchUser(user: Usuario): void {
-    this.auth.loginAsUser(user.id);
+  onRefreshData(): void {
     this.layout.closePopovers();
-    this.userSwitched.emit(user);
-    this.layout.showToast(`Ahora estás como ${user.nombre}`);
-  }
-
-  onResetData(): void {
-    this.layout.closePopovers();
-    this.resetDemoData.emit();
+    this.refreshData.emit();
   }
 
   onLogout(): void {

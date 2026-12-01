@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
-import { UNIDADES_OPERATIVAS } from '../../../data/seed-projects.data';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { computeAlertas } from '../../alertas/domain/alert.rules';
 import {
@@ -16,7 +15,7 @@ import {
   isAtrasado,
   normalizeSearchText,
 } from '../domain/project-projection.rules';
-import { NivelRiesgo, ProyectoSsp, UnidadOperativa } from '../models/ssp.models';
+import { NivelRiesgo, ProyectoSsp, UNIDADES_OPERATIVAS } from '../models/ssp.models';
 
 const LVR: Record<NivelRiesgo, number> = {
   CRÍTICO: 4,
@@ -50,7 +49,7 @@ const NIVLAB: Record<string, string> = {
   standalone: true,
   imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-[18px] w-full min-w-0' },
+  host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './proyectos-page.component.html',
   styleUrl: './proyectos-page.component.css',
 })

@@ -1,13 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CatalogosStore } from '../../../core/api/catalogos.store';
+import { LoteCargaApiDto } from '../../../core/api/sscpi-api.models';
+import {
+  formatDayHour,
+  formatDayLong,
+  SspV12FeaturesService,
+} from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
-import { UNIDADES_OPERATIVAS } from '../../../data/seed-projects.data';
 import { RiskMatrixComponent } from '../../shared/ui/risk-matrix.component';
+import { HttpProyectosRepository } from '../../cartera/data-access/http-proyectos.repository';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
 import {
   ImpactoLabel,
   ProbabilidadLabel,
+  UNIDADES_OPERATIVAS,
   UnidadOperativa,
 } from '../../cartera/models/ssp.models';
 import {
@@ -21,7 +29,7 @@ import {
   standalone: true,
   imports: [RouterLink, RiskMatrixComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-[18px] w-full min-w-0' },
+  host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './parametros-page.component.html',
   styleUrl: './parametros-page.component.css',
 })
@@ -29,9 +37,138 @@ export class ParametrosPageComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  readonly v12 = inject(SspV12FeaturesService);
+
+  readonly diasSemanaOptions = [
+    { value: 1, label: 'lunes' },
+    { value: 2, label: 'martes' },
+    { value: 3, label: 'miércoles' },
+    { value: 4, label: 'jueves' },
+    { value: 5, label: 'viernes' },
+  ];
+  readonly menDaysOptions = [1, 2, 3, 4, 5];
+
+  readonly upcomingCalendarRows = computed(() => {
+    const corte = this.auth.fechaCorte() || '2026-11-17';
+    const addDays = (iso: string, n: number) => {
+      const d = new Date(`${iso}T12:00:00`);
+      d.setDate(d.getDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+    const weekly = [-7, 0, 7, 14].map((offset) => {
+      const w = this.v12.computeWeeklyWindow(addDays(corte, offset));
+      return {
+        label: `Semanal · corte del ${w.c.split('-').reverse().join('/')}`,
+        abre: formatDayHour(w.ab, w.abH),
+        cierra: formatDayHour(w.ve, w.veH),
+        st: w.st,
+      };
+    });
+    const m1 = this.v12.menWin();
+    const m2 = this.v12.computeMonthlyWindow(this.v12.nextYearMonth(m1.ym));
+    const monthly = [m1, m2].map((m) => ({
+      label: `Proyección de ${m.mesY}`,
+      abre: formatDayLong(m.ab),
+      cierra: formatDayHour(m.dl, m.dlH),
+      st: m.st,
+    }));
+    return [...weekly, ...monthly];
+  });
+
+  onUpdateAtrPct(event: Event): void {
+    const val = Number((event.target as HTMLInputElement).value);
+    if (Number.isNaN(val) || val < 50 || val > 100) return;
+    this.store.updateParametros((pr) => ({ ...pr, atrPct: val }));
+    this.layout.showToast(`Umbral de obra atrasada actualizado a ${val} %`);
+  }
+
+  onUpdateCalField(key: 'semA' | 'semAH' | 'semV' | 'semVH' | 'menN' | 'menH', event: Event): void {
+    const el = event.target as HTMLInputElement | HTMLSelectElement;
+    const isNum = key === 'semA' || key === 'semV' || key === 'menN';
+    const val = isNum ? Number(el.value) : el.value;
+    if (!isNum && !val) return;
+    this.v12.updateCalendario({ [key]: val }, `${key}: ${val}`);
+    this.layout.showToast('Calendario actualizado: rige para los cortes que aún no cierran');
+  }
+
+  onRelojChange(event: Event): void {
+    const val = (event.target as HTMLInputElement).value;
+    if (val) {
+      this.v12.setReloj(val);
+      this.layout.showToast(`Fecha del corte: ${this.v12.relojLabel()}`);
+    }
+  }
+
+  resetReloj(val: string): void {
+    this.v12.setReloj(val);
+    this.layout.showToast(`Fecha del corte: ${this.v12.relojLabel()}`);
+  }
+
+  getCalBadge(st: string): { label: string; cls: string } {
+    if (st === 'venc') return { label: 'CERRADO · SOLO LECTURA', cls: 'bg-surface-subtle text-ink-muted' };
+    if (st === 'hoy') return { label: 'CIERRA HOY', cls: 'bg-risk-high-bg text-risk-high-text' };
+    if (st === 'pronto') return { label: 'ABIERTO', cls: 'bg-risk-mid-bg text-risk-mid-text' };
+    if (st === 'prox') return { label: 'PRÓXIMO', cls: 'bg-azul-soft text-azul-institucional-dark' };
+    return { label: 'ABIERTO', cls: 'bg-risk-low-bg text-risk-low-text' };
+  }
+  readonly catalogos = inject(CatalogosStore);
+  private readonly httpRepo = inject(HttpProyectosRepository, { optional: true });
+
+  readonly lotesSincronizacion = signal<LoteCargaApiDto[]>([]);
+  readonly syncingFuente = signal<string | null>(null);
+  readonly mefCsvFile = signal<File | null>(null);
+
+  constructor() {
+    effect(() => {
+      if (this.auth.hasBackendSession() && this.auth.isUpp()) {
+        this.refreshLotes();
+      }
+    });
+  }
+
+  refreshLotes(): void {
+    this.httpRepo?.fetchLotesSincronizacion().subscribe((lotes) => {
+      if (lotes) this.lotesSincronizacion.set(lotes);
+    });
+  }
+
+  onMefCsvSelected(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.mefCsvFile.set(file);
+  }
+
+  triggerSync(fuente: 'SSP' | 'SSI_MEF' | 'INVIERTE_PE'): void {
+    if (!this.httpRepo || this.syncingFuente()) return;
+    this.syncingFuente.set(fuente);
+    const csv = fuente === 'SSI_MEF' ? this.mefCsvFile() : null;
+    this.httpRepo.ejecutarSincronizacionFuente(fuente, csv).subscribe((lote) => {
+      this.syncingFuente.set(null);
+      if (lote) {
+        this.mefCsvFile.set(null);
+        this.refreshLotes();
+        this.store.hydrateFromBackend();
+        this.layout.showToast(
+          `Sincronización ${fuente} completada: ${lote.registrosAplicados}/${lote.registrosLeidos} registros aplicados`
+        );
+      } else {
+        this.layout.showToast(`No se pudo completar la sincronización ${fuente}`);
+      }
+    });
+  }
 
   readonly params = this.store.parametros;
-  readonly unidades = UNIDADES_OPERATIVAS;
+  readonly unidadesDinamicas = computed<readonly UnidadOperativa[]>(() => {
+    const allowed = new Set<string>(UNIDADES_OPERATIVAS);
+    const dynamic = this.catalogos
+      .unidadesOrganicas()
+      .map((u) => u.codigo.toUpperCase())
+      .filter((code): code is UnidadOperativa => allowed.has(code));
+    return dynamic.length > 0 ? dynamic : UNIDADES_OPERATIVAS;
+  });
+
+  get unidades(): readonly UnidadOperativa[] {
+    return this.unidadesDinamicas();
+  }
   readonly probabilidadLabels = PROBABILIDAD_LABELS;
   readonly impactoLabels = IMPACTO_LABELS;
   readonly diasOptions = [5, 15, 30];
@@ -103,7 +240,7 @@ export class ParametrosPageComponent {
       ...pr,
       dias: {
         ...pr.dias,
-        [u]: { ...pr.dias[u], [kind]: days },
+        [u]: { ...(pr.dias[u] ?? { hito: 5, accion: 5 }), [kind]: days },
       },
     }));
   }

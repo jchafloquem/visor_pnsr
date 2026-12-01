@@ -1,15 +1,18 @@
-import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
-import { SspAuthService } from '../../../core/auth/auth.service';
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
-import { StorageService } from '../../../core/storage/storage.service';
-import { SEED_COMMITMENTS } from '../../../data/seed-commitments.data';
-import { SEED_PARAMS_DEF } from '../../../data/seed-params.data';
-import { buildSeedPortfolio, GeneratedSeedPortfolio } from '../../../data/seed-projects.data';
+import { computed, effect, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { Observable } from 'rxjs';
 import {
-  COORDINATOR_VALIDATOR_BY_UO,
-  SEED_RISKS,
-  SEED_SUGGESTIONS,
-} from '../../../data/seed-risks.data';
+  AlertaApiDto,
+  ContrasteFuenteApiDto,
+  ProyectoFicha360ApiDto,
+  RiesgoDetalleApiDto,
+} from '../../../core/api/sscpi-api.models';
+import { SspAuthService } from '../../../core/auth/auth.service';
+import { StorageService } from '../../../core/storage/storage.service';
+import {
+  DEFAULT_OECE_PARAMS,
+  DEFAULT_RISK_SUGGESTIONS,
+  VALIDATOR_ROLE_LABEL_BY_UO,
+} from '../../../core/config/risk-oece.defaults';
 import { computeAlertas } from '../../alertas/domain/alert.rules';
 import {
   isActiveRisk,
@@ -60,6 +63,46 @@ export interface SspRepositorySnapshot {
 export interface ProyectosRepository {
   loadInitialSnapshot(): SspRepositorySnapshot;
   buildFreshSeedSnapshot(): SspRepositorySnapshot;
+  loadHydratedSnapshot?(): Observable<Partial<SspRepositorySnapshot> | null>;
+  fetchFicha360?(cui: string): Observable<ProyectoFicha360ApiDto | null>;
+  fetchRiesgoDetalle?(id: string | number): Observable<RiesgoDetalleApiDto | null>;
+  fetchAlertas?(severidad?: string): Observable<{ items: AlertaApiDto[] } | null>;
+  fetchBitacora?(page?: number, pageSize?: number): Observable<ExportTraceItem[] | null>;
+  syncSeguimiento?(payload: {
+    cui: string;
+    fis: number | null;
+    det: string;
+    completedHitoIds: number[];
+    reviewedRisks: boolean;
+    archivoEvidenciaId?: number | null;
+  }): void;
+  syncRevisionRiesgos?(cui: string): void;
+  syncRiesgo?(
+    draft: RiesgoSsp,
+    isNew: boolean,
+    onSynced?: (det: RiesgoDetalleApiDto) => void
+  ): void;
+  syncRejectRisk?(riskId: string, motivo: string): void;
+  syncValidateRisk?(riskId: string): void;
+  syncObserveRisk?(riskId: string, observacion: string): void;
+  syncCompromiso?(
+    draft: CompromisoSsp,
+    isNew: boolean,
+    archivoEvidenciaId?: number | null,
+    onSynced?: (res: { id: number; codigo: string; version: number }) => void
+  ): void;
+  syncPriorizado?(payload: {
+    modo: 'nuevo' | 'edit' | 'out';
+    cui: string;
+    tipo: PriorizadoTipo;
+    meta: string;
+    fm: string;
+    sust: string;
+    mot: string;
+    archivoSustentoId?: number | null;
+  }): void;
+  syncParametros?(params: ParametrosSsp): void;
+  syncRestablecerOece?(): void;
 }
 
 function cloneJson<T>(obj: T): T {
@@ -69,33 +112,25 @@ function cloneJson<T>(obj: T): T {
 @Injectable({ providedIn: 'root' })
 export class LocalProyectosRepository implements ProyectosRepository {
   private readonly storage = inject(StorageService);
-  private cachedSeed: GeneratedSeedPortfolio | null = null;
-
-  private getSeedPortfolio(): GeneratedSeedPortfolio {
-    if (!this.cachedSeed) {
-      this.cachedSeed = buildSeedPortfolio();
-    }
-    return cloneJson(this.cachedSeed);
-  }
 
   buildFreshSeedSnapshot(): SspRepositorySnapshot {
-    const seed = this.getSeedPortfolio();
     return {
-      projects: seed.projects,
-      risks: cloneJson(SEED_RISKS),
-      commitments: cloneJson(SEED_COMMITMENTS),
-      seguimientos: { ...seed.seg0 },
-      revisiones: { ...seed.rev0 },
-      priorizados: cloneJson(seed.pri0),
-      priorizadosHist: cloneJson(seed.prih0),
-      parametros: cloneJson(SEED_PARAMS_DEF),
+      projects: [],
+      risks: [],
+      commitments: [],
+      seguimientos: {},
+      revisiones: {},
+      priorizados: {},
+      priorizadosHist: [],
+      parametros: cloneJson(DEFAULT_OECE_PARAMS),
       exportTraces: [],
-      suggestions: cloneJson(SEED_SUGGESTIONS),
+      suggestions: cloneJson(DEFAULT_RISK_SUGGESTIONS),
     };
   }
 
   loadInitialSnapshot(): SspRepositorySnapshot {
     const fresh = this.buildFreshSeedSnapshot();
+    const storedProjects = this.storage.get<ProyectoSsp[] | null>('proyectos', null);
     const storedRisks = this.storage.get<RiesgoSsp[] | null>('riesgos', null);
     const storedParams = this.storage.get<ParametrosSsp | null>('params', null);
     const storedRev = this.storage.get<Record<string, string> | null>('rev', null);
@@ -107,12 +142,20 @@ export class LocalProyectosRepository implements ProyectosRepository {
 
     const priorizados = storedPri ?? fresh.priorizados;
     const seguimientos = { ...fresh.seguimientos, ...(storedSeg ?? {}) };
+    const isLegacyCache =
+      Array.isArray(storedProjects) &&
+      storedProjects.length > 0 &&
+      storedProjects.length <= 4 &&
+      storedProjects.every((p) => p.cui?.startsWith('91001'));
+    if (isLegacyCache) {
+      this.storage.set('proyectos', []);
+    }
+    const projects = !isLegacyCache && storedProjects ? storedProjects : fresh.projects;
 
-    // Sync projects with stored priorizados and seguimientos
-    fresh.projects.forEach((p) => {
+    projects.forEach((p) => {
       const px = priorizados[p.cui];
-      p.pri = px ? px.tipo : '';
-      p.priX = px || null;
+      p.pri = px ? px.tipo : p.pri || '';
+      p.priX = px || p.priX || null;
       const sg = seguimientos[p.cui];
       if (sg && sg.fis != null && p.fis != null) {
         p.fis = sg.fis;
@@ -120,7 +163,7 @@ export class LocalProyectosRepository implements ProyectosRepository {
     });
 
     return {
-      projects: fresh.projects,
+      projects,
       risks: storedRisks ?? fresh.risks,
       commitments: storedComp ?? fresh.commitments,
       seguimientos,
@@ -198,6 +241,158 @@ export class SspDomainStore {
 
   readonly proyectos = signal<ProyectoSsp[]>(this.initial.projects);
   readonly riesgos = signal<RiesgoSsp[]>(this.initial.risks);
+  readonly contrastesByCui = signal<Record<string, ContrasteFuenteApiDto[]>>({});
+  readonly backendAlertas = signal<AlertaApiDto[]>([]);
+  private hydratedBackend = false;
+
+  constructor() {
+    effect(() => {
+      const hasSession = this.auth.hasBackendSession();
+      if (hasSession && !this.hydratedBackend) {
+        this.hydratedBackend = true;
+        this.hydrateFromBackend();
+      } else if (!hasSession && this.hydratedBackend) {
+        this.hydratedBackend = false;
+        this.contrastesByCui.set({});
+        this.backendAlertas.set([]);
+      }
+    });
+  }
+
+  hydrateFromBackend(): void {
+    this.repo.loadHydratedSnapshot?.().subscribe((snap) => {
+      if (!snap) return;
+      if (snap.parametros) this.parametros.set(snap.parametros);
+      if (snap.priorizados) this.priorizados.set(snap.priorizados);
+      if (snap.priorizadosHist) this.priorizadosHist.set(snap.priorizadosHist);
+      if (snap.projects && snap.projects.length > 0) {
+        this.proyectos.set(snap.projects);
+        this.storage.set('proyectos', snap.projects);
+      }
+      if (snap.seguimientos) this.seguimientos.set(snap.seguimientos);
+      if (snap.risks) this.riesgos.set(snap.risks);
+      if (snap.commitments) this.compromisos.set(snap.commitments);
+      if (snap.exportTraces) this.exportTraces.set(snap.exportTraces);
+    });
+    this.repo.fetchAlertas?.().subscribe((res) => {
+      if (res?.items) this.backendAlertas.set(res.items);
+    });
+  }
+
+  loadFicha360(cui: string): void {
+    this.repo.fetchFicha360?.(cui).subscribe((ficha) => {
+      if (!ficha) return;
+      let contratoParsed: ProyectoSsp['contrato'] | undefined;
+      if (ficha.contratoJson) {
+        try {
+          const obj = JSON.parse(ficha.contratoJson) as Record<string, unknown>;
+          contratoParsed = {
+            ejecutor: String(obj['ejecutor'] ?? '—'),
+            supervisor: String(obj['supervisor'] ?? '—'),
+            monto: Number(obj['montoContratado'] ?? obj['monto'] ?? 0),
+            inicio: String(obj['fechaInicio'] ?? obj['inicio'] ?? ''),
+            fin: String(obj['fechaTermino'] ?? obj['fin'] ?? ficha.fechaTerminoVigente ?? ''),
+            adic: Number(obj['montoAdicionales'] ?? obj['adic'] ?? 0),
+            garantia: String(obj['cartaFianzaVencimiento'] ?? obj['garantia'] ?? ''),
+          };
+        } catch {
+          contratoParsed = undefined;
+        }
+      }
+
+      this.proyectos.update((list) =>
+        list.map((p) => {
+          if (p.cui !== cui) return p;
+          return {
+            ...p,
+            benef: ficha.beneficiarios ?? p.benef,
+            conex: ficha.conexiones ?? p.conex,
+            inv: ficha.costoInversion || p.inv,
+            deficit: ficha.deficitEstimado ?? p.deficit,
+            finObra: ficha.fechaTerminoVigente ?? p.finObra,
+            contrato: contratoParsed ?? p.contrato,
+            pres: ficha.presupuesto
+              ? {
+                  pia: ficha.presupuesto.pia,
+                  pim: ficha.presupuesto.pim,
+                  cert: ficha.presupuesto.certificado,
+                  comp: ficha.presupuesto.comprometido,
+                  dev: ficha.presupuesto.devengado,
+                }
+              : p.pres,
+            hitos: ficha.hitos.map((h) => ({
+              id: String(h.id),
+              t: h.tipo,
+              h: h.descripcion,
+              f: h.fechaProgramada,
+              est: h.estado,
+              real: h.fechaReal ?? '',
+            })),
+            cv: ficha.curvaS.map((pt) => ({
+              f: pt.fecha,
+              prog: pt.prog,
+              fis: pt.fis,
+              fin: pt.fin,
+            })),
+          };
+        })
+      );
+
+      this.contrastesByCui.update((prev) => ({
+        ...prev,
+        [cui]: ficha.contrastes ?? [],
+      }));
+    });
+  }
+
+  loadRiesgoDetalle(id: string): void {
+    this.repo.fetchRiesgoDetalle?.(id).subscribe((det) => {
+      if (!det) return;
+      this.riesgos.update((list) =>
+        list.map((r) => {
+          if (r.id !== String(det.resumen.id)) return r;
+          return {
+            ...r,
+            hito: det.hitoId ? String(det.hitoId) : '',
+            comp: det.comp || r.comp,
+            origen: det.origen || r.origen,
+            causa: det.causa,
+            consec: det.consec,
+            estrategia: (det.estrategia as RiesgoSsp['estrategia']) ?? r.estrategia,
+            resp: det.resp ?? '',
+            flim: det.flim ?? '',
+            obs: det.obs ?? '',
+            rech: det.rech
+              ? { u: '', f: det.fechaRegistro, mot: det.rech }
+              : r.rech,
+            creado: det.fechaRegistro,
+            acc: det.acc.map((a) => ({
+              t: a.t,
+              r: a.r,
+              f: a.f ?? '',
+              av: a.av,
+              est: a.est,
+              ev: a.archivoIds.length ? `Archivo #${a.archivoIds[0]}` : '',
+              archivoEvidenciaId: a.archivoIds[0] ?? null,
+            })),
+            hist: det.historial.map((h) => ({
+              f: h.fechaEvento,
+              p: h.p as ProbabilidadLabel,
+              i: h.i as ImpactoLabel,
+              n: h.nota,
+              u: h.usuario,
+            })),
+          };
+        })
+      );
+    });
+  }
+
+  refreshBitacora(): void {
+    this.repo.fetchBitacora?.().subscribe((traces) => {
+      if (traces) this.exportTraces.set(traces);
+    });
+  }
   readonly compromisos = signal<CompromisoSsp[]>(this.initial.commitments);
   readonly seguimientos = signal<Record<string, SeguimientoSemanal>>(this.initial.seguimientos);
   readonly revisiones = signal<Record<string, string>>(this.initial.revisiones);
@@ -273,7 +468,7 @@ export class SspDomainStore {
       this.riesgos(),
       this.parametros(),
       this.revisiones(),
-      CORTE_FECHA
+      this.auth.fechaCorte()
     );
   });
 
@@ -284,7 +479,7 @@ export class SspDomainStore {
       this.riesgos(),
       this.parametros(),
       this.revisiones(),
-      CORTE_FECHA
+      this.auth.fechaCorte()
     );
   });
 
@@ -295,7 +490,7 @@ export class SspDomainStore {
       this.riesgos(),
       this.parametros(),
       this.revisiones(),
-      CORTE_FECHA
+      this.auth.fechaCorte()
     );
     return allAlerts.filter((a) => a.sev === 'Crítica').length;
   });
@@ -423,12 +618,14 @@ export class SspDomainStore {
 
   recordWeeklyRiskReview(cui: string): void {
     const me = this.auth.currentUser();
+    const corte = this.auth.fechaCorte();
     this.revisiones.update((prev) => {
-      const next = { ...prev, [cui]: CORTE_FECHA };
+      const next = { ...prev, [cui]: corte };
       this.storage.set('rev', next);
       return next;
     });
     this.storage.set('revby-' + cui, me.id);
+    this.repo.syncRevisionRiesgos?.(cui);
   }
 
   saveSeguimiento(input: {
@@ -438,8 +635,10 @@ export class SspDomainStore {
     completedHitoIds: Record<string, boolean>;
     reviewedRisks: boolean;
     ev: string;
+    archivoEvidenciaId?: number | null;
   }): ProyectoSsp | null {
     const me = this.auth.currentUser();
+    const corte = this.auth.fechaCorte();
     let updatedProj: ProyectoSsp | null = null;
 
     this.proyectos.update((list) =>
@@ -448,19 +647,19 @@ export class SspDomainStore {
         const copy: ProyectoSsp = {
           ...p,
           hitos: p.hitos.map((h) =>
-            input.completedHitoIds[h.id] ? { ...h, est: 'Cumplido', real: CORTE_FECHA } : h
+            input.completedHitoIds[h.id] ? { ...h, est: 'Cumplido', real: corte } : h
           ),
           hist: [...p.hist],
         };
         if (copy.fis != null && input.fis != null) {
           copy.fis = +input.fis;
-          if (copy.hist.length && copy.hist[copy.hist.length - 1].f === CORTE_FECHA) {
+          if (copy.hist.length && copy.hist[copy.hist.length - 1].f === corte) {
             copy.hist[copy.hist.length - 1] = {
               ...copy.hist[copy.hist.length - 1],
               fis: +input.fis,
             };
           } else {
-            copy.hist.push({ f: CORTE_FECHA, fis: +input.fis, prog: copy.prog ?? 0 });
+            copy.hist.push({ f: corte, fis: +input.fis, prog: copy.prog ?? 0 });
           }
         }
         updatedProj = copy;
@@ -470,7 +669,7 @@ export class SspDomainStore {
 
     if (input.reviewedRisks) {
       this.revisiones.update((prev) => {
-        const next = { ...prev, [input.cui]: CORTE_FECHA };
+        const next = { ...prev, [input.cui]: corte };
         this.storage.set('rev', next);
         return next;
       });
@@ -480,7 +679,7 @@ export class SspDomainStore {
       const next: Record<string, SeguimientoSemanal> = {
         ...prev,
         [input.cui]: {
-          f: CORTE_FECHA,
+          f: corte,
           u: me.id,
           fis: input.fis,
           det: input.det,
@@ -489,6 +688,20 @@ export class SspDomainStore {
       };
       this.storage.set('seg', next);
       return next;
+    });
+
+    const completedIds = Object.entries(input.completedHitoIds)
+      .filter(([, checked]) => checked)
+      .map(([id]) => Number(id))
+      .filter((n) => !Number.isNaN(n));
+
+    this.repo.syncSeguimiento?.({
+      cui: input.cui,
+      fis: input.fis,
+      det: input.det,
+      completedHitoIds: completedIds,
+      reviewedRisks: input.reviewedRisks,
+      archivoEvidenciaId: input.archivoEvidenciaId ?? null,
     });
 
     return updatedProj;
@@ -500,12 +713,13 @@ export class SspDomainStore {
     previousI?: ImpactoLabel
   ): { saved: RiesgoSsp; toastMsg: string } {
     const me = this.auth.currentUser();
+    const corte = this.auth.fechaCorte();
     const copy: RiesgoSsp = cloneJson(draft);
     const list = this.riesgos();
 
     if (copy.id && previousP && previousI && (copy.p !== previousP || copy.i !== previousI)) {
       copy.hist.push({
-        f: CORTE_FECHA,
+        f: corte,
         p: copy.p,
         i: copy.i,
         n: 'Re-evaluación',
@@ -518,7 +732,7 @@ export class SspDomainStore {
       copy.id = 'R-26-' + String(maxNum + 1).padStart(4, '0');
       copy.hist = [
         {
-          f: CORTE_FECHA,
+          f: corte,
           p: copy.p,
           i: copy.i,
           n: copy.estado === 'Propuesto' ? 'Notificado por la UPP' : 'Registro inicial',
@@ -533,20 +747,38 @@ export class SspDomainStore {
     if (me.rol === 'reg') {
       copy.val = me.valida ? 'Validado' : 'Por validar';
       copy.valBy = me.valida ? me.id : '';
-      copy.valF = me.valida ? CORTE_FECHA : '';
+      copy.valF = me.valida ? corte : '';
       if (!me.valida) {
         copy.obs = '';
       }
     }
     copy.act = me.id;
-    copy.actF = CORTE_FECHA;
+    copy.actF = corte;
 
+    const localId = copy.id;
     this.upsertRiskInStore(copy);
+    this.repo.syncRiesgo?.(copy, !draft.id, (det) => {
+      this.riesgos.update((prev) => {
+        const next = prev.map((r) =>
+          r.id === localId
+            ? {
+                ...r,
+                id: String(det.resumen.id),
+                codigo: det.resumen.codigo,
+                version: det.resumen.version,
+              }
+            : r
+        );
+        this.storage.set('riesgos', next);
+        return next;
+      });
+    });
 
     const p = this.getProject(copy.cui);
     const uoLabel = p ? this.auth.formatAreaLabel(p.uo) : '';
-    const validatorId = p ? COORDINATOR_VALIDATOR_BY_UO[p.uo] : 'luis';
-    const validatorName = this.auth.getUserById(validatorId).nombre;
+    const validatorName = p
+      ? (VALIDATOR_ROLE_LABEL_BY_UO[p.uo] ?? `Coordinación ${uoLabel}`)
+      : 'Coordinación de UO';
 
     const toastMsg =
       copy.estado === 'Propuesto'
@@ -560,19 +792,21 @@ export class SspDomainStore {
 
   rejectProposedRisk(risk: RiesgoSsp, motivo: string): RiesgoSsp {
     const me = this.auth.currentUser();
+    const corte = this.auth.fechaCorte();
     const copy: RiesgoSsp = cloneJson(risk);
     copy.estado = 'Rechazado';
-    copy.rech = { u: me.id, f: CORTE_FECHA, mot: motivo.trim() };
+    copy.rech = { u: me.id, f: corte, mot: motivo.trim() };
     copy.hist.push({
-      f: CORTE_FECHA,
+      f: corte,
       p: copy.p,
       i: copy.i,
       n: 'Rechazado: ' + motivo.trim(),
       u: me.id,
     });
     copy.act = me.id;
-    copy.actF = CORTE_FECHA;
+    copy.actF = corte;
     this.upsertRiskInStore(copy);
+    this.repo.syncRejectRisk?.(copy.id, motivo.trim());
     return copy;
   }
 
@@ -581,9 +815,10 @@ export class SspDomainStore {
     const copy: RiesgoSsp = cloneJson(risk);
     copy.val = 'Validado';
     copy.valBy = me.id;
-    copy.valF = CORTE_FECHA;
+    copy.valF = this.auth.fechaCorte();
     copy.obs = '';
     this.upsertRiskInStore(copy);
+    this.repo.syncValidateRisk?.(copy.id);
     return copy;
   }
 
@@ -592,9 +827,10 @@ export class SspDomainStore {
     const copy: RiesgoSsp = cloneJson(risk);
     copy.val = 'Observado';
     copy.valBy = me.id;
-    copy.valF = CORTE_FECHA;
+    copy.valF = this.auth.fechaCorte();
     copy.obs = observacion.trim();
     this.upsertRiskInStore(copy);
+    this.repo.syncObserveRisk?.(copy.id, observacion.trim());
     return copy;
   }
 
@@ -607,18 +843,36 @@ export class SspDomainStore {
     });
   }
 
-  saveCompromiso(draft: CompromisoSsp): CompromisoSsp {
+  saveCompromiso(draft: CompromisoSsp, archivoEvidenciaId?: number | null): CompromisoSsp {
+    const isNew = !draft.id;
     const copy: CompromisoSsp = cloneJson(draft);
     const list = this.compromisos();
     if (!copy.id) {
       const maxNum = Math.max(0, ...list.map((x) => +x.id.slice(2) || 0));
       copy.id = 'C-' + String(maxNum + 1).padStart(3, '0');
     }
+    const localId = copy.id;
     this.compromisos.update((prev) => {
       const idx = prev.findIndex((x) => x.id === copy.id);
       const next = idx >= 0 ? prev.map((x, i) => (i === idx ? copy : x)) : [...prev, copy];
       this.storage.set('comp', next);
       return next;
+    });
+    this.repo.syncCompromiso?.(copy, isNew, archivoEvidenciaId, (res) => {
+      this.compromisos.update((prev) => {
+        const next = prev.map((c) =>
+          c.id === localId
+            ? {
+                ...c,
+                id: String(res.id),
+                codigo: res.codigo,
+                version: res.version,
+              }
+            : c
+        );
+        this.storage.set('comp', next);
+        return next;
+      });
     });
     return copy;
   }
@@ -631,6 +885,7 @@ export class SspDomainStore {
     fm: string;
     sust: string;
     mot: string;
+    archivoSustentoId?: number | null;
   }): void {
     const me = this.auth.currentUser();
     const currentPris = { ...this.priorizados() };
@@ -640,7 +895,7 @@ export class SspDomainStore {
     if (input.modo === 'out') {
       if (ant) {
         currentHist.push({
-          f: CORTE_FECHA,
+          f: this.auth.fechaCorte(),
           cui: input.cui,
           acc: 'Retiro',
           de: ant.tipo,
@@ -656,11 +911,11 @@ export class SspDomainStore {
         meta: input.meta,
         fm: input.fm,
         sust: input.sust,
-        desde: CORTE_FECHA,
+        desde: this.auth.fechaCorte(),
         u: me.id,
       };
       currentHist.push({
-        f: CORTE_FECHA,
+        f: this.auth.fechaCorte(),
         cui: input.cui,
         acc: 'Inclusión',
         de: '',
@@ -671,7 +926,7 @@ export class SspDomainStore {
     } else {
       const oldTipo = ant ? ant.tipo : input.tipo;
       currentHist.push({
-        f: CORTE_FECHA,
+        f: this.auth.fechaCorte(),
         cui: input.cui,
         acc: oldTipo !== input.tipo ? 'Cambio de tipo' : 'Cambio de meta',
         de: oldTipo,
@@ -680,7 +935,7 @@ export class SspDomainStore {
         u: me.id,
       });
       currentPris[input.cui] = {
-        ...(ant || { desde: CORTE_FECHA, u: me.id }),
+        ...(ant || { desde: this.auth.fechaCorte(), u: me.id }),
         tipo: input.tipo,
         meta: input.meta,
         fm: input.fm,
@@ -704,20 +959,23 @@ export class SspDomainStore {
         };
       })
     );
+    this.repo.syncPriorizado?.(input);
   }
 
   updateParametros(updater: (current: ParametrosSsp) => ParametrosSsp): void {
     this.parametros.update((curr) => {
       const next = updater(cloneJson(curr));
       this.storage.set('params', next);
+      this.repo.syncParametros?.(next);
       return next;
     });
   }
 
   resetParametrosOece(): void {
-    const def = cloneJson(SEED_PARAMS_DEF);
+    const def = cloneJson(DEFAULT_OECE_PARAMS);
     this.parametros.set(def);
     this.storage.set('params', def);
+    this.repo.syncRestablecerOece?.();
   }
 
   recordExportTrace(kind: ExportKindCode, label: string, fmt: string, payload: string): ExportTraceItem {
@@ -741,7 +999,7 @@ export class SspDomainStore {
       u: me.id,
       fecha,
       hora,
-      corte: CORTE_FECHA,
+      corte: this.auth.fechaCorte(),
     };
 
     this.exportTraces.update((prev) => {
@@ -759,24 +1017,8 @@ export class SspDomainStore {
     return this.exportTraces().find((x) => x.cod === c) || false;
   }
 
-  resetAllDemoData(): void {
-    this.storage.clearAll();
-    const fresh = this.repo.buildFreshSeedSnapshot();
-    this.proyectos.set(fresh.projects);
-    this.riesgos.set(fresh.risks);
-    this.compromisos.set(fresh.commitments);
-    this.seguimientos.set(fresh.seguimientos);
-    this.revisiones.set(fresh.revisiones);
-    this.priorizados.set(fresh.priorizados);
-    this.priorizadosHist.set(fresh.priorizadosHist);
-    this.parametros.set(fresh.parametros);
-    this.exportTraces.set([]);
-    this.uoFilter.set('');
-    this.priFilter.set('');
-    this.matrixCellFilter.set(null);
-    this.catFilter.set('');
-    this.alertSevFilter.set('');
-    this.projectFilters.set({ ...DEFAULT_PROJECT_FILTERS });
-    this.auth.switchDemoUser('ana');
+  refreshFromBackend(): void {
+    this.hydrateFromBackend();
+    this.auth.loadMe().subscribe();
   }
 }

@@ -70,7 +70,7 @@ El proyecto incluye `netlify.toml` y `public/_redirects`. Para desplegarlo:
 #### 🧑💻 Desarrollo
 
 ```bash
-# Levantar el servidor de desarrollo (http://localhost:4200 · usa proxy.conf.json)
+# Levantar el servidor de desarrollo (http://localhost:4200)
 npm start
 
 # Build de desarrollo (sin optimizar y con sourcemaps) → dist/visor_pnsr/browser

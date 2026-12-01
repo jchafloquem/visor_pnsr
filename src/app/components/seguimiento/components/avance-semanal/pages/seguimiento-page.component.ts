@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
@@ -14,7 +15,7 @@ import {
   standalone: true,
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-[18px] w-full min-w-0' },
+  host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './seguimiento-page.component.html',
   styleUrl: './seguimiento-page.component.css',
 })
@@ -22,8 +23,19 @@ export class SeguimientoPageComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  readonly v12 = inject(SspV12FeaturesService);
 
   readonly corte = CORTE_FECHA;
+
+  openProyeccionMensual(cui: string, event: Event): void {
+    event.stopPropagation();
+    this.layout.openDrawer({
+      kind: 'men',
+      key: 'men-' + cui,
+      cui,
+      label: 'Volver al registro semanal',
+    });
+  }
 
   readonly scopedProjects = computed(() => {
     const me = this.auth.currentUser();

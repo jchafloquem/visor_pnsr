@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SspAuthService } from '../../../core/auth/auth.service';
-import { UNIDADES_OPERATIVAS } from '../../../data/seed-projects.data';
 import { RiskTableComponent } from '../../shared/ui/risk-table.component';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
-import { NivelRiesgo } from '../../cartera/models/ssp.models';
+import { NivelRiesgo, UNIDADES_OPERATIVAS } from '../../cartera/models/ssp.models';
 import { isActiveRisk } from '../domain/risk.rules';
 
 @Component({
@@ -12,7 +11,7 @@ import { isActiveRisk } from '../domain/risk.rules';
   standalone: true,
   imports: [RouterLink, RiskTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-[18px] w-full min-w-0' },
+  host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './riesgos-page.component.html',
   styleUrl: './riesgos-page.component.css',
 })

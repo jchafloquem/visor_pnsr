@@ -1,5 +1,5 @@
 @if (risks().length === 0) {
-  <div class="text-center py-[26px] px-3 text-ink-muted">
+  <div class="text-center py-6.5 px-3 text-ink-muted">
     No hay riesgos con estos filtros.
   </div>
 } @else {
@@ -8,44 +8,44 @@
       <thead>
         <tr>
           <th
-            class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
+            class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Nivel
           </th>
           <th
-            class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
+            class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Riesgo
           </th>
           @if (showProject()) {
             <th
-              class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
+              class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
             >
               Proyecto
             </th>
           }
           <th
-            class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
+            class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Plan de acción
           </th>
           <th
-            class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
+            class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Responsable
           </th>
           <th
-            class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
+            class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Fecha límite
           </th>
           <th
-            class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
+            class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Estado
           </th>
           <th
-            class="text-left py-[10px] px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
+            class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           ></th>
         </tr>
       </thead>
@@ -55,19 +55,19 @@
             class="cursor-pointer hover:bg-azul-soft/50 group transition-colors"
             (click)="openRisk(row.r.id)"
           >
-            <td class="py-[11px] px-3 border-b border-border-base align-top">
+            <td class="py-2.75 px-3 border-b border-border-base align-top">
               <span
-                class="inline-flex items-center gap-[5px] py-[3px] px-[9px] rounded-full text-[11.5px] font-bold whitespace-nowrap"
+                class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
                 [class]="getBadgeClass(row.level)"
               >
                 {{ row.level }}
               </span>
-              <div class="text-[12px] text-ink-muted mt-[3px]">
+              <div class="text-[12px] text-ink-muted mt-0.75">
                 {{ row.score.toFixed(3) }}
               </div>
             </td>
             <td
-              class="py-[11px] px-3 border-b border-border-base align-top min-w-[240px] max-w-[380px]"
+              class="py-2.75 px-3 border-b border-border-base align-top min-w-60 max-w-95"
             >
               <b>{{ row.r.id }}</b> · Podría ocurrir {{ row.r.evento }}
               <div class="text-[12px] text-ink-muted">
@@ -75,20 +75,20 @@
               </div>
             </td>
             @if (showProject()) {
-              <td class="py-[11px] px-3 border-b border-border-base align-top">
+              <td class="py-2.75 px-3 border-b border-border-base align-top">
                 <b>{{ row.projectCorto }}</b>
                 <div class="text-[12px] text-ink-muted">{{ row.uoLabel }}</div>
               </td>
             }
             <td
-              class="py-[11px] px-3 border-b border-border-base align-top min-w-[120px]"
+              class="py-2.75 px-3 border-b border-border-base align-top min-w-30"
             >
               @if (row.r.acc.length > 0) {
                 <div class="text-[12px]">
                   {{ row.doneCount }} de {{ row.r.acc.length }} atendidas
                 </div>
                 <svg
-                  class="h-2 rounded-[4px] bg-border-base overflow-hidden mt-1 block w-full"
+                  class="h-2 rounded-sm bg-border-base overflow-hidden mt-1 block w-full"
                   role="img"
                   [attr.aria-label]="row.doneCount + ' de ' + row.r.acc.length + ' atendidas'"
                 >
@@ -104,23 +104,23 @@
                 </svg>
               } @else {
                 <span
-                  class="inline-flex items-center gap-[5px] py-[3px] px-[9px] rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-high-bg text-risk-high-text"
+                  class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-high-bg text-risk-high-text"
                 >
                   SIN PLAN
                 </span>
               }
             </td>
-            <td class="py-[11px] px-3 border-b border-border-base align-top text-[12px]">
+            <td class="py-2.75 px-3 border-b border-border-base align-top text-[12px]">
               {{ row.r.resp }}
             </td>
             <td
-              class="py-[11px] px-3 border-b border-border-base align-top whitespace-nowrap"
+              class="py-2.75 px-3 border-b border-border-base align-top whitespace-nowrap"
             >
               {{ row.flimFormatted }}
             </td>
-            <td class="py-[11px] px-3 border-b border-border-base align-top">
+            <td class="py-2.75 px-3 border-b border-border-base align-top">
               <span
-                class="inline-flex items-center gap-[5px] py-[3px] px-[9px] rounded-full text-[11.5px] font-bold whitespace-nowrap"
+                class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
                 [class]="getEstadoBadgeClass(row.r.estado)"
               >
                 {{ row.r.estado.toUpperCase() }}
@@ -128,7 +128,7 @@
               @if (row.isActive && row.r.val === 'Por validar') {
                 <div class="mt-1">
                   <span
-                    class="inline-flex items-center gap-[5px] py-[3px] px-[9px] rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
+                    class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
                   >
                     POR VALIDAR
                   </span>
@@ -136,14 +136,14 @@
               } @else if (row.isActive && row.r.val === 'Observado') {
                 <div class="mt-1">
                   <span
-                    class="inline-flex items-center gap-[5px] py-[3px] px-[9px] rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-high-bg text-risk-high-text"
+                    class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-high-bg text-risk-high-text"
                   >
                     OBSERVADO
                   </span>
                 </div>
               }
             </td>
-            <td class="py-[11px] px-3 border-b border-border-base align-top">
+            <td class="py-2.75 px-3 border-b border-border-base align-top">
               <span
                 class="text-azul-institucional font-bold text-[12.5px] whitespace-nowrap opacity-65 group-hover:opacity-100"
               >

@@ -1,5 +1,5 @@
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
-import { SEED_USERS } from '../../../data/seed-users.data';
+import { corteFechaSignal } from '../../../core/config/institutional.constants';
+import { VALIDATOR_ROLE_LABEL_BY_UO } from '../../../core/config/risk-oece.defaults';
 import { computeAlertas } from '../../alertas/domain/alert.rules';
 import {
   computeProyeccion,
@@ -182,11 +182,7 @@ const MODL: Record<string, string> = {
   'Núcleo ejecutor': 'Administración Indirecta - por Núcleo Ejecutor',
 };
 
-const VALID_BY_UO: Record<UnidadOperativa, string> = {
-  UTP: 'Luis Quispe (Coordinador UTP)',
-  PIASAR: 'Jorge Salas (Coordinador PIASAR)',
-  'AMAZONÍA RURAL': 'Rosa Vílchez (Coordinadora Amazonía Rural)',
-};
+const VALID_BY_UO = VALIDATOR_ROLE_LABEL_BY_UO;
 
 const W2 = [2955, 7320];
 
@@ -197,14 +193,12 @@ function areaLab(a: string): string {
 }
 
 function uById(id: string): { nombre: string; cargo: string; area: string; sub: string } {
-  return (
-    SEED_USERS.find((u) => u.id === id) || {
-      nombre: '—',
-      cargo: '',
-      area: '',
-      sub: '',
-    }
-  );
+  return {
+    nombre: id || '—',
+    cargo: '',
+    area: '',
+    sub: '',
+  };
 }
 
 export function buildAmEjecutiva(
@@ -213,7 +207,7 @@ export function buildAmEjecutiva(
   allCommitments: readonly CompromisoSsp[],
   seguimientos: Record<string, SeguimientoSemanal>,
   params: ParametrosSsp,
-  corte: string = CORTE_FECHA
+  corte: string = corteFechaSignal()
 ): AmDocument {
   const c = p.contrato;
   const devAc = p.dev + p.prev;
@@ -389,7 +383,7 @@ export function buildAmEjecutiva(
       { k: 'tbl', w: W2, rows, just: 1 },
       {
         k: 'foot',
-        t: `Generado por el SSCPI – módulo de seguimiento · Corte: ${formatDateShort(corte)} · Registro semanal: ${seg ? `${uById(seg.u).nombre} (${formatDateShort(seg.f)})` : 'sin registro esta semana'} · Datos de ejemplo del prototipo.`,
+        t: `Generado por el SSCPI – módulo de seguimiento · Corte: ${formatDateShort(corte)} · Registro semanal: ${seg ? `${uById(seg.u).nombre} (${formatDateShort(seg.f)})` : 'sin registro esta semana'} · Documento de uso interno institucional.`,
       },
     ],
   };
@@ -400,7 +394,7 @@ export function buildAmRiesgos(
   allRisks: readonly RiesgoSsp[],
   revisiones: Record<string, string>,
   params: ParametrosSsp,
-  corte: string = CORTE_FECHA
+  corte: string = corteFechaSignal()
 ): AmDocument {
   const all = allRisks.filter((r) => r.cui === p.cui);
   const ab = all
@@ -808,7 +802,7 @@ export function buildAmRiesgos(
   });
   B.push({
     k: 'foot',
-    t: `Generado por el SSCPI – módulo de riesgos · Registrador(es): ${[...new Set(all.map((r) => uById(r.por).nombre))].join(', ') || '—'} · Última revisión: ${formatDateShort(revisiones[p.cui])} · Datos de ejemplo del prototipo.`,
+    t: `Generado por el SSCPI – módulo de riesgos · Registrador(es): ${[...new Set(all.map((r) => uById(r.por).nombre))].join(', ') || '—'} · Última revisión: ${formatDateShort(revisiones[p.cui])} · Documento de uso interno institucional.`,
   });
 
   return {
@@ -857,7 +851,7 @@ export function buildExcelReportSpec(
   params: ParametrosSsp,
   revisiones: Record<string, string>,
   roleSuffix: string,
-  corte: string = CORTE_FECHA
+  corte: string = corteFechaSignal()
 ): ExcelReportSpec {
   if (kind === 'cart') {
     return {

@@ -29,7 +29,7 @@ import CircleStyle from 'ol/style/Circle';
 import { MapService } from '@app/services/map.service';
 import {
   ANIMATION_DURATION,
-  SAN_ISIDRO_EXTENT,
+  COVERAGE_EXTENT_UTM,
   ZOOM_LEVEL_LOCATION,
   ZINDEX_GEOMETRIAS_USUARIO,
 } from '@app/interfaces/mapas.config';
@@ -57,7 +57,7 @@ export class UbicacionCoordenadas implements OnInit, OnDestroy {
   public este: number | null = null;
   public norte: number | null = null;
   /** La cobertura geográfica configurada está en la zona UTM 18S: es fija, sin selector. */
-  private static readonly ZONA_UTM_SAN_ISIDRO = 'EPSG:32718';
+  private static readonly ZONA_UTM_COBERTURA = 'EPSG:32718';
   public latitud: number | null = null;
   public longitud: number | null = null;
   public errorMensaje: string | null = null;
@@ -99,7 +99,7 @@ export class UbicacionCoordenadas implements OnInit, OnDestroy {
     }
 
     const coordDestino = fromLonLat([this.longitud, this.latitud]);
-    if (!this.estaEnElDistrito(coordDestino)) {
+    if (!this.estaDentroDelAreaConfigurada(coordDestino)) {
       this.errorMensaje = 'La coordenada ingresada está fuera del ámbito configurado para el PNVR.';
       return;
     }
@@ -119,10 +119,10 @@ export class UbicacionCoordenadas implements OnInit, OnDestroy {
 
     const coordDestino = transform(
       [this.este, this.norte],
-      UbicacionCoordenadas.ZONA_UTM_SAN_ISIDRO,
+      UbicacionCoordenadas.ZONA_UTM_COBERTURA,
       'EPSG:3857',
     );
-    if (!this.estaEnElDistrito(coordDestino)) {
+    if (!this.estaDentroDelAreaConfigurada(coordDestino)) {
       this.errorMensaje = 'La coordenada ingresada está fuera del ámbito configurado para el PNVR.';
       return;
     }
@@ -131,20 +131,20 @@ export class UbicacionCoordenadas implements OnInit, OnDestroy {
 
   /**
    * Indica si una coordenada (en la proyecciÃ³n del mapa, EPSG:3857) cae dentro
-   * del área geográfica configurada. Se usa `SAN_ISIDRO_EXTENT` (bounding box del
-   * distrito en EPSG:32718, la misma referencia del aviso de TÃ©rminos), con un
+   * del área geográfica configurada. Se usa `COVERAGE_EXTENT_UTM` (bounding box
+   * en EPSG:32718, la misma referencia del aviso de TÃ©rminos), con un
    * pequeÃ±o margen para no rechazar puntos vÃ¡lidos del borde por el redondeo
    * de la transformaciÃ³n de coordenadas.
    */
-  private estaEnElDistrito(coordenada3857: Coordinate): boolean {
+  private estaDentroDelAreaConfigurada(coordenada3857: Coordinate): boolean {
     const vista = this.mapService.map()?.getView().getProjection() ?? 'EPSG:3857';
     const utm = transform(coordenada3857, vista, 'EPSG:32718');
-    const margen = 50; // metros de tolerancia en el borde del distrito
+    const margen = 50; // metros de tolerancia en el borde de la cobertura
     return (
-      utm[0] >= SAN_ISIDRO_EXTENT[0] - margen &&
-      utm[0] <= SAN_ISIDRO_EXTENT[2] + margen &&
-      utm[1] >= SAN_ISIDRO_EXTENT[1] - margen &&
-      utm[1] <= SAN_ISIDRO_EXTENT[3] + margen
+      utm[0] >= COVERAGE_EXTENT_UTM[0] - margen &&
+      utm[0] <= COVERAGE_EXTENT_UTM[2] + margen &&
+      utm[1] >= COVERAGE_EXTENT_UTM[1] - margen &&
+      utm[1] <= COVERAGE_EXTENT_UTM[3] + margen
     );
   }
 

@@ -114,7 +114,7 @@
             [max]="corteFecha()"
             [value]="dateFrom()"
             (change)="onDateChange('d1', $event)"
-            class="min-h-[36px] rounded-[9px] border border-border-strong bg-surface-card px-2 py-1 text-[13px] font-normal text-gris-estructura"
+            class="min-h-9 rounded-[9px] border border-border-strong bg-surface-card px-2 py-1 text-[13px] font-normal text-gris-estructura"
           />
         </label>
         <label class="flex flex-col gap-0.5 text-xs font-semibold text-ink-muted">
@@ -125,7 +125,7 @@
             [max]="corteFecha()"
             [value]="dateTo()"
             (change)="onDateChange('d2', $event)"
-            class="min-h-[36px] rounded-[9px] border border-border-strong bg-surface-card px-2 py-1 text-[13px] font-normal text-gris-estructura"
+            class="min-h-9 rounded-[9px] border border-border-strong bg-surface-card px-2 py-1 text-[13px] font-normal text-gris-estructura"
           />
         </label>
       </div>
@@ -322,7 +322,7 @@
         <!-- Tooltip flotante -->
         @if (hoveredPoint(); as hPt) {
           <div
-            class="pointer-events-none absolute z-10 min-w-[190px] rounded-[10px] bg-gris-estructura px-3 py-2.5 text-[13px] leading-[1.55] text-surface-card shadow-2xl"
+            class="pointer-events-none absolute z-10 min-w-47.5 rounded-[10px] bg-gris-estructura px-3 py-2.5 text-[13px] leading-[1.55] text-surface-card shadow-2xl"
             [style.left.%]="tooltipLeftPct()"
             [style.top.%]="tooltipTopPct()"
             [class.translate-x-4]="tooltipLeftPct() <= 60"
@@ -374,7 +374,7 @@
             [class.line-through]="hiddenSeries()[s.key]"
           >
             <span
-              class="inline-block w-[22px] border-t-[3px]"
+              class="inline-block w-5.5 border-t-[3px]"
               [class.border-dashed]="s.dashed"
               [class.border-series-prog]="s.key === 'prog'"
               [class.border-series-fis]="s.key === 'fis'"

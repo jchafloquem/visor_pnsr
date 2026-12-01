@@ -11,7 +11,7 @@ const MINUTOS_TOKEN_API = 60;
 /** Minutos de cortesía que aplica el front cuando el API no acota la sesión. */
 const MINUTOS_POR_DEFECTO = 30;
 /** Clave de `sessionStorage` usada por el servicio para persistir la sesión. */
-const CLAVE_SESION = 'gmsi_sesion_geovisor';
+const CLAVE_SESION = 'visor_sesion';
 /** Usuario autenticado y permisos que devuelve el API (`BeLoginSalida`). */
 const INFORMACION_USUARIO = {
   codigoUsuario: 'ADMIN',

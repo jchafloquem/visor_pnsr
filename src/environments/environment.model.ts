@@ -14,24 +14,17 @@ export interface ParametrosEnvironment {
   production: boolean;
   /** Etiqueta del ambiente (se muestra en la UI, si aplica) */
   ambiente: 'Desarrollo' | 'QA' | 'Producción';
-  /** URL pública del portal donde vive el geovisor y sus APIs */
-  portalUrl: string;
+  sscpiApiUrl?: string;
 }
 
 /** Objeto environment (mismo contrato que consumía la app) */
 export type Environment = ReturnType<typeof crearEnvironment>;
 
 export function crearEnvironment(cfg: ParametrosEnvironment) {
-  const host = cfg.portalUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
   return {
     production: cfg.production,
     version: 'v. 1.0.0',
     ambiente: cfg.ambiente,
-
-    /** Host del portal (sin protocolo), usado al comparar orígenes */
-    portalHost: host,
-    /** URL pública del portal (sin barra final) */
-    portalUrl: host ? `https://${host}` : '',
-
+    sscpiApiUrl: cfg.sscpiApiUrl ?? '/api/v1',
   };
 }

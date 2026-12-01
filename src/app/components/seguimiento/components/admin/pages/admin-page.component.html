@@ -1,0 +1,600 @@
+<!-- Page Header -->
+<div class="flex flex-wrap items-end justify-between gap-3.5">
+  <div>
+    <div class="text-[12px] text-ink-muted mb-1">
+      <a routerLink="/seguimiento/dashboard" class="text-azul-institucional font-semibold hover:underline">
+        Inicio
+      </a>
+      / Administración del sistema
+    </div>
+    <h1 class="m-0 text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-rojo-nacional">
+      Administración del sistema
+    </h1>
+    <div class="w-14 h-1 rounded-xs bg-azul-institucional my-2"></div>
+    <p class="m-0 text-[13.5px] text-ink-muted max-w-195">
+      Gestiona quién entra, qué perfil tiene y qué puede ver. Cada cambio queda en la bitácora de
+      auditoría con tu nombre, fecha y hora.
+    </p>
+  </div>
+
+  @if (auth.isAdmin()) {
+    <button
+      type="button"
+      class="py-2.25 px-3.5 rounded-[10px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-2 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+      (click)="openNewUser()"
+    >
+      <app-icon name="plus" [size]="15" /> Nuevo usuario
+    </button>
+  }
+</div>
+
+@if (!auth.isAdmin()) {
+  <div class="bg-surface-card border border-border-base rounded-[14px] p-6 text-center text-ink-muted">
+    Esta sección la usa quien administra los usuarios y permisos (UPP o Informática).
+  </div>
+} @else {
+  <!-- Tabs -->
+  <div class="flex gap-2 border-b border-border-base flex-wrap" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'usr'"
+      class="inline-flex items-center gap-2 py-2.5 px-3.5 text-[14px] font-semibold border-0 border-b-[3px] -mb-px bg-transparent cursor-pointer transition-colors"
+      [class.border-azul-institucional]="activeTab() === 'usr'"
+      [class.text-azul-institucional]="activeTab() === 'usr'"
+      [class.border-transparent]="activeTab() !== 'usr'"
+      [class.text-ink-muted]="activeTab() !== 'usr'"
+      (click)="activeTab.set('usr')"
+    >
+      <app-icon name="people" [size]="16" />
+      Usuarios y permisos
+      <span class="rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-bold">
+        {{ v12.adminUsers().length }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'aud'"
+      class="inline-flex items-center gap-2 py-2.5 px-3.5 text-[14px] font-semibold border-0 border-b-[3px] -mb-px bg-transparent cursor-pointer transition-colors"
+      [class.border-azul-institucional]="activeTab() === 'aud'"
+      [class.text-azul-institucional]="activeTab() === 'aud'"
+      [class.border-transparent]="activeTab() !== 'aud'"
+      [class.text-ink-muted]="activeTab() !== 'aud'"
+      (click)="activeTab.set('aud')"
+    >
+      <app-icon name="journal-text" [size]="16" />
+      Bitácora de auditoría
+      <span class="rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-bold">
+        {{ v12.auditLog().length }}
+      </span>
+    </button>
+  </div>
+
+  <!-- TAB 1: USUARIOS Y PERMISOS -->
+  @if (activeTab() === 'usr') {
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
+      @for (card of profileCounts(); track card.key) {
+        <button
+          type="button"
+          class="bg-surface-card border rounded-[14px] border-l-4 border-l-azul-institucional p-3.5 text-left cursor-pointer transition-all hover:-translate-y-0.5 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
+          [class.border-azul-institucional]="userPerfil() === card.key"
+          [class.bg-azul-soft/50]="userPerfil() === card.key"
+          [class.border-border-base]="userPerfil() !== card.key"
+          (click)="togglePerfilCard(card.key)"
+        >
+          <b class="block text-[24px] leading-tight text-azul-institucional">{{ card.count }}</b>
+          <span class="text-[12px] font-semibold text-ink-muted">{{ card.label }}</span>
+        </button>
+      }
+    </div>
+
+    <section class="bg-surface-card border border-border-base rounded-[14px] shadow-[0_1px_2px_rgba(15,35,60,0.05)] overflow-hidden">
+      <!-- Filter bar -->
+      <div class="flex flex-wrap items-center gap-2.5 p-4 border-b border-border-base">
+        <div class="relative flex-[1_1_260px]">
+          <app-icon
+            name="search"
+            [size]="16"
+            class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+          />
+          <input
+            type="search"
+            [value]="userQuery()"
+            placeholder="Buscar por nombre, cargo, área o unidad"
+            aria-label="Buscar usuario"
+            class="w-full py-2 pr-3 pl-9 border border-border-strong rounded-lg text-[13.5px] bg-surface-card text-gris-estructura"
+            (input)="onInputSignal(userQuery, $event)"
+          />
+        </div>
+
+        <select
+          [value]="userUo()"
+          aria-label="Unidad"
+          class="border border-border-strong rounded-lg py-2 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
+          (change)="onInputSignal(userUo, $event)"
+        >
+          <option value="">Todas las unidades</option>
+          @for (a of areas; track a) {
+            <option [value]="a">{{ auth.formatAreaLabel(a) }}</option>
+          }
+        </select>
+
+        <select
+          [value]="userPerfil()"
+          aria-label="Perfil"
+          class="border border-border-strong rounded-lg py-2 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
+          (change)="onInputSignal(userPerfil, $event)"
+        >
+          <option value="">Todos los perfiles</option>
+          @for (k of perfilKeys; track k) {
+            <option [value]="k">{{ perfilLabels[k] }}</option>
+          }
+        </select>
+
+        <select
+          [value]="userEstado()"
+          aria-label="Estado"
+          class="border border-border-strong rounded-lg py-2 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
+          (change)="onInputSignal(userEstado, $event)"
+        >
+          <option value="">Activos y desactivados</option>
+          <option value="act">Solo activos</option>
+          <option value="off">Solo desactivados</option>
+        </select>
+
+        @if (userQuery() || userUo() || userPerfil() || userEstado()) {
+          <button
+            type="button"
+            class="text-[12.5px] font-semibold text-rojo-nacional bg-transparent border-0 cursor-pointer hover:underline"
+            (click)="clearUserFilters()"
+          >
+            Limpiar
+          </button>
+        }
+      </div>
+
+      <!-- Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-[13px]">
+          <thead>
+            <tr>
+              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Usuario</th>
+              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Unidad / Subunidad</th>
+              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Perfil base</th>
+              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Permisos adicionales</th>
+              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Estado</th>
+              <th class="text-right py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of filteredUsers(); track u.id) {
+              <tr class="border-b border-border-base last:border-b-0" [class.opacity-55]="u.activo === false">
+                <td class="py-3 px-3">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-full bg-azul-institucional text-white grid place-items-center text-[11.5px] font-bold shrink-0">
+                      {{ auth.getInitials(u.nombre) }}
+                    </span>
+                    <div>
+                      <b class="block">{{ u.nombre }}</b>
+                      <span class="text-[12px] text-ink-muted">{{ u.cargo }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-3">
+                  <b>{{ auth.formatAreaLabel(u.area) }}</b>
+                  <div class="text-[12px] text-ink-muted">{{ u.sub || '—' }}</div>
+                </td>
+                <td class="py-3 px-3">
+                  <span class="inline-flex items-center py-0.5 px-2.5 rounded-full text-[11.5px] font-bold bg-azul-soft text-azul-institucional-dark">
+                    {{ perfilLabels[getPerfilKey(u)] }}
+                  </span>
+                </td>
+                <td class="py-3 px-3 text-[12px]">
+                  @if (u.perms?.admin || u.rol === 'admin') {
+                    <span class="inline-block rounded-md bg-risk-mid-bg text-risk-mid-text font-semibold px-2 py-0.5 mr-1 mb-1">
+                      Administrador
+                    </span>
+                  }
+                  @if (u.perms?.extra?.length) {
+                    <span class="inline-block rounded-md bg-surface-subtle text-gris-estructura font-semibold px-2 py-0.5">
+                      Consulta: {{ u.perms?.extra?.join(', ') }}
+                      @if (u.perms?.hasta) {
+                        · hasta {{ u.perms?.hasta }}
+                      }
+                    </span>
+                  }
+                  @if (!u.perms?.admin && u.rol !== 'admin' && !u.perms?.extra?.length) {
+                    <span class="text-ink-muted">Ninguno</span>
+                  }
+                </td>
+                <td class="py-3 px-3">
+                  <span
+                    class="inline-flex items-center py-0.5 px-2.5 rounded-full text-[11px] font-bold"
+                    [class]="u.activo === false ? 'bg-surface-subtle text-ink-muted' : 'bg-risk-low-bg text-risk-low-text'"
+                  >
+                    {{ u.activo === false ? 'DESACTIVADO' : 'ACTIVO' }}
+                  </span>
+                </td>
+                <td class="py-3 px-3 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50 mr-1.5"
+                    (click)="openEditUser(u)"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-transparent text-azul-institucional border-0 hover:bg-azul-soft/50"
+                    (click)="viewUserHistory(u.id)"
+                  >
+                    Historial
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="m-0 text-[12px] text-ink-muted">
+      <b>{{ activeUsersCount() }} usuarios activos.</b> Modelo: perfil base + permisos adicionales
+      (por ejemplo, consultar otra unidad durante un encargo o vacaciones, con fecha de vencimiento).
+    </p>
+  }
+
+  <!-- TAB 2: BITÁCORA DE AUDITORÍA -->
+  @if (activeTab() === 'aud') {
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3.5">
+      <div class="bg-surface-card border border-border-base rounded-[14px] p-4 shadow-[0_1px_2px_rgba(15,35,60,0.05)]">
+        <span class="text-[12px] font-semibold text-ink-muted">Registros</span>
+        <div class="text-[28px] font-bold text-azul-institucional">{{ auditKpis().total }}</div>
+      </div>
+      <div class="bg-surface-card border border-border-base rounded-[14px] p-4 shadow-[0_1px_2px_rgba(15,35,60,0.05)]">
+        <span class="text-[12px] font-semibold text-ink-muted">Accesos</span>
+        <div class="text-[28px] font-bold text-ink-muted">{{ auditKpis().accesos }}</div>
+      </div>
+      <div class="bg-surface-card border border-border-base rounded-[14px] p-4 shadow-[0_1px_2px_rgba(15,35,60,0.05)]">
+        <span class="text-[12px] font-semibold text-ink-muted">Usuarios y permisos</span>
+        <div class="text-[28px] font-bold text-azul-institucional-dark">{{ auditKpis().usuarios }}</div>
+      </div>
+      <div class="bg-surface-card border border-border-base rounded-[14px] p-4 shadow-[0_1px_2px_rgba(15,35,60,0.05)]">
+        <span class="text-[12px] font-semibold text-ink-muted">Exportaciones</span>
+        <div class="text-[28px] font-bold text-azul-institucional">{{ auditKpis().exportaciones }}</div>
+      </div>
+      <div class="bg-surface-card border border-border-base rounded-[14px] p-4 shadow-[0_1px_2px_rgba(15,35,60,0.05)]">
+        <span class="text-[12px] font-semibold text-ink-muted">Hoy</span>
+        <div class="text-[28px] font-bold text-risk-low-text">{{ auditKpis().hoy }}</div>
+      </div>
+    </div>
+
+    <section class="bg-surface-card border border-border-base rounded-[14px] shadow-[0_1px_2px_rgba(15,35,60,0.05)] overflow-hidden">
+      <div class="flex flex-wrap items-center gap-2.5 p-4 border-b border-border-base">
+        <div class="relative flex-[1_1_240px]">
+          <app-icon
+            name="search"
+            [size]="16"
+            class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+          />
+          <input
+            type="search"
+            [value]="audQuery()"
+            placeholder="Buscar en la bitácora: usuario, riesgo, CUI…"
+            aria-label="Buscar en bitácora"
+            class="w-full py-2 pr-3 pl-9 border border-border-strong rounded-lg text-[13.5px] bg-surface-card text-gris-estructura"
+            (input)="onInputSignal(audQuery, $event)"
+          />
+        </div>
+
+        <select
+          [value]="audTipo()"
+          aria-label="Tipo"
+          class="border border-border-strong rounded-lg py-2 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
+          (change)="onInputSignal(audTipo, $event)"
+        >
+          <option value="">Todos los tipos</option>
+          @for (t of auditTypes; track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+
+        <select
+          [value]="audUser()"
+          aria-label="Usuario"
+          class="border border-border-strong rounded-lg py-2 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
+          (change)="onInputSignal(audUser, $event)"
+        >
+          <option value="">Todos los usuarios</option>
+          @for (u of auditUsersList(); track u.id) {
+            <option [value]="u.id">{{ u.nombre }}</option>
+          }
+        </select>
+
+        <input
+          type="date"
+          [value]="audFrom()"
+          aria-label="Desde"
+          class="border border-border-strong rounded-lg py-2 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
+          (change)="onInputSignal(audFrom, $event)"
+        />
+        <input
+          type="date"
+          [value]="audTo()"
+          aria-label="Hasta"
+          class="border border-border-strong rounded-lg py-2 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
+          (change)="onInputSignal(audTo, $event)"
+        />
+
+        @if (audQuery() || audTipo() || audUser() || audFrom() || audTo()) {
+          <button
+            type="button"
+            class="text-[12.5px] font-semibold text-rojo-nacional bg-transparent border-0 cursor-pointer hover:underline"
+            (click)="clearAuditFilters()"
+          >
+            Limpiar
+          </button>
+        }
+
+        <button
+          type="button"
+          class="ml-auto py-2 px-3 rounded-lg font-semibold text-[12.5px] cursor-pointer inline-flex items-center gap-1.5 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+          (click)="exportAuditExcel()"
+        >
+          <app-icon name="download" [size]="15" /> Descargar auditoría
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-[13px]">
+          <thead>
+            <tr>
+              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Fecha y hora</th>
+              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Usuario</th>
+              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Tipo</th>
+              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Acción y detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (filteredAudit().length === 0) {
+              <tr>
+                <td colspan="4" class="py-6 text-center text-ink-muted">No hay registros que coincidan.</td>
+              </tr>
+            } @else {
+              @for (item of filteredAudit().slice(0, 80); track item.id) {
+                <tr class="border-b border-border-base last:border-b-0 align-top">
+                  <td class="py-2.5 px-3 whitespace-nowrap text-[12.5px] text-ink-muted">
+                    {{ item.ts.replace('T', ' ') }}
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <b>{{ item.un }}</b>
+                    <div class="text-[11.5px] text-ink-muted">{{ auth.formatAreaLabel(item.area) }}</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span class="inline-flex items-center py-0.5 px-2.5 rounded-full text-[11px] font-bold bg-azul-soft text-azul-institucional-dark">
+                      {{ item.tipo }}
+                    </span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <b>{{ item.acc }}</b> · {{ item.det }}
+                    @if (item.antes || item.despues) {
+                      <div class="mt-1 flex items-center gap-1.5 flex-wrap text-[12px]">
+                        @if (item.antes) {
+                          <span class="bg-risk-high-bg text-risk-high-text rounded px-1.5 py-0.5 line-through">
+                            {{ item.antes }}
+                          </span>
+                        }
+                        @if (item.despues) {
+                          <span class="bg-risk-low-bg text-risk-low-text rounded px-1.5 py-0.5 font-semibold">
+                            {{ item.despues }}
+                          </span>
+                        }
+                      </div>
+                    }
+                    @if (item.mot) {
+                      <div class="text-[12px] text-ink-muted mt-0.5">Motivo: {{ item.mot }}</div>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+}
+
+<!-- MODAL CREAR / EDITAR USUARIO -->
+@if (editingUser(); as d) {
+  <div class="fixed inset-0 bg-gris-estructura/45 z-90 backdrop-blur-[2px]" (click)="closeModal()"></div>
+  <div
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Gestión de usuario"
+    class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(860px,95vw)] max-h-[90vh] bg-surface-card rounded-2xl shadow-[0_24px_60px_rgba(8,25,48,0.32)] z-100 flex flex-col overflow-hidden"
+  >
+    <div class="flex items-start justify-between gap-3 py-4 px-6 border-b border-border-base">
+      <div>
+        <h2 class="m-0 text-[18px] font-bold text-gris-estructura">
+          {{ d.id ? 'Editar usuario · ' + d.nombre : 'Nuevo usuario' }}
+        </h2>
+        <p class="m-0 mt-0.5 text-[12.5px] text-ink-muted">
+          Asigna perfil base, permisos adicionales y registra el motivo en la bitácora.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="w-8 h-8 rounded-full bg-surface-subtle border-0 text-gris-estructura grid place-items-center cursor-pointer hover:bg-azul-soft"
+        aria-label="Cerrar"
+        (click)="closeModal()"
+      >
+        <app-icon name="close" [size]="16" />
+      </button>
+    </div>
+
+    <div class="p-5 overflow-y-auto flex-1 min-h-0 flex flex-col gap-4">
+      @if (formError(); as err) {
+        <div class="rounded-[10px] py-2.5 px-3.5 text-[13px] bg-risk-high-bg text-risk-high-text border border-rojo-nacional/30">
+          {{ err }}
+        </div>
+      }
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
+          Nombres y apellidos
+          <input
+            type="text"
+            [value]="d.nombre"
+            class="border border-border-strong rounded-lg py-2 px-3 text-[13.5px] text-gris-estructura bg-surface-card"
+            (input)="updateDraftField('nombre', $event)"
+          />
+        </label>
+        <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
+          Cargo
+          <input
+            type="text"
+            [value]="d.cargo"
+            class="border border-border-strong rounded-lg py-2 px-3 text-[13.5px] text-gris-estructura bg-surface-card"
+            (input)="updateDraftField('cargo', $event)"
+          />
+        </label>
+        <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
+          Unidad
+          <select
+            [value]="d.area"
+            class="border border-border-strong rounded-lg py-2 px-3 text-[13.5px] text-gris-estructura bg-surface-card"
+            (change)="updateDraftField('area', $event)"
+          >
+            @for (a of areas; track a) {
+              <option [value]="a">{{ auth.formatAreaLabel(a) }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
+        Sub unidad u oficina
+        <input
+          type="text"
+          [value]="d.sub"
+          class="border border-border-strong rounded-lg py-2 px-3 text-[13.5px] text-gris-estructura bg-surface-card"
+          (input)="updateDraftField('sub', $event)"
+        />
+      </label>
+
+      <div>
+        <div class="text-[13px] font-bold text-azul-institucional-dark mb-2">Perfil base</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          @for (k of perfilKeys; track k) {
+            <button
+              type="button"
+              class="text-left border rounded-[10px] p-3 cursor-pointer transition-colors"
+              [class.border-azul-institucional]="d.perfil === k"
+              [class.bg-azul-soft/60]="d.perfil === k"
+              [class.border-border-base]="d.perfil !== k"
+              [class.bg-surface-card]="d.perfil !== k"
+              (click)="setDraftPerfil(k)"
+            >
+              <b class="block text-[13px] text-gris-estructura">{{ perfilLabels[k] }}</b>
+              <span class="text-[11.5px] text-ink-muted leading-snug">{{ perfilDescriptions[k] }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="border border-border-base rounded-xl p-3.5 flex flex-col gap-3">
+        <div class="text-[13px] font-bold text-azul-institucional-dark">Permisos adicionales</div>
+        <label class="flex items-start gap-2 text-[13px] cursor-pointer">
+          <input
+            type="checkbox"
+            [checked]="d.admin"
+            class="mt-0.5 accent-azul-institucional"
+            (change)="updateDraftField('admin', $event)"
+          />
+          <span>
+            <b>Administrador del sistema</b> · gestiona usuarios, permisos y bitácora de auditoría
+          </span>
+        </label>
+
+        <div>
+          <div class="text-[12px] font-semibold text-ink-muted mb-1.5">
+            Consultar además los proyectos de (solo lectura)
+          </div>
+          <div class="flex flex-wrap items-center gap-4">
+            @for (u of unidades; track u) {
+              @if (u !== d.area) {
+                <label class="inline-flex items-center gap-1.5 text-[13px] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    [checked]="d.extra.includes(u)"
+                    class="accent-azul-institucional"
+                    (change)="toggleExtraUnit(u, $event)"
+                  />
+                  {{ auth.formatAreaLabel(u) }}
+                </label>
+              }
+            }
+            <label class="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-muted ml-auto">
+              Vigente hasta
+              <input
+                type="date"
+                [value]="d.hasta"
+                class="border border-border-strong rounded-lg py-1 px-2 text-[12.5px] text-gris-estructura bg-surface-card"
+                (change)="updateDraftField('hasta', $event)"
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+        <label class="flex items-center gap-2 text-[13px] font-semibold cursor-pointer">
+          <input
+            type="checkbox"
+            [checked]="d.activo"
+            class="accent-azul-institucional"
+            (change)="updateDraftField('activo', $event)"
+          />
+          Usuario activo
+        </label>
+        <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted md:col-span-2">
+          Motivo del cambio (obligatorio, queda en la bitácora)
+          <input
+            type="text"
+            [value]="d.motivo"
+            placeholder="Ej.: Encargo de funciones por vacaciones · Memorando N.° …"
+            class="border border-border-strong rounded-lg py-2 px-3 text-[13.5px] text-gris-estructura bg-surface-card"
+            (input)="updateDraftField('motivo', $event)"
+          />
+        </label>
+      </div>
+
+      <div class="rounded-[10px] p-3 bg-azul-soft/50 border border-azul-institucional/25 text-[12.5px] leading-relaxed">
+        <b>Verá:</b> {{ editSummary().ve }}.<br />
+        <b>Podrá:</b> {{ editSummary().podra }}.
+      </div>
+    </div>
+
+    <div class="py-3 px-6 border-t border-border-base bg-surface-subtle flex justify-end gap-2">
+      <button
+        type="button"
+        class="py-2 px-4 rounded-lg font-semibold text-[13px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        (click)="closeModal()"
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        class="py-2 px-4 rounded-lg font-semibold text-[13px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        (click)="saveUser()"
+      >
+        {{ d.id ? 'Guardar cambios' : 'Crear usuario' }}
+      </button>
+    </div>
+  </div>
+}

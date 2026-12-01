@@ -8,5 +8,4 @@ import { crearEnvironment } from './environment.model';
 export const environment = crearEnvironment({
   production: false,
   ambiente: 'QA',
-  portalUrl: ''
 });

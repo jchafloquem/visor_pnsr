@@ -5,7 +5,7 @@ export type NavMode = 'fijo' | 'iconos' | 'oculto';
 
 export type ActivePopover = 'bell' | 'user' | 'navMode' | null;
 
-export type DrawerKind = 'proj' | 'risk' | 'seg' | 'comp' | 'pri';
+export type DrawerKind = 'proj' | 'risk' | 'seg' | 'comp' | 'pri' | 'men';
 
 export interface DrawerTarget {
   kind: DrawerKind;
@@ -40,6 +40,16 @@ export class LayoutStore {
 
   readonly toastMessage = signal<string>('');
   readonly toastVisible = signal<boolean>(false);
+  readonly guiaOpen = signal<boolean>(false);
+
+  openGuia(): void {
+    this.closePopovers();
+    this.guiaOpen.set(true);
+  }
+
+  closeGuia(): void {
+    this.guiaOpen.set(false);
+  }
 
   setNavMode(mode: NavMode): void {
     this.navMode.set(mode);
