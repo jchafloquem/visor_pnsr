@@ -294,11 +294,19 @@ describe('ArcGISRestService', () => {
 
   it('creates a hidden MapServer layer limited to the requested sublayer', () => {
     const layer = service.createMapServerLayer(
-      'https://gis.example.test/MapServer',
-      { title: 'Puntos críticos 2027', zIndex: 30, subLayerId: 25, visible: false }
+      'https://gis.example.test/MapServer/25',
+      { title: 'Puntos críticos 2027', zIndex: 30, visible: false }
     );
 
+    expect(layer.getSource()?.getUrl()).toBe('https://gis.example.test/MapServer');
     expect(layer.getSource()?.getParams().LAYERS).toBe('show:25');
     expect(layer.getVisible()).toBe(false);
+  });
+
+  it('rejects MapServer endpoints that do not identify a layer or service', () => {
+    expect(() => service.createMapServerLayer(
+      'https://gis.example.test/MapServer/not-a-layer',
+      { title: 'Invalid layer', zIndex: 1 }
+    )).toThrow('ArcGIS MapServer layer URL must end with /MapServer or /MapServer/{layerId}.');
   });
 });

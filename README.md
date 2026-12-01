@@ -47,8 +47,8 @@ src/environments/
 
 Los tres archivos se generan con la fábrica `crearEnvironment()` de
 `src/environments/environment.model.ts`, que centraliza toda la configuración
-(APIs WSGEOVISOR, Observatorio Urbano, etc.). El mapa consume
-ArcGIS REST y los servicios de mapas base; GeoServer ya no forma parte del visor.
+por ambiente. El mapa consume ArcGIS REST y servicios de mapas base; GeoServer
+ya no forma parte del visor.
 El panel de capas incorpora el servicio COEN FEN 2027 de CENEPRED respetando su
 jerarquía publicada: FEN 2027, grupos temáticos y subcapas individuales.
 El servicio de límites del Perú expone sus 12 subcapas, organizadas en vías,

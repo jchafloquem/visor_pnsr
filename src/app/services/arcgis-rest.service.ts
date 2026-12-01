@@ -25,21 +25,21 @@ export const IDEP_IMAGENES_MAPSERVER_URL =
   'https://www.idep.gob.pe/geoportal/rest/services/IMAGENES';
 export const VIVIENDAS_RURALES_COARSE_RESOLUTION = 1200;
 
-export interface ArcGISRestError {
+export type ArcGISRestError = {
   code: number;
   message: string;
   details?: string[];
-}
+};
 
-export interface ArcGISServiceMetadata {
+export type ArcGISServiceMetadata = {
   currentVersion?: number;
   serviceDescription?: string;
   layers?: Array<{ id: number; name: string; type?: string }>;
   error?: ArcGISRestError;
   [key: string]: unknown;
-}
+};
 
-export interface ArcGISMapServerLegendResponse {
+export type ArcGISMapServerLegendResponse = {
   layers?: Array<{
     layerId?: number;
     layerName: string;
@@ -50,9 +50,9 @@ export interface ArcGISMapServerLegendResponse {
     }>;
   }>;
   error?: ArcGISRestError;
-}
+};
 
-export interface ArcGISFeatureSet<T> {
+export type ArcGISFeatureSet<T> = {
   features?: Array<{
     attributes: T;
     geometry?: EsriJSONGeometry;
@@ -61,9 +61,9 @@ export interface ArcGISFeatureSet<T> {
   fields?: Array<{ name: string; type: string; alias?: string }>;
   count?: number;
   error?: ArcGISRestError;
-}
+};
 
-export interface ArcGISQueryOptions {
+export type ArcGISQueryOptions = {
   where?: string;
   outFields?: string | string[];
   returnGeometry?: boolean;
@@ -76,32 +76,31 @@ export interface ArcGISQueryOptions {
   geometryType?: string;
   inSR?: number;
   spatialRel?: string;
-}
+};
 
-export interface PeruAdministrativeOption {
+export type PeruAdministrativeOption = {
   code: string;
   name: string;
   parentCode?: string;
-}
+};
 
-export interface PeruAdministrativeCatalog {
+export type PeruAdministrativeCatalog = {
   departments: PeruAdministrativeOption[];
   provinces: PeruAdministrativeOption[];
   districts: PeruAdministrativeOption[];
-}
+};
 
-export interface ViviendasRuralesLayerOptions {
+export type ViviendasRuralesLayerOptions = {
   title: string;
   color: string;
   zIndex: number;
-}
+};
 
-export interface ArcGISMapServerLayerOptions {
+export type ArcGISMapServerLayerOptions = {
   title: string;
   zIndex: number;
-  subLayerId?: number;
   visible?: boolean;
-}
+};
 
 @Injectable({ providedIn: 'root' })
 export class ArcGISRestService {
@@ -373,14 +372,20 @@ export class ArcGISRestService {
   }
 
   createMapServerLayer(
-    serviceUrl: string,
+    layerUrl: string,
     options: ArcGISMapServerLayerOptions
   ): ImageLayer<ImageArcGISRest> {
-    const params = options.subLayerId === undefined
-      ? undefined
-      : { LAYERS: `show:${options.subLayerId}` };
+    const normalizedUrl = this.normalizeUrl(layerUrl);
+    const endpoint = normalizedUrl.match(/^(.*\/MapServer)(?:\/(\d+))?$/i);
+    if (!endpoint) {
+      throw new Error('ArcGIS MapServer layer URL must end with /MapServer or /MapServer/{layerId}.');
+    }
+
+    const [, mapServiceUrl, layerId] = endpoint;
+    // ImageArcGISRest exports from the service root; LAYERS selects the per-layer endpoint.
+    const params = layerId === undefined ? undefined : { LAYERS: `show:${layerId}` };
     const source = new ImageArcGISRest({
-      url: this.normalizeUrl(serviceUrl),
+      url: mapServiceUrl,
       params,
       crossOrigin: 'anonymous',
     });

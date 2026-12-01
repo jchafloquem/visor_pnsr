@@ -553,7 +553,7 @@ export const SEED_SUGGESTIONS: SugerenciaRiesgoSsp[] = [
     e: ['Ejecución de obra', 'Expediente técnico', 'Destrabe'],
     z: [],
     cats: ['Político'],
-    causa: 'el cambio de autoridades municipales en enero de 2027',
+    causa: 'los cambios administrativos durante el cambio de año',
     evento: 'que se retrasen convenios, actas o transferencias con la entidad responsable',
     consec: 'la continuidad de las gestiones',
     p: 'Moderada',

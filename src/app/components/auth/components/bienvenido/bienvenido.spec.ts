@@ -19,11 +19,14 @@ describe('Bienvenido', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should disable reports alongside repository and metadata', () => {
+  it('only shows welcome links for current modules', () => {
     expect(component.estaDeshabilitado('REPORTES')).toBe(true);
-    expect(component.estaDeshabilitado('REPOSITORIO')).toBe(true);
-    expect(component.estaDeshabilitado('METADATA')).toBe(true);
     expect(component.estaDeshabilitado('VISOR')).toBe(false);
+    expect(component.botones.map(({ link }) => link)).toEqual([
+      '/visor',
+      '/seguimiento/dashboard',
+      '/seguimiento/reportes',
+    ]);
   });
 
   it('renders vector icons for every quick-access card and the tour action', () => {

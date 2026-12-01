@@ -11,14 +11,12 @@ import type { LayerItem, SubSection } from './geoLayers';
 
 /**
  * `controlCapasConfig.ts` declara la estructura completa del panel de capas del
- * visor mediante las fábricas `capa()` y `subseccion()`, y aplica al final la
- * política de acceso que consume `MapService.panelSections`. Estas pruebas fijan
- * las reglas de las que depende el panel:
+ * visor mediante las fábricas `capa()` y `subseccion()`. Estas pruebas fijan las
+ * reglas de las que depende el panel:
  *
  *  1. Los valores por defecto de toda capa del panel (apagada, opacidad 1),
  *     de modo que cada entrada solo declara aquello que se desvía.
- *  2. La política de acceso para las secciones del panel disponibles.
- *  3. La coherencia entre el panel y las capas que aún tienen fuente activa:
+ *  2. La coherencia entre el panel y las capas que aún tienen fuente activa:
  *     ArcGIS REST.
  */
 
@@ -70,12 +68,6 @@ describe('controlCapasConfig · valores por defecto', () => {
     }
   });
 });
-describe('controlCapasConfig · política de acceso', () => {
-  it('deja públicas las secciones con capas disponibles', () => {
-    expect(LAYER_PANEL_SECTIONS.every(s => !s.requiresAuth)).toBe(true);
-  });
-});
-
 describe('controlCapasConfig · estructura del panel', () => {
   it('expone secciones con título y contenido', () => {
     for (const seccion of LAYER_PANEL_SECTIONS) {
@@ -163,11 +155,10 @@ describe('controlCapasConfig · coherencia con los servicios del mapa', () => {
     );
   });
 
-  it('representa las ortofotos IDEP como capas disponibles en una sección pública', () => {
+  it('representa las ortofotos IDEP como capas disponibles', () => {
     const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'ortofotos');
 
     expect(section?.title).toBe('ORTOFOTOS');
-    expect(section?.requiresAuth).toBeUndefined();
     expect(section?.items.map(item => item.id)).toEqual(
       ORTOFOTOS_LAYER_CONFIGS.map(layer => layer.itemId)
     );

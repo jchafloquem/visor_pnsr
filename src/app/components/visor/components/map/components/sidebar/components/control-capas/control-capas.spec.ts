@@ -31,6 +31,7 @@ describe('ControlCapas', () => {
               visible: true,
               opacity: 1,
               showInLegend: false,
+              serviceUrl: 'https://maps.example.test/MapServer/1',
             },
             {
               type: 'layer',
@@ -142,5 +143,59 @@ describe('ControlCapas', () => {
       'viviendas-rurales-agua-con-acceso',
       0.45
     );
+  });
+
+  it('shows layer information and lets users collapse its opacity control', () => {
+    const infoButton: HTMLButtonElement = fixture.nativeElement.querySelector(
+      'button[aria-label="Ver información de Con acceso a agua"]'
+    );
+    infoButton.click();
+    fixture.detectChanges();
+
+    expect(infoButton.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      fixture.nativeElement.querySelector('#layer-info-viviendas-rurales-agua-con-acceso')
+        ?.textContent
+    ).toContain('viviendas-rurales-agua-con-acceso');
+
+    const opacityButton: HTMLButtonElement = fixture.nativeElement.querySelector(
+      'button[aria-label="Transparencia de Con acceso a agua"]'
+    );
+    expect(opacityButton.getAttribute('aria-expanded')).toBe('true');
+    opacityButton.click();
+    fixture.detectChanges();
+
+    expect(opacityButton.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      fixture.nativeElement.querySelector('#rngLayer_viviendas-rurales-agua-con-acceso')
+    ).toBeNull();
+  });
+
+  it('copies the layer service URL and announces success', async () => {
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    try {
+      const layer = sections()[0].items.find(item => 'layers' in item)?.layers[0];
+      if (!layer) throw new Error('Expected a test layer with a service URL.');
+
+      await component.copyLayerServiceUrl(layer);
+
+      expect(writeText).toHaveBeenCalledWith('https://maps.example.test/MapServer/1');
+      expect(component.actionFeedback()).toEqual({
+        layerId: 'viviendas-rurales-agua-con-acceso',
+        message: 'Enlace copiado.',
+      });
+    } finally {
+      if (originalClipboard) {
+        Object.defineProperty(navigator, 'clipboard', originalClipboard);
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard');
+      }
+    }
   });
 });

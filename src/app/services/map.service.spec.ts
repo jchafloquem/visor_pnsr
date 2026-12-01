@@ -1,8 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 
-import { AuthService } from './auth.service';
 import { MapService } from './map.service';
 import type { Section } from '../interfaces/geoLayers';
 
@@ -10,128 +8,74 @@ import type { Section } from '../interfaces/geoLayers';
  * Pruebas del estado del visor (señales, panel de capas y servicios del mapa).
  *
  * `MapService` concentra el estado del visor en `signal`s. Aquí se fija ese contrato:
- *  - el panel de capas oculta secciones, subsecciones y capas con
- *    `requiresAuth` cuando no hay sesión, sin alterar el estado interno
- *    (las capas existen siempre en el mapa);
+ *  - el panel expone todas las secciones y capas disponibles;
  *  - alternar una sección/capa actualiza `sections` y sincroniza la leyenda;
  *  - la leyenda se abre y se cierra sola según las capas con simbología;
- *  - el aviso de términos se dispara al entrar al distrito y se rearma al salir;
- *
- * `AuthService` se sustituye por un doble: aquí importa el estado de sesión,
- * no el flujo de autenticación HTTP.
+ *  - el aviso de términos se dispara al entrar al distrito y se rearma al salir.
  */
-
-/** Doble de `AuthService` con la señal de sesión controlable. */
-class AuthServiceDoble {
-  isAuthenticated = signal(false);
-}
 
 describe('MapService', () => {
   let service: MapService;
-  let auth: AuthServiceDoble;
 
   beforeEach(() => {
-    auth = new AuthServiceDoble();
-
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(withXhr()),
-        { provide: AuthService, useValue: auth },
-      ],
+      providers: [provideHttpClient(withXhr())],
     });
     service = TestBed.inject(MapService);
   });
 
   afterEach(() => TestBed.resetTestingModule());
 
-  /**
-   * Sección de prueba: una subsección pública con dos capas (una restringida)
-   * y una capa suelta restringida, para ejercitar los tres niveles de
-   * `requiresAuth` (sección, subsección y capa).
-   */
   function seccionDePrueba(): Section {
     return {
       id: 'prueba',
-      name: 'Sección de prueba',
+      title: 'Sección de prueba',
       expanded: false,
-      requiresAuth: false,
       items: [
         {
           type: 'subsection',
           id: 'sub-publica',
-          name: 'Subsección pública',
-          requiresAuth: false,
+          title: 'Subsección',
+          expanded: true,
           layers: [
-            { id: 'capa-publica', name: 'Pública', visible: false, opacity: 1 },
             {
-              id: 'capa-restringida',
-              name: 'Restringida',
+              type: 'layer',
+              id: 'capa-publica',
+              label: 'Pública',
               visible: false,
               opacity: 1,
-              requiresAuth: true,
+              showInLegend: false,
+            },
+            {
+              type: 'layer',
+              id: 'capa-deshabilitada',
+              label: 'Deshabilitada',
+              visible: false,
+              opacity: 1,
+              showInLegend: false,
+              disabled: true,
             },
           ],
         },
         {
-          id: 'suelta-restringida',
-          name: 'Suelta restringida',
+          type: 'layer',
+          id: 'capa-suelta',
+          label: 'Suelta',
           visible: false,
           opacity: 1,
-          requiresAuth: true,
-          type: 'layer',
+          showInLegend: false,
         },
       ],
-    } as unknown as Section;
+    };
   }
 
-  describe('panel de capas y sesión', () => {
-    it('oculta del panel las capas restringidas sin sesión', () => {
+  describe('panel de capas', () => {
+    it('expone todas las capas disponibles sin depender de una sesión', () => {
       service.sections.set([seccionDePrueba()]);
 
       const panel = service.panelSections();
-      const subseccion = panel[0].items[0] as any;
-
-      expect(subseccion.layers.map((capa: any) => capa.id)).toEqual(['capa-publica']);
-      // La capa suelta restringida desaparece del panel.
-      expect(panel[0].items).toHaveLength(1);
-    });
-
-    it('las muestra todas con sesión iniciada', () => {
-      auth.isAuthenticated.set(true);
-      service.sections.set([seccionDePrueba()]);
-
-      const panel = service.panelSections();
-      const subseccion = panel[0].items[0] as any;
-
-      expect(subseccion.layers.map((capa: any) => capa.id)).toEqual([
-        'capa-publica',
-        'capa-restringida',
-      ]);
-      expect(panel[0].items).toHaveLength(2);
-    });
-
-    it('oculta por completo una sección restringida sin sesión', () => {
-      const seccion = seccionDePrueba();
-      seccion.requiresAuth = true;
-      service.sections.set([seccion]);
-
-      expect(service.panelSections()).toEqual([]);
-      // El estado interno conserva la sección: la capa sigue existiendo en el
-      // mapa aunque no se muestre en el panel.
+      expect(panel).toEqual([seccionDePrueba()]);
       expect(service.sections()).toHaveLength(1);
-    });
-
-    it('una capa restringida encendida a mano sigue existiendo en el mapa tras el logout', () => {
-      // `hideRestrictedOnLogout` es un `effect` que reacciona a la sesión; sin
-      // un componente que lo dispare (no hay `tick()` en este TestBed) no se
-      // puede observar su ejecución aquí. Lo que sí se fija es la frontera que
-      // lo protege: sin sesión la capa restringida no llega a mostrarse.
-      service.sections.set([seccionDePrueba()]);
-      auth.isAuthenticated.set(true);
-      service.toggleAllLayersInSection('prueba', true);
-      auth.isAuthenticated.set(false);
-
-      expect(service.panelSections()[0].items).toHaveLength(1);
     });
   });
 
@@ -164,30 +108,24 @@ describe('MapService', () => {
       expect((service.sections()[0].items[0] as any).layers[0].visible).toBe(false);
     });
 
-    it('`setLayerVisibility` fija el estado indicado sin filtrar por sesión', () => {
+    it('`setLayerVisibility` actualiza la capa y el panel sigue mostrando todas', () => {
       service.sections.set([seccionDePrueba()]);
 
-      // A diferencia de `toggleAllLayersInSection`, este método NO consulta la
-      // sesión: fija el estado que le piden. La barrera de `requiresAuth` está
-      // en el panel (que no muestra la capa sin sesión) y en el logout, que
-      // apaga las capas restringidas que quedaran encendidas.
-      service.setLayerVisibility('prueba', 'capa-restringida', true);
+      service.setLayerVisibility('prueba', 'capa-publica', true);
 
-      expect((service.sections()[0].items[0] as any).layers[1].visible).toBe(true);
-      // Aun así, sin sesión la capa restringida no aparece en el panel.
-      expect((service.panelSections()[0].items[0] as any).layers).toHaveLength(1);
+      expect((service.sections()[0].items[0] as any).layers[0].visible).toBe(true);
+      expect((service.panelSections()[0].items[0] as any).layers).toHaveLength(2);
     });
 
-    it('toggleAllLayersInSection no enciende las capas restringidas sin sesión', () => {
+    it('toggleAllLayersInSection mantiene apagadas las capas deshabilitadas', () => {
       service.sections.set([seccionDePrueba()]);
 
       service.toggleAllLayersInSection('prueba', true);
 
       const capas = (service.sections()[0].items[0] as any).layers;
-      // La barrera de `requiresAuth` se respeta aquí: sin sesión las capas
-      // restringidas quedan apagadas aunque se pida encender toda la sección.
       expect(capas[0].visible).toBe(true);
       expect(capas[1].visible).toBe(false);
+      expect((service.sections()[0].items[1] as any).visible).toBe(true);
     });
   });
 

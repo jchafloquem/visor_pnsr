@@ -1,40 +1,117 @@
-<ng-template #layerControl let-layer let-sectionId="sectionId">
-  <div class="flex flex-col gap-1 py-2 transition-colors hover:text-primary">
-    <label
-      class="flex cursor-pointer items-center gap-2"
-      [class.cursor-not-allowed]="layer.disabled"
-      [class.opacity-50]="layer.disabled"
-    >
+<ng-template
+  #layerControl
+  let-layer
+  let-sectionId="sectionId"
+  let-sectionTitle="sectionTitle"
+  let-groupTitle="groupTitle"
+>
+  <div class="layer-control" [class.layer-control--active]="layer.visible">
+    <div class="layer-control__row" [class.layer-control__row--disabled]="layer.disabled">
+      <button
+        type="button"
+        class="layer-action-btn layer-info-btn"
+        [attr.aria-label]="'Ver información de ' + layer.label"
+        [attr.aria-controls]="'layer-info-' + layer.id"
+        [attr.aria-expanded]="expandedInfoLayerId() === layer.id"
+        [disabled]="layer.disabled"
+        title="Ver información de la capa"
+        (click)="toggleLayerInfo(layer.id)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 11v5.2M12 7.8h.01"></path>
+        </svg>
+      </button>
       <input
+        [id]="'chkLayer_' + layer.id"
+        class="checkbox__class"
         type="checkbox"
-        class="h-4 w-4 accent-primary"
+        name="checkbox"
         [checked]="layer.visible"
         [disabled]="layer.disabled"
         [attr.aria-label]="layer.label"
         (change)="onLayerVisibilityChange(sectionId, layer.id, $event)"
       />
-      <span class="control-capas__layer-label text-textPrimary">{{ layer.label }}</span>
-    </label>
-    <div class="opacity-control" [class.opacity-control--disabled]="layer.disabled">
-      <div class="opacity-control__header">
-        <span class="opacity-control__label">Opacidad</span>
-        <span class="opacity-control__value">
-        {{ getOpacityPercent(layer) | number: '1.0-0' }}%
-        </span>
-      </div>
-      <input
-        type="range"
-        [min]="0"
-        [max]="100"
-        [value]="getOpacityPercent(layer)"
-        [style.--opacity-value]="getOpacityPercent(layer) + '%'"
+      <label class="control-capas__layer-label" [for]="'chkLayer_' + layer.id" [title]="layer.label">
+        {{ layer.label }}
+      </label>
+      <button
+        type="button"
+        class="layer-action-btn layer-opacity-btn"
+        [attr.aria-label]="'Transparencia de ' + layer.label"
+        [attr.aria-controls]="'rngLayer_' + layer.id"
+        [attr.aria-expanded]="isOpacityExpanded(layer.id)"
         [disabled]="layer.disabled"
-        [attr.aria-label]="'Opacidad de ' + layer.label"
-        (input)="setLayerOpacityFromEvent(sectionId, layer.id, $event)"
-        class="opacity-control__slider"
-        title="Opacidad de la capa"
-      />
+        title="Transparencia"
+        (click)="toggleOpacityControl(layer.id)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 3a9 9 0 0 0 0 18z"></path>
+        </svg>
+      </button>
+      @if (layer.serviceUrl) {
+        <button
+          type="button"
+          class="layer-action-btn layer-copy-btn"
+          [attr.aria-label]="'Copiar enlace de servicio de ' + layer.label"
+          [disabled]="layer.disabled"
+          title="Copiar enlace de servicio"
+          (click)="copyLayerServiceUrl(layer)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+        </button>
+      }
     </div>
+    @if (isOpacityExpanded(layer.id)) {
+      <div class="opacity-control" [class.opacity-control--disabled]="layer.disabled">
+        <input
+          [id]="'rngLayer_' + layer.id"
+          name="range"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          [value]="getOpacityPercent(layer)"
+          [style.--opacity-value]="getOpacityPercent(layer) + '%'"
+          [disabled]="layer.disabled"
+          [attr.aria-label]="'Opacidad de ' + layer.label"
+          (input)="setLayerOpacityFromEvent(sectionId, layer.id, $event)"
+          title="Opacidad de la capa"
+        />
+        <span>{{ getOpacityPercent(layer) | number: '1.0-0' }}%</span>
+      </div>
+    }
+
+    @if (expandedInfoLayerId() === layer.id) {
+      <div
+        class="layer-info-panel"
+        [id]="'layer-info-' + layer.id"
+        role="region"
+        [attr.aria-label]="'Información de ' + layer.label"
+      >
+        <p>
+          <strong>Sección:</strong> {{ sectionTitle }}
+          @if (groupTitle) {
+            · {{ groupTitle }}
+          }
+        </p>
+        <p><strong>Capa:</strong> {{ layer.label }}</p>
+        <p><strong>ID:</strong> {{ layer.id }}</p>
+        @if (layer.serviceUrl) {
+          <a [href]="layer.serviceUrl" target="_blank" rel="noopener noreferrer">Abrir servicio</a>
+        }
+      </div>
+    }
+
+    @if (actionFeedback()?.layerId === layer.id) {
+      <span class="layer-control__feedback" aria-live="polite">
+        {{ actionFeedback()?.message }}
+      </span>
+    }
   </div>
 </ng-template>
 
@@ -77,7 +154,12 @@
                     @for (layer of item.layers; track layer.id) {
                       <ng-container
                         [ngTemplateOutlet]="layerControl"
-                        [ngTemplateOutletContext]="{ $implicit: layer, sectionId: section.id }"
+                        [ngTemplateOutletContext]="{
+                          $implicit: layer,
+                          sectionId: section.id,
+                          sectionTitle: section.title,
+                          groupTitle: item.title
+                        }"
                       ></ng-container>
                     }
                   </div>
@@ -85,7 +167,12 @@
               } @else {
                 <ng-container
                   [ngTemplateOutlet]="layerControl"
-                  [ngTemplateOutletContext]="{ $implicit: item, sectionId: section.id }"
+                  [ngTemplateOutletContext]="{
+                    $implicit: item,
+                    sectionId: section.id,
+                    sectionTitle: section.title,
+                    groupTitle: null
+                  }"
                 ></ng-container>
               }
             }

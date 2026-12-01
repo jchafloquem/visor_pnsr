@@ -1,12 +1,12 @@
-import { Injectable, signal, computed, inject, NgZone, effect, untracked } from '@angular/core';
+import { Injectable, signal, computed, inject, NgZone, effect } from '@angular/core';
 import { DrawMeasureService } from './draw.service';
-import { AuthService } from './auth.service';
 import {
   ArcGISRestService,
   COEN_FEN_2027_MAPSERVER_URL,
   IDEP_IMAGENES_MAPSERVER_URL,
   PERU_LIMITS_MAPSERVER_URL,
   VIVIENDAS_RURALES_COARSE_RESOLUTION,
+  VIVIENDAS_RURALES_FEATURE_SERVER_URL,
 } from './arcgis-rest.service';
 import { easeOut } from 'ol/easing';
 import { defaults as defaultInteractions } from 'ol/interaction';
@@ -86,7 +86,6 @@ import {
 export class MapService {
   private readonly zone = inject(NgZone);
   private readonly drawMeasureService = inject(DrawMeasureService);
-  private readonly authService = inject(AuthService);
   private readonly arcgisRestService = inject(ArcGISRestService);
   baseLayerType = signal<TipoMapaBase>('satellite');
   /** Instancia del mapa OpenLayers */
@@ -104,53 +103,7 @@ export class MapService {
    * Signal que gestiona las secciones y capas del visor.
    */
   sections = signal<Section[]>(LAYER_PANEL_SECTIONS);
-  /**
-   * Vista del panel de capas filtrada por el estado de sesión: los items
-   * marcados con `requiresAuth` (capas, subsecciones o secciones completas)
-   * solo aparecen cuando el usuario está autenticado.
-   * El estado interno (`sections`) conserva SIEMPRE todas las capas para no
-   * alterar la lógica del mapa (olLayer, leyenda, clics, etc.).
-   */
-  readonly panelSections = computed<Section[]>(() => {
-    const isAuthed = this.authService.isAuthenticated();
-    return this.sections()
-      .map(section => this.filterSectionForPanel(section, isAuthed))
-      .filter((section): section is Section => section !== null);
-  });
-  /**
-   * Al cerrar sesión apagamos en el mapa cualquier capa restringida que
-   * hubiera quedado visible (el panel ya no la muestra, pero la capa OL existe).
-   */
-  private readonly hideRestrictedOnLogout = effect(() => {
-    if (this.authService.isAuthenticated()) return;
-    const hasVisibleRestricted = untracked(() => this.sections()).some(section =>
-      section.items.some(item =>
-        ('layers' in item && item.requiresAuth && item.layers.some(l => l.visible)) ||
-        (item.type === 'layer' && item.requiresAuth && item.visible)
-      )
-    );
-    if (!hasVisibleRestricted) return;
-    this.sections.update(sections => sections.map(section => {
-      const hideAll = section.requiresAuth;
-      return {
-        ...section,
-        items: section.items.map(item => {
-          if ('layers' in item) {
-            const hideSub = hideAll || item.requiresAuth;
-            const layers = item.layers.map(l => (hideSub || l.requiresAuth) ? { ...l, visible: false } : l);
-            return { ...item, layers };
-          }
-          return (hideAll || item.requiresAuth) ? { ...item, visible: false } : item;
-        }),
-      };
-    }));
-  });
-  /**
-   * Sincroniza las ventanas de ficha de lote ya abiertas con el estado de
-   * sesión: al autenticarse se recargan con la ficha interna (informacion.asp)
-   * y al cerrar sesión vuelven a la pública (LotePublico.asp), de modo que una
-   * ficha con datos restringidos nunca quede abierta tras el logout.
-   */
+  readonly panelSections = computed<Section[]>(() => this.sections());
   isReady = signal(false);
   /** Coordenadas actuales del usuario (longitud, latitud). */
   userCoords = signal<{ lon: number, lat: number } | null>(null);
@@ -469,15 +422,19 @@ export class MapService {
     const itemIdByArcgisLayerId = new Map<number, string>();
     for (const config of PERU_LIMITS_LAYER_CONFIGS) {
       itemIdByArcgisLayerId.set(config.arcgisLayerId, config.itemId);
-      const layer = this.arcgisRestService.createMapServerLayer(PERU_LIMITS_MAPSERVER_URL, {
+      const layerUrl = `${PERU_LIMITS_MAPSERVER_URL}/${config.arcgisLayerId}`;
+      const layer = this.arcgisRestService.createMapServerLayer(layerUrl, {
         title: config.label,
         zIndex: 24,
-        subLayerId: config.arcgisLayerId,
         visible: config.visible ?? false,
       });
       layer.set('id', config.itemId);
       map.addLayer(layer);
-      this.updateLayerInSectionsSignal(config.itemId, layer);
+      this.updateLayerInSectionsSignal(
+        config.itemId,
+        layer,
+        layerUrl
+      );
     }
 
     this.arcgisRestService.getPeruAdministrativeCatalog().subscribe({
@@ -519,15 +476,19 @@ export class MapService {
     for (const group of COEN_FEN_2027_LAYER_GROUPS) {
       for (const config of group.layers) {
         itemIdByArcgisLayerId.set(config.arcgisLayerId, config.itemId);
-        const layer = this.arcgisRestService.createMapServerLayer(COEN_FEN_2027_MAPSERVER_URL, {
+        const layerUrl = `${COEN_FEN_2027_MAPSERVER_URL}/${config.arcgisLayerId}`;
+        const layer = this.arcgisRestService.createMapServerLayer(layerUrl, {
           title: config.label,
           zIndex: 30,
-          subLayerId: config.arcgisLayerId,
           visible: false,
         });
         layer.set('id', config.itemId);
         map.addLayer(layer);
-        this.updateLayerInSectionsSignal(config.itemId, layer);
+        this.updateLayerInSectionsSignal(
+          config.itemId,
+          layer,
+          layerUrl
+        );
       }
     }
 
@@ -561,15 +522,19 @@ export class MapService {
 
     for (const config of ORTOFOTOS_LAYER_CONFIGS) {
       const serviceUrl = `${IDEP_IMAGENES_MAPSERVER_URL}/${encodeURIComponent(config.serviceName)}/MapServer`;
-      const layer = this.arcgisRestService.createMapServerLayer(serviceUrl, {
+      const layerUrl = config.subLayerId === undefined ? serviceUrl : `${serviceUrl}/${config.subLayerId}`;
+      const layer = this.arcgisRestService.createMapServerLayer(layerUrl, {
         title: config.label,
         zIndex: 35,
-        ...(config.subLayerId === undefined ? {} : { subLayerId: config.subLayerId }),
         visible: false,
       });
       layer.set('id', config.itemId);
       map.addLayer(layer);
-      this.updateLayerInSectionsSignal(config.itemId, layer);
+      this.updateLayerInSectionsSignal(
+        config.itemId,
+        layer,
+        layerUrl
+      );
     }
   }
   /** Agrega las capas de viviendas rurales, consultando solo el área visible. */
@@ -579,16 +544,17 @@ export class MapService {
 
     const layers = VIVIENDAS_RURALES_LAYER_CONFIGS.map(config => ({
       layerId: config.itemId,
+      serviceUrl: `${VIVIENDAS_RURALES_FEATURE_SERVER_URL}/${config.arcgisLayerId}`,
       layer: this.arcgisRestService.createViviendasRuralesLayer(config.arcgisLayerId, {
         title: config.title,
         color: config.color,
         zIndex: config.zIndex,
       }),
     }));
-    layers.forEach(({ layerId, layer }) => {
+    layers.forEach(({ layerId, layer, serviceUrl }) => {
       layer.set('id', layerId);
       map.addLayer(layer);
-      this.updateLayerInSectionsSignal(layerId, layer);
+      this.updateLayerInSectionsSignal(layerId, layer, serviceUrl);
     });
 
     // El loader cambia su consulta en este umbral; al desplazar, la estrategia bbox carga solo extensiones nuevas.
@@ -637,9 +603,12 @@ export class MapService {
    * a un `LayerItem` específico dentro de la estructura.
    * @param layerId El ID del `LayerItem` a actualizar.
    * @param olLayer La instancia de capa de OpenLayers a asociar.
+   * @param serviceUrl La URL del servicio que publica la capa.
    */
-  private updateLayerInSectionsSignal(layerId: string, olLayer: BaseLayer): void {
-    this.sections.update(sections => sections.map(section => this.processSectionForLayerUpdate(section, layerId, olLayer)));
+  private updateLayerInSectionsSignal(layerId: string, olLayer: BaseLayer, serviceUrl: string): void {
+    this.sections.update(sections =>
+      sections.map(section => this.processSectionForLayerUpdate(section, layerId, olLayer, serviceUrl))
+    );
   }
   /**
    * Procesa una sección para actualizar la `olLayer` de una capa específica.
@@ -648,16 +617,21 @@ export class MapService {
    * @param olLayer La instancia de la capa de OpenLayers.
    * @returns La sección actualizada.
    */
-  private processSectionForLayerUpdate(section: Section, layerId: string, olLayer: BaseLayer): Section {
+  private processSectionForLayerUpdate(
+    section: Section,
+    layerId: string,
+    olLayer: BaseLayer,
+    serviceUrl: string
+  ): Section {
     const updatedItems = section.items.map(item => {
       // Subsecciones: asociamos la instancia dentro de su array de capas.
       if ('layers' in item) {
-        const updatedLayers = this.updateLayersInSubSection(item.layers, layerId, olLayer);
+        const updatedLayers = this.updateLayersInSubSection(item.layers, layerId, olLayer, serviceUrl);
         return { ...item, layers: updatedLayers };
       }
       // Capas directas de la sección (sin subsección).
       if (item.type === 'layer' && item.id === layerId) {
-        return { ...item, olLayer };
+        return { ...item, olLayer, serviceUrl };
       }
       return item;
     });
@@ -670,8 +644,13 @@ export class MapService {
    * @param olLayer La instancia de la capa de OpenLayers.
    * @returns El array de capas actualizado.
    */
-  private updateLayersInSubSection(layers: LayerItem[], layerId: string, olLayer: BaseLayer): LayerItem[] {
-    return layers.map(l => (l.id === layerId ? { ...l, olLayer } : l));
+  private updateLayersInSubSection(
+    layers: LayerItem[],
+    layerId: string,
+    olLayer: BaseLayer,
+    serviceUrl: string
+  ): LayerItem[] {
+    return layers.map(l => (l.id === layerId ? { ...l, olLayer, serviceUrl } : l));
   }
   /**
    * Configura los handlers de clic del mapa: un clic simple para consultar
@@ -1153,29 +1132,22 @@ export class MapService {
     const propsToApply = typeof newProps === 'function' ? newProps(layer) : newProps;
     return { ...layer, ...propsToApply };
   }
-  /**
-   * Enciende/apaga todas las capas de una sección. Respeta la restricción
-   * `requiresAuth`: en modo público esas capas permanecen apagadas.
-   */
+  /** Enciende/apaga todas las capas habilitadas de una sección. */
   toggleAllLayersInSection(sectionId: string, visible: boolean) {
     const simbologiaAntes = capasConSimbologiaVisible(this.panelSections()).length;
-    const isAuthed = this.authService.isAuthenticated();
     this.sections.update(s => s.map(sec => {
       if (sec.id !== sectionId) return sec;
-      const sectionAllowed = !sec.requiresAuth || isAuthed;
       return {
         ...sec,
         items: sec.items.map(item => {
           if ('layers' in item) {
-            // Subsección restringida sin sesión: no se toca.
-            if (!sectionAllowed || (item.requiresAuth && !isAuthed)) return item;
             return {
               ...item,
-              layers: item.layers.map(l => ({ ...l, visible: (l.disabled || (l.requiresAuth && !isAuthed)) ? false : visible })),
+              layers: item.layers.map(l => ({ ...l, visible: l.disabled ? false : visible })),
             };
           }
           if (item.type === 'layer') {
-            return { ...item, visible: (item.disabled || (item.requiresAuth && !isAuthed)) ? false : visible };
+            return { ...item, visible: item.disabled ? false : visible };
           }
           return item;
         }),
@@ -1184,24 +1156,6 @@ export class MapService {
     this.sincronizarLeyendaConCapas(simbologiaAntes);
   }
 
-  /**
-   * Devuelve la sección filtrada para el panel según la sesión, o `null` si
-   * debe ocultarse por completo (secciones/subsecciones/capas con `requiresAuth`).
-   */
-  private filterSectionForPanel(section: Section, isAuthed: boolean): Section | null {
-    if (section.requiresAuth && !isAuthed) return null;
-    const items = section.items
-      .map(item => {
-        if ('layers' in item) {
-          if (item.requiresAuth && !isAuthed) return null;
-          const layers = item.layers.filter(l => !l.requiresAuth || isAuthed);
-          return layers.length > 0 ? { ...item, layers } : null;
-        }
-        return (item.requiresAuth && !isAuthed) ? null : item;
-      })
-      .filter((item): item is Section['items'][number] => item !== null);
-    return items.length > 0 ? { ...section, items } : null;
-  }
   /**
    * Alterna la herramienta activa del sidebar. Si se hace clic en la misma, se cierra.
    * @param toolId Identificador de la herramienta (ej: 'layers')

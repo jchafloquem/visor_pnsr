@@ -10,7 +10,7 @@
 </div>
 }
 <div class="map-ready-content" [class.map-ready-content-visible]="mapService.isReady()">
-  <app-navbar (login)="openLoginModal()"></app-navbar>
+  <app-navbar></app-navbar>
   <app-sidebar (onToggle)="handleSidebarToggle($event)"></app-sidebar>
   <div #mapContainer id="mapContainer" class="map-container" [class.blank-base]="mapService.baseLayerType() === 'blanco'" [class.sidebar-open]="sidebarAbierto">
   </div>

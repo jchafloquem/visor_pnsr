@@ -17,13 +17,11 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 import { MapService } from '../../../../services/map.service';
 import { DrawMeasureService } from '../../../../services/draw.service';
-import { AuthService } from '../../../../services/auth.service';
 // Componentes relacionados
 import { Navbar } from './components/navbar/navbar';
 import { Sidebar } from './components/sidebar/sidebar';
 import { Funciones } from './components/functions/functions';
 import { Spinner } from '../../../../animations/spinner/spinner';
-import { Login } from '../../../auth/components/login/login';
 import { CoordinateInfo } from './components/coordinate-info/coordinate-info';
 
 import { Leyenda } from './components/sidebar/components/leyenda/leyenda';
@@ -50,9 +48,6 @@ import { Leyenda } from './components/sidebar/components/leyenda/leyenda';
   styleUrl: './map.css',
 })
 export class MapComponent {
-openLoginModal() {
-throw new Error('Method not implemented.');
-}
   /** Referencia al contenedor principal donde se inyecta el lienzo de OpenLayers */
   @ViewChild('mapContainer') mapContainer!: ElementRef;
 

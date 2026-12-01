@@ -5,7 +5,7 @@ import { LayerItem, Section, SubSection } from './geoLayers';
 /* ------------------------------------------------------------------------- */
 
 /** Propiedades opcionales al declarar una capa (lo omitido toma el valor por defecto). */
-type CapaOpciones = Partial<Pick<LayerItem, 'visible' | 'opacity' | 'showInLegend' | 'disabled' | 'requiresAuth' | 'legendColor'>>;
+type CapaOpciones = Partial<Pick<LayerItem, 'visible' | 'opacity' | 'showInLegend' | 'disabled' | 'legendColor'>>;
 
 /**
  * Crea una capa del panel aplicando los valores por defecto
@@ -277,7 +277,7 @@ const subseccion = (
   title: string,
   layers: LayerItem[],
   expanded = false,
-  opciones: Partial<Pick<SubSection, 'requiresAuth' | 'subtitle'>> = {}
+  opciones: Partial<Pick<SubSection, 'subtitle'>> = {}
 ): SubSection => ({
   type: 'subsection',
   id,
@@ -288,28 +288,7 @@ const subseccion = (
 });
 
 /* ------------------------------------------------------------------------- */
-/*  Política de acceso (integración con AuthService)                          */
-/* ------------------------------------------------------------------------- */
-
-/**
- * Por defecto, TODAS las secciones del panel requieren sesión iniciada
- * (`requiresAuth`; ver `MapService.panelSections`). Si una sección debe verse
- * también sin autenticar, añade su `id` aquí y quedará exenta automáticamente.
- * Para casos finos (una capa o subsección concreta) usa `requiresAuth` en el item.
- */
-const SECCIONES_PUBLICAS: ReadonlySet<string> = new Set<string>([
-  'limitesPeru',
-  'viviendasRurales',
-  'coenFen2027',
-  'ortofotos',
-]);
-
-/** Marca como restringidas todas las secciones que no estén exentas en `SECCIONES_PUBLICAS`. */
-const aplicarPoliticaAcceso = (secciones: Section[]): Section[] =>
-  secciones.map(s => (SECCIONES_PUBLICAS.has(s.id) ? s : { ...s, requiresAuth: true }));
-
-/* ------------------------------------------------------------------------- */
-/*  Estructura del panel (sin política de acceso; se aplica al final)          */
+/*  Estructura del panel                                                       */
 /* ------------------------------------------------------------------------- */
 
 const PANEL_BASE: Section[] = [
@@ -366,4 +345,4 @@ const PANEL_BASE: Section[] = [
   },
 ];
 
-export const LAYER_PANEL_SECTIONS: Section[] = aplicarPoliticaAcceso(PANEL_BASE);
+export const LAYER_PANEL_SECTIONS: Section[] = PANEL_BASE;
