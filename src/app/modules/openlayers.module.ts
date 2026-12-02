@@ -25,6 +25,7 @@ export { default as ImageTile } from 'ol/ImageTile';
 export { default as OlTile } from 'ol/Tile';
 export { default as TileState } from 'ol/TileState';
 export { default as VectorSource } from 'ol/source/Vector';
+export { default as Cluster } from 'ol/source/Cluster';
 export { defaults as defaultControls, OverviewMap, ScaleLine, FullScreen, ZoomSlider } from 'ol/control';
 export { fromLonLat, transform, transformExtent } from 'ol/proj';
 export { Style, Fill, Stroke, Circle, Icon, Text } from 'ol/style';

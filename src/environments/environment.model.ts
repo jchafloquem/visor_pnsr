@@ -15,6 +15,7 @@ export interface ParametrosEnvironment {
   /** Etiqueta del ambiente (se muestra en la UI, si aplica) */
   ambiente: 'Desarrollo' | 'QA' | 'Producción';
   sscpiApiUrl?: string;
+  pnsrApiUrl?: string;
 }
 
 /** Objeto environment (mismo contrato que consumía la app) */
@@ -26,5 +27,6 @@ export function crearEnvironment(cfg: ParametrosEnvironment) {
     version: 'v. 1.0.0',
     ambiente: cfg.ambiente,
     sscpiApiUrl: cfg.sscpiApiUrl ?? '/api/v1',
+    pnsrApiUrl: cfg.pnsrApiUrl ?? '/api/pnsr',
   };
 }

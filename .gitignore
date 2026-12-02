@@ -10,6 +10,9 @@
 /node_modules
 npm-debug.log
 yarn-error.log
+/.env
+/.env.*
+!/.env.example
 
 # IDEs and editors
 .idea/
@@ -45,3 +48,5 @@ Thumbs.db
 
 # Docs
 /docs
+# Local Netlify folder
+.netlify

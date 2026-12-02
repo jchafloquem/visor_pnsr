@@ -3,9 +3,10 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "start:qa": "ng serve -c qa",
-    "start:prod": "ng serve -c production",
+    "start": "node scripts/dev-server.js",
+    "start:pnsr-proxy": "node scripts/pnsr-proxy-server.js",
+    "start:qa": "node scripts/dev-server.js qa",
+    "start:prod": "node scripts/dev-server.js production",
     "build": "ng build",
     "build:qa": "ng build -c qa",
     "build:prod": "ng build -c production",
@@ -31,6 +32,7 @@
     "jspdf": "^4.2.1",
     "material-icons": "^1.13.14",
     "ol": "^10.8.0",
+    "proj4": "^2.23.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"

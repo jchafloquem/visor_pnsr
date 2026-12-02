@@ -70,7 +70,7 @@ El proyecto incluye `netlify.toml` y `public/_redirects`. Para desplegarlo:
 #### 🧑💻 Desarrollo
 
 ```bash
-# Levantar el servidor de desarrollo (http://localhost:4200)
+# Levantar Angular + proxy local PNSR (http://localhost:4200)
 npm start
 
 # Build de desarrollo (sin optimizar y con sourcemaps) → dist/visor_pnsr/browser
@@ -113,6 +113,73 @@ de modo que el bundle final solo contiene las URLs del ambiente elegido.
 
 ---
 
+## Integración de proyectos PNSR
+
+El geovisor incluye una capa OpenLayers con clustering, filtros, popup y detalle de
+proyectos consumiendo `tipo=1` de `/pnsr/monitoreo`.
+
+El panel **Proyectos PNSR** solicita el usuario y la contraseña antes de iniciar
+sesión. Los envía al proxy del mismo origen, que realiza `POST /auth/login`.
+El proyecto incluye un proxy serverless para Netlify en
+`netlify/functions/pnsr-api.js`. Configure las variables de respaldo como secretos
+del entorno de ejecución, no como variables públicas `VITE_*`/Angular:
+
+```text
+PNSR_API_BASE_URL=https://monitoreo.vivienda.gob.pe/api/v1
+PNSR_USUARIO=usuario_api
+PNSR_CLAVE=clave_api
+```
+
+Las credenciales ingresadas se usan solo en memoria para autenticar y renovar el
+token; se eliminan al cerrar sesión y no se guardan en localStorage ni sessionStorage.
+El proxy usa las variables privadas del entorno como respaldo cuando la solicitud no
+incluye credenciales. En local, puedes definirlas en `.env`; en Netlify, añádelas
+como variables privadas del sitio. No las incluyas en el código fuente ni en
+variables públicas de Angular.
+
+Las rutas upstream configuradas son `POST /auth/login` y
+`GET /pnsr/monitoreo?tipo=1&pageNumber=1&pageSize=50`.
+
+El frontend usa `environment.pnsrApiUrl`, cuyo valor por defecto es `/api/pnsr`.
+`public/_redirects` dirige esa ruta al proxy serverless. El proxy mantiene el token
+en memoria, renueva antes de menos de un minuto de expiración y reintenta una vez
+cuando recibe 401.
+
+Para desarrollo local, `npm start` sirve la aplicación y el proxy en
+`localhost:4200`; Angular corre internamente en el puerto 4300. El servidor local
+reutiliza la Function de Netlify y lee `.env`.
+El archivo `.env` ya trae la URL base SSP; añade `PNSR_USUARIO` y `PNSR_CLAVE`
+localmente (está excluido de Git). No uses `ng serve` directamente al probar esta
+función: sirve solo el frontend y deja `/api/pnsr/*` sin backend. Si el puerto 4200
+ya está ocupado, detén el `ng serve` anterior o establece `PNSR_DEV_PORT`.
+
+Si tu entorno ejecuta `ng serve` por su cuenta en otro puerto, inicia además
+`npm run start:pnsr-proxy`. El `proxyConfig` de Angular reenvía `/api/pnsr/*` al
+servicio local de puerto 4201. Verifica primero `http://localhost:4201/api/pnsr/health`;
+debe devolver JSON y señalar `configured.apiBaseUrl: true`.
+
+Después del despliegue puede verificarse la configuración sin exponer credenciales:
+
+```text
+GET /api/pnsr/health
+```
+Debe devolver `configured.apiBaseUrl: true` y `configured.credentials: true`.
+Si la petición de
+proyectos devuelve 404, compruebe primero este endpoint y que `PNSR_API_BASE_URL`
+sea la raíz de la API SSP (sin `/auth/login` ni `/pnsr/monitoreo`).
+
+La capa se activa desde el panel lateral **Proyectos PNSR**. Para instalar
+dependencias y validar:
+
+```bash
+npm install
+npm start
+npm test -- --run
+npm run build
+```
+
+Prueba UTM incluida: proyecto `26603`, Este `638141`, Norte `8505245`, zona `18`,
+devuelve aproximadamente longitud `-73.723519` y latitud `-13.517771` (EPSG:4326).
 
 ## 📏 Estándares y buenas prácticas
 

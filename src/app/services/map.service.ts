@@ -9,6 +9,7 @@ import * as ControlCapasConfig from '../interfaces/controlCapasConfig';
 import * as GeoLayers from '../interfaces/geoLayers';
 import * as MapConfig from '../interfaces/mapas.config';
 import * as OpenLayers from '@app/modules/openlayers.module';
+import { PnsrMapService } from './pnsr-map.service';
 
 /**
  * Servicio de Angular para la gestión del mapa OpenLayers.
@@ -22,6 +23,7 @@ export class MapService {
   private readonly zone = inject(NgZone);
   private readonly drawMeasureService = inject(DrawMeasureService);
   private readonly arcgisRestService = inject(ArcGISRest.ArcGISRestService);
+  private readonly pnsrMapService = inject(PnsrMapService);
   baseLayerType = signal<GeoLayers.TipoMapaBase>('satellite');
   /** Instancia del mapa OpenLayers */
   private readonly _map = signal<OpenLayers.OlMap | undefined>(undefined);
@@ -112,6 +114,7 @@ export class MapService {
     this.setupViviendasRuralesLayers();
     this.handleMapResizing(olMap);
     this.setupHighlightLayer();
+    this.pnsrMapService.init(olMap);
     this.handleInitialRender(olMap);
     return olMap;
   }

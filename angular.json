@@ -112,7 +112,8 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "buildTarget": "visor_pnsr:build"
+            "buildTarget": "visor_pnsr:build",
+            "proxyConfig": "proxy.conf.json"
           },
           "configurations": {
             "production": {
