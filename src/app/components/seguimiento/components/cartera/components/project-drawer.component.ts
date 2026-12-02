@@ -66,13 +66,24 @@ export class ProjectDrawerComponent {
 
   readonly cartasFianza = computed(() => {
     const p = this.project();
-    return p ? this.v12.getCartasFianza(p) : [];
+    const sspCfs = p?.ssp?.cartasFianza ?? [];
+    return sspCfs.map((cf, idx) => ({
+      id: cf.nroCf || `CF-${idx + 1}`,
+      tipo: (cf.tipoCf || 'Fiel cumplimiento') as 'Fiel cumplimiento' | 'Adelanto directo' | 'Adelanto de materiales',
+      de: 'Contratista' as const,
+      emp: cf.entidadFinanciera || p?.contrato.ejecutor || '—',
+      monto: cf.monto ?? 0,
+      vence: cf.fechaFin || '',
+      upd: Boolean(cf.flagVerificado),
+    }));
   });
 
-  readonly valorizaciones = computed(() => {
-    const p = this.project();
-    return p ? this.v12.getValorizaciones(p) : [];
-  });
+  readonly sspAdelantos = computed(() => this.project()?.ssp?.adelantos ?? []);
+  readonly sspLiquidacion = computed(() => this.project()?.ssp?.liquidacion ?? null);
+  readonly sspAmpliaciones = computed(() => this.project()?.ssp?.ampliaciones ?? null);
+  readonly sspMetas = computed(() => this.project()?.ssp?.metasSaneamiento ?? null);
+
+  readonly valorizaciones = computed(() => [] as Array<{ n: number; per: string; monto: number; est: string; pago: string }>);
 
   readonly googleMapsUrl = computed(() => {
     const p = this.project();
@@ -588,7 +599,7 @@ export class ProjectDrawerComponent {
     a.href = url;
     a.download = fileName;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   goBack(): void {

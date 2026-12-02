@@ -259,8 +259,8 @@ export class ProyectosPageComponent {
         ? {
             CRÍTICO: 'var(--color-risk-crit)',
             ALTA: 'var(--color-rojo-nacional)',
-            MODERADA: 'var(--color-risk-mid)',
-            BAJA: 'var(--color-verde-eficiencia)',
+            MODERADA: 'var(--color-risk-mid-text)',
+            BAJA: 'var(--color-risk-low-text)',
           }[lvl]
         : 'var(--color-ink-muted)';
 

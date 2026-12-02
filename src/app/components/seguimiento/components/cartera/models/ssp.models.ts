@@ -50,10 +50,111 @@ export interface ContratoSsp {
   ejecutor: string;
   supervisor: string;
   monto: number;
+  montoSupervision?: number;
+  nroContrato?: string;
+  nroContratoSupervisor?: string;
+  tipoEjecucion?: string;
+  integrantes?: string;
+  integrantesSupervisor?: string;
+  convenioNE?: string;
   inicio: string;
   fin: string;
   adic: number;
   garantia: string;
+}
+
+export interface SspAdelantoItem {
+  fechaAdelanto?: string | null;
+  tipoAdelanto?: string | null;
+  nroAdelanto?: string | null;
+  monto?: number | null;
+}
+
+export interface SspCartaFianzaItem {
+  entidadFinanciera?: string | null;
+  nroCf?: string | null;
+  tipoCf?: string | null;
+  fechaInicio?: string | null;
+  fechaFin?: string | null;
+  monto?: number | null;
+  porcentaje?: number | null;
+  flagVerificado?: boolean | null;
+  tipoAccion?: string | null;
+  diasRestante?: number | null;
+  fechaRenovacion?: string | null;
+}
+
+export interface SspLiquidacionInfo {
+  resolucion?: string | null;
+  fechaAprobacionLiquidacion?: string | null;
+  montoLiquidacion?: number | null;
+  resolucionSupervision?: string | null;
+  fechaAprobacionLiqSupervision?: string | null;
+  montoLiqSupervision?: number | null;
+  tipoReceptora?: string | null;
+  unidadReceptora?: string | null;
+  fechaFinalEntregaObraOperacion?: string | null;
+  fechaFormatoSNIP14?: string | null;
+  formato?: string | null;
+}
+
+export interface SspAmpliacionesInfo {
+  numeroSuspensiones?: number | null;
+  numeroAmpliaciones?: number | null;
+  diasPlazoAmpliado?: number | null;
+  numeroPresupuestosAdicionales?: number | null;
+  montoPresupuestoAmpliado?: number | null;
+  numeroPresupuestosDeductivos?: number | null;
+  montoPresupuestoDeductivo?: number | null;
+}
+
+export interface SspMetasSaneamientoInfo {
+  nuevasConexionesDomiciliariasAgua?: number | null;
+  rehabilitadasConexionesDomiciliariasAgua?: number | null;
+  nuevasUbsYAlcantarillado?: number | null;
+  rehabilitadaUbsYAlcantarillado?: number | null;
+  nuevasPtapAlcantarillado?: number | null;
+  rehabilitadasPtapAlcantarillado?: number | null;
+  nuevasPtach?: number | null;
+  rehabilitadasPtach?: number | null;
+}
+
+export interface SspDetalleOficial {
+  idProyecto?: number | null;
+  codSnip?: number | null;
+  subsector?: string | null;
+  subprograma?: string | null;
+  anio?: number | null;
+  unidadEjecutora?: string | null;
+  ubigeoCcpp?: string | null;
+  centroPoblado?: string | null;
+  modalidadFinanciamiento?: string | null;
+  tipoProyecto?: string | null;
+  ambito?: string | null;
+  residenteObra?: string | null;
+  supervisorDesignado?: string | null;
+  plazoEjecucion?: number | null;
+  totalAmpliacionDias?: number | null;
+  estadoEjecucion?: string | null;
+  estadoSituacional?: string | null;
+  acciones?: string | null;
+  monitores?: string | null;
+  fechaEntregaTerreno?: string | null;
+  fechaFinReal?: string | null;
+  fechaRecepcion?: string | null;
+  fechaUltimoCambioEstado?: string | null;
+  montoConvenio?: number | null;
+  devengadoAcumulado?: number | null;
+  transferenciaOEEE?: number | null;
+  nroConvenio?: string | null;
+  nroSegunDecretos?: string | null;
+  fechaSegunDecretos?: string | null;
+  estadoPIP?: string | null;
+  liquidacion?: SspLiquidacionInfo | null;
+  adelantos?: SspAdelantoItem[];
+  cartasFianza?: SspCartaFianzaItem[];
+  ampliaciones?: SspAmpliacionesInfo | null;
+  metasSaneamiento?: SspMetasSaneamientoInfo | null;
 }
 
 export interface PresupuestoSsp {
@@ -127,6 +228,7 @@ export interface ProyectoSsp {
   saldo?: boolean;
   react?: boolean;
   cp?: { doc: string } | null;
+  ssp?: SspDetalleOficial | null;
 }
 
 export interface CartaFianzaSsp {

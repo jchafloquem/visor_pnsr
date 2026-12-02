@@ -32,7 +32,7 @@
         [value]="filters().q"
         placeholder="Buscar por CUI, nombre del proyecto o localidad"
         aria-label="Buscar proyectos"
-        class="w-full py-2.5 pr-3 pl-9.5 border border-border-strong rounded-[7px] text-[14px] bg-surface-card text-gris-estructura outline-none focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional/15"
+        class="w-full py-2.5 pr-3 pl-9.5 border border-border-strong rounded-lg text-[14px] bg-surface-card text-gris-estructura outline-none focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional/15"
         (input)="onFilterEvent('q', $event)"
       />
     </div>
@@ -41,7 +41,7 @@
     <label class="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-muted">
       Ordenar
       <select
-        class="border border-border-strong rounded-[7px] py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
+        class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
         [value]="filters().sort"
         (change)="onFilterEvent('sort', $event)"
       >
@@ -53,7 +53,7 @@
 
     <!-- View Mode Toggle -->
     <div
-      class="inline-flex border border-border-base rounded-[7px] overflow-hidden bg-surface-card"
+      class="inline-flex border border-border-base rounded-lg overflow-hidden bg-surface-card"
       role="group"
       aria-label="Vista"
     >
@@ -85,7 +85,7 @@
   <!-- Scope toggle for non-validator registradores -->
   @if (auth.isRegistrador() && !auth.currentUser().valida) {
     <div
-      class="inline-flex border border-border-base rounded-[7px] overflow-hidden bg-surface-card self-start"
+      class="inline-flex border border-border-base rounded-lg overflow-hidden bg-surface-card self-start"
       role="group"
       aria-label="Alcance"
     >
@@ -133,12 +133,12 @@
       }
     </summary>
 
-    <div class="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5 mt-2.5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-2.5">
       @if (!auth.isRegistrador()) {
         <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
           Unidad
           <select
-            class="border border-border-strong rounded-[7px] py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
+            class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
             [value]="filters().uo"
             (change)="onFilterEvent('uo', $event)"
           >
@@ -153,7 +153,7 @@
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Región
         <select
-          class="border border-border-strong rounded-[7px] py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
           [value]="filters().dep"
           (change)="onFilterEvent('dep', $event)"
         >
@@ -167,7 +167,7 @@
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Provincia
         <select
-          class="border border-border-strong rounded-[7px] py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card disabled:bg-surface-bg disabled:text-ink-muted"
+          class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card disabled:bg-surface-bg disabled:text-ink-muted"
           [value]="filters().prov"
           [disabled]="!filters().dep"
           (change)="onFilterEvent('prov', $event)"
@@ -182,7 +182,7 @@
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Distrito
         <select
-          class="border border-border-strong rounded-[7px] py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card disabled:bg-surface-bg disabled:text-ink-muted"
+          class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card disabled:bg-surface-bg disabled:text-ink-muted"
           [value]="filters().dist"
           [disabled]="!filters().prov"
           (change)="onFilterEvent('dist', $event)"
@@ -197,7 +197,7 @@
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Etapa
         <select
-          class="border border-border-strong rounded-[7px] py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
           [value]="filters().etapa"
           (change)="onFilterEvent('etapa', $event)"
         >
@@ -211,7 +211,7 @@
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Estado
         <select
-          class="border border-border-strong rounded-[7px] py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
           [value]="filters().est"
           (change)="onFilterEvent('est', $event)"
         >
@@ -225,7 +225,7 @@
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Riesgo
         <select
-          class="border border-border-strong rounded-[7px] py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
           [value]="filters().niv"
           (change)="onFilterEvent('niv', $event)"
         >
@@ -239,7 +239,7 @@
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         ¿Culmina en 2026?
         <select
-          class="border border-border-strong rounded-[7px] py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
           [value]="filters().culm"
           (change)="onFilterEvent('culm', $event)"
         >
@@ -332,7 +332,7 @@
     No hay proyectos con estos filtros.<br />
     <button
       type="button"
-      class="mt-2.5 py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
+      class="mt-2.5 py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
       (click)="store.clearAllProjectFilters()"
     >
       Limpiar filtros
@@ -484,10 +484,12 @@
                 </td>
                 <td class="py-2.75 px-3 border-b border-border-base align-middle">
                   @if (row.p.fis != null) {
-                    <b [class]="row.atras ? 'text-risk-high-text' : 'text-inherit'">
-                      {{ row.p.fis }} %
-                    </b>
-                    <span class="text-[12px] text-ink-muted"> de {{ row.p.prog }} %</span>
+                    <div class="whitespace-nowrap">
+                      <b [class]="row.atras ? 'text-risk-high-text' : 'text-inherit'">
+                        {{ row.p.fis }} %
+                      </b>
+                      <span class="text-[12px] text-ink-muted"> de {{ row.p.prog }} %</span>
+                    </div>
                     <svg
                       class="block w-22.5 h-1.25 mt-1.25 overflow-visible"
                       role="img"
@@ -638,7 +640,7 @@
             </div>
 
             <div
-              class="grid grid-cols-3 gap-3 mt-1 pt-3 border-t border-border-base"
+              class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-1 pt-3 border-t border-border-base"
             >
               <div>
                 <div class="text-[11.5px] text-ink-muted">Avance físico</div>
@@ -783,7 +785,7 @@
       <div class="flex gap-1 items-center flex-wrap">
         <button
           type="button"
-          class="min-w-8.5 h-8.5 px-2.5 border border-border-strong bg-surface-card text-gris-estructura rounded-[7px] text-[13px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default hover:border-azul-institucional hover:text-azul-institucional"
+          class="min-w-8.5 h-8.5 px-2.5 border border-border-strong bg-surface-card text-gris-estructura rounded-lg text-[13px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default hover:border-azul-institucional hover:text-azul-institucional"
           [disabled]="currentPage() <= 1"
           (click)="goToPage(currentPage() - 1)"
         >
@@ -796,7 +798,7 @@
           } @else {
             <button
               type="button"
-              class="min-w-8.5 h-8.5 px-2.5 border rounded-[7px] text-[13px] font-semibold cursor-pointer"
+              class="min-w-8.5 h-8.5 px-2.5 border rounded-lg text-[13px] font-semibold cursor-pointer"
               [class.bg-azul-institucional]="item === currentPage()"
               [class.border-azul-institucional]="item === currentPage()"
               [class.text-white]="item === currentPage()"
@@ -813,7 +815,7 @@
 
         <button
           type="button"
-          class="min-w-8.5 h-8.5 px-2.5 border border-border-strong bg-surface-card text-gris-estructura rounded-[7px] text-[13px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default hover:border-azul-institucional hover:text-azul-institucional"
+          class="min-w-8.5 h-8.5 px-2.5 border border-border-strong bg-surface-card text-gris-estructura rounded-lg text-[13px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default hover:border-azul-institucional hover:text-azul-institucional"
           [disabled]="currentPage() >= totalPages()"
           (click)="goToPage(currentPage() + 1)"
         >

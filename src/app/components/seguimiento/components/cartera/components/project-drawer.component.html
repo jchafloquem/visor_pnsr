@@ -1,42 +1,42 @@
 @if (project(); as p) {
   <!-- Drawer Header (.dh) -->
   <div
-    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_72%,var(--color-celeste-agua)_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
+    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_75%,#09569e_100%] text-white pt-4 px-5 sm:px-6 pb-4 flex justify-between gap-4 items-start border-b-[3px] border-rojo-nacional"
   >
-    <div>
+    <div class="flex-1 min-w-0">
       @if (previousDrawer(); as prev) {
         <button
           type="button"
-          class="inline-flex items-center gap-1.25 bg-white/16 border border-white/28 text-white py-1.25 px-2.75 rounded-[7px] text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
+          class="inline-flex items-center gap-1.25 bg-white/16 border border-white/28 text-white py-1.25 px-2.75 rounded-lg text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
           (click)="goBack()"
         >
           <app-icon name="chevron-left" [size]="16" />
           {{ prev.label }}
         </button>
       }
-      <div class="text-[12px] opacity-90">
+      <div class="text-[12px] text-white/90">
         {{ auth.formatAreaLabel(p.uo) }} · {{ p.etapa }} · CUI {{ p.cui }}
       </div>
-      <h3 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
+      <h3 class="m-0 mt-1 text-[17px] sm:text-[19px] leading-snug font-bold wrap-break-word">
         {{ p.nombre }}
       </h3>
-      <div class="text-[12px] opacity-90 mt-1 flex items-center gap-1.5 flex-wrap">
+      <div class="text-[12px] text-white/90 mt-2 flex items-center gap-2 flex-wrap">
         <span>{{ p.dist }}, {{ p.dep }} ·</span>
         <span
-          class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
+          class="inline-flex items-center gap-1.25 py-0.5 px-2.25 rounded-full text-[11px] font-bold whitespace-nowrap"
           [class]="getRiskBadgeClass(riskLevel())"
         >
           {{ riskLevel() || 'SIN RIESGOS' }}
         </span>
         @if (p.pri === 'Compromiso') {
           <span
-            class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
+            class="inline-flex items-center gap-1.25 py-0.5 px-2.25 rounded-full text-[11px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
           >
             <app-icon name="star" [size]="12" /> PRIORIZADO
           </span>
         } @else if (p.pri === 'Contingencia') {
           <span
-            class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
+            class="inline-flex items-center gap-1.25 py-0.5 px-2.25 rounded-full text-[11px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
           >
             <app-icon name="star-outline" [size]="12" /> CONTINGENCIA
           </span>
@@ -47,15 +47,17 @@
     <div class="flex gap-2 items-center shrink-0">
       <button
         type="button"
-        class="min-h-11 py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-rojo-nacional text-white border-0 whitespace-nowrap hover:opacity-95"
+        class="h-9 px-3.5 rounded-lg font-semibold text-[13px] cursor-pointer inline-flex items-center gap-1.5 bg-rojo-nacional text-white border border-white/20 whitespace-nowrap shadow-sm transition-colors hover:bg-rojo-nacional-dark"
         (click)="activeTab.set('am')"
       >
-        Ayuda memoria
+        <app-icon name="file-text" [size]="14" />
+        <span class="hidden sm:inline">Ayuda memoria</span>
       </button>
       <button
         type="button"
-        class="bg-white/15 border-0 text-white w-9 h-9 rounded-[7px] cursor-pointer text-[20px] flex items-center justify-center hover:bg-white/25"
+        class="bg-white/15 border border-white/25 text-white w-9 h-9 rounded-lg cursor-pointer shrink-0 grid place-items-center transition-colors hover:bg-white/28"
         aria-label="Cerrar"
+        title="Cerrar (Esc)"
         (click)="close()"
       >
         <app-icon name="close" [size]="18" />
@@ -65,16 +67,17 @@
 
   <!-- Tabs (.tabs) -->
   <div
-    class="flex gap-1 pt-2.5 px-6 pb-0 border-b border-border-base bg-surface-subtle flex-wrap"
+    class="flex gap-1 pt-2 px-5 sm:px-6 pb-0 border-b border-border-base bg-surface-subtle overflow-x-auto"
     role="tablist"
   >
     @for (t of tabs(); track t.key) {
       <button
         type="button"
         role="tab"
-        class="bg-transparent border-0 border-b-[3px] py-2.5 px-3.5 font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 transition-colors"
+        class="bg-transparent border-0 border-b-[3px] py-2.5 px-3.5 font-semibold text-[13px] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-lg transition-colors hover:text-azul-institucional hover:bg-azul-soft/40"
         [class.text-azul-institucional]="activeTab() === t.key"
         [class.border-azul-institucional]="activeTab() === t.key"
+        [class.bg-surface-card]="activeTab() === t.key"
         [class.font-bold]="activeTab() === t.key"
         [class.text-ink-muted]="activeTab() !== t.key"
         [class.border-transparent]="activeTab() !== t.key"
@@ -106,6 +109,40 @@
           <div class="text-[12px] leading-normal">
             {{ p.nombre }}<br />
             {{ p.dist }}, {{ p.prov }}, {{ p.dep }} · {{ p.mod }} · <b>{{ p.estado }}</b>
+            @if (p.ssp; as ssp) {
+              <div class="mt-2 pt-2 border-t border-border-base grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2 text-[12px]">
+                @if (ssp.unidadEjecutora) {
+                  <div><span class="text-ink-muted">Unidad ejecutora:</span> <b>{{ ssp.unidadEjecutora }}</b></div>
+                }
+                @if (ssp.centroPoblado) {
+                  <div><span class="text-ink-muted">Centro poblado:</span> <b>{{ ssp.centroPoblado }}</b></div>
+                }
+                @if (ssp.residenteObra) {
+                  <div><span class="text-ink-muted">Residente:</span> <b>{{ ssp.residenteObra }}</b></div>
+                }
+                @if (ssp.supervisorDesignado) {
+                  <div><span class="text-ink-muted">Supervisor:</span> <b>{{ ssp.supervisorDesignado }}</b></div>
+                }
+                @if (ssp.monitores) {
+                  <div><span class="text-ink-muted">Monitores SSP:</span> <b>{{ ssp.monitores }}</b></div>
+                }
+                @if (ssp.estadoEjecucion) {
+                  <div><span class="text-ink-muted">Estado SSP:</span> <b>{{ ssp.estadoEjecucion }}</b></div>
+                }
+              </div>
+              @if (ssp.estadoSituacional) {
+                <div class="mt-2 pt-2 border-t border-border-base whitespace-pre-line">
+                  <div class="text-ink-muted font-semibold mb-0.5">Estado situacional (SSP)</div>
+                  {{ ssp.estadoSituacional }}
+                </div>
+              }
+              @if (ssp.acciones) {
+                <div class="mt-2 pt-2 border-t border-border-base whitespace-pre-line">
+                  <div class="text-ink-muted font-semibold mb-0.5">Próximas acciones (SSP)</div>
+                  {{ ssp.acciones }}
+                </div>
+              }
+            }
             @if (currentSeg(); as sg) {
               @if (sg.det) {
                 <div class="mt-2 pt-2 border-t border-border-base">
@@ -120,13 +157,34 @@
           @if (canEditProject()) {
             <button
               type="button"
-              class="mt-2.5 py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+              class="mt-2.5 py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
               (click)="openSeguimientoDrawer()"
             >
               Registrar avance de la semana
             </button>
           }
         </div>
+
+        <!-- Metas de saneamiento SSP (tipo 10) -->
+        @if (sspMetas(); as m) {
+          <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
+            <h4 class="m-0 mb-2 text-[14px] font-bold">Metas de saneamiento (SSP)</h4>
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5 text-[12.5px]">
+              <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
+                <div class="text-[11.5px] text-ink-muted">Agua potable (nuevas / rehab.)</div>
+                <b>{{ m.nuevasConexionesDomiciliariasAgua ?? 0 }} / {{ m.rehabilitadasConexionesDomiciliariasAgua ?? 0 }}</b>
+              </div>
+              <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
+                <div class="text-[11.5px] text-ink-muted">UBS / Alcantarillado (nuevas / rehab.)</div>
+                <b>{{ m.nuevasUbsYAlcantarillado ?? 0 }} / {{ m.rehabilitadaUbsYAlcantarillado ?? 0 }}</b>
+              </div>
+              <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
+                <div class="text-[11.5px] text-ink-muted">PTAP / PTACH (nuevas)</div>
+                <b>{{ m.nuevasPtapAlcantarillado ?? 0 }} / {{ m.nuevasPtach ?? 0 }}</b>
+              </div>
+            </div>
+          </div>
+        }
 
         <!-- Proyección al 31/12/2026 -->
         <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
@@ -142,13 +200,13 @@
                   <span>Avance físico</span>
                   <span>
                     Hoy <b>{{ p.fis.toFixed(0) }} %</b> → 31/12
-                    <b [class]="o.llega ? 'text-verde-eficiencia' : 'text-rojo-nacional'">
+                    <b [class]="o.llega ? 'text-risk-low-text' : 'text-rojo-nacional'">
                       {{ o.fisFin.toFixed(0) }} %
                     </b>
                   </span>
                 </div>
                 <svg
-                  class="block w-full h-3.5 rounded-[7px] overflow-hidden bg-border-base"
+                  class="block w-full h-3.5 rounded-lg overflow-hidden bg-border-base"
                   role="img"
                   aria-label="Avance físico"
                 >
@@ -234,9 +292,9 @@
                   <b
                     [class]="
                       o.devPct >= 90
-                        ? 'text-verde-eficiencia'
+                        ? 'text-risk-low-text'
                         : o.devPct >= 80
-                          ? 'text-risk-mid'
+                          ? 'text-risk-mid-text'
                           : 'text-rojo-nacional'
                     "
                   >
@@ -245,7 +303,7 @@
                 </span>
               </div>
               <svg
-                class="block w-full h-3.5 rounded-[7px] overflow-hidden bg-border-base"
+                class="block w-full h-3.5 rounded-lg overflow-hidden bg-border-base"
                 role="img"
                 aria-label="Ejecución presupuestal (devengado / PIM)"
               >
@@ -365,7 +423,7 @@
               [href]="googleMapsUrl()"
               target="_blank"
               rel="noopener"
-              class="py-1.5 px-3 text-[12px] rounded-[7px] font-semibold no-underline inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+              class="py-1.5 px-3 text-[12px] rounded-lg font-semibold no-underline inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
             >
               Google Maps <app-icon name="external-link" [size]="12" />
             </a>
@@ -373,7 +431,7 @@
               routerLink="/visor"
               [queryParams]="{ cui: p.cui }"
               (click)="close()"
-              class="py-1.5 px-3 text-[12px] rounded-[7px] font-semibold no-underline inline-flex items-center gap-1.5 bg-azul-institucional text-white hover:bg-azul-institucional-dark"
+              class="py-1.5 px-3 text-[12px] rounded-lg font-semibold no-underline inline-flex items-center gap-1.5 bg-azul-institucional text-white hover:bg-azul-institucional-dark"
             >
               Abrir en Geovisor
             </a>
@@ -433,20 +491,20 @@
                       <input
                         type="text"
                         placeholder="Comentario o sustento de conciliación…"
-                        class="flex-1 min-w-52.5 border border-border-strong rounded-[7px] py-1.5 px-2.5 text-[12.5px] bg-surface-card text-gris-estructura"
+                        class="flex-1 min-w-52.5 border border-border-strong rounded-lg py-1.5 px-2.5 text-[12.5px] bg-surface-card text-gris-estructura"
                         [value]="conciliationComment()"
                         (input)="onConciliationCommentInput($event)"
                       />
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0"
+                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-azul-institucional text-white border-0"
                         (click)="resolverContraste(ct.id, 'ACEPTADA')"
                       >
                         Aceptar diferencia
                       </button>
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
+                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
                         (click)="resolverContraste(ct.id, 'CORREGIDA')"
                       >
                         Marcar corregida
@@ -487,7 +545,7 @@
                     @if (!item.done && canEditProject()) {
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                         (click)="startReprogramHito(item.h.id, item.h.f)"
                       >
                         Reprogramar
@@ -496,7 +554,7 @@
                     @if (item.linkedRisk; as rk) {
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                         (click)="openRiskDrawer(rk.id)"
                       >
                         {{ rk.id }}
@@ -504,7 +562,7 @@
                     } @else if (!item.done && canEditProject()) {
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong inline-flex items-center gap-1 hover:bg-azul-soft/50"
+                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong inline-flex items-center gap-1 hover:bg-azul-soft/50"
                         (click)="openNewRiskForHito(item.h.id)"
                       >
                         <app-icon name="plus" [size]="12" /> Riesgo
@@ -517,27 +575,27 @@
                   <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-surface-subtle border border-border-base text-[12.5px]">
                     <input
                       type="date"
-                      class="border border-border-strong rounded-[7px] py-1.25 px-2 bg-surface-card text-gris-estructura"
+                      class="border border-border-strong rounded-lg py-1.25 px-2 bg-surface-card text-gris-estructura"
                       [value]="newHitoDate()"
                       (change)="onNewHitoDateChange($event)"
                     />
                     <input
                       type="text"
                       placeholder="Motivo o documento de reprogramación…"
-                      class="flex-1 min-w-50 border border-border-strong rounded-[7px] py-1.25 px-2.5 bg-surface-card text-gris-estructura"
+                      class="flex-1 min-w-50 border border-border-strong rounded-lg py-1.25 px-2.5 bg-surface-card text-gris-estructura"
                       [value]="newHitoReason()"
                       (input)="onNewHitoReasonInput($event)"
                     />
                     <button
                       type="button"
-                      class="py-1.25 px-2.5 rounded-[7px] font-semibold bg-azul-institucional text-white border-0 cursor-pointer"
+                      class="py-1.25 px-2.5 rounded-lg font-semibold bg-azul-institucional text-white border-0 cursor-pointer"
                       (click)="saveReprogramHito(item.h.id)"
                     >
                       Guardar
                     </button>
                     <button
                       type="button"
-                      class="py-1.25 px-2.5 rounded-[7px] font-semibold bg-surface-card text-ink-muted border border-border-strong cursor-pointer"
+                      class="py-1.25 px-2.5 rounded-lg font-semibold bg-surface-card text-ink-muted border border-border-strong cursor-pointer"
                       (click)="cancelReprogramHito()"
                     >
                       Cancelar
@@ -555,7 +613,7 @@
         <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
           <h4 class="m-0 mb-2 text-[14px] font-bold">Presupuesto 2026</h4>
           @for (st of budgetRows(); track st.label) {
-            <div class="grid grid-cols-[120px_1fr_130px] gap-2.5 items-center text-[13px] mb-2">
+            <div class="grid grid-cols-1 sm:grid-cols-[120px_1fr_130px] gap-2.5 items-center text-[13px] mb-2">
               <span>{{ st.label }}</span>
               <div class="h-3.5 rounded-md bg-border-base overflow-hidden">
                 <svg
@@ -637,9 +695,110 @@
             </div>
           </div>
           <div class="text-[12px] text-ink-muted mt-2">
-            Fuente en el sistema: SEACE y registro del administrador de contrato.
+            Fuente en el sistema: API oficial SSP-MVCS (secciones 2, 3, 5, 6, 7 y 9) y registro del administrador de contrato.
           </div>
+          @if (p.ssp; as ssp) {
+            @if (ssp.nroConvenio || ssp.nroSegunDecretos || p.contrato.nroContrato || p.contrato.nroContratoSupervisor) {
+              <div class="mt-2.5 pt-2.5 border-t border-border-base grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2 text-[12px]">
+                @if (p.contrato.nroContrato) {
+                  <div><span class="text-ink-muted">N.º Contrato obra:</span> <b>{{ p.contrato.nroContrato }}</b></div>
+                }
+                @if (p.contrato.nroContratoSupervisor) {
+                  <div><span class="text-ink-muted">N.º Contrato supervisión:</span> <b>{{ p.contrato.nroContratoSupervisor }}</b></div>
+                }
+                @if (p.contrato.montoSupervision) {
+                  <div><span class="text-ink-muted">Monto supervisión:</span> <b>{{ formatSoles(p.contrato.montoSupervision) }}</b></div>
+                }
+                @if (ssp.nroConvenio) {
+                  <div><span class="text-ink-muted">Convenio:</span> <b>{{ ssp.nroConvenio }}</b></div>
+                }
+                @if (ssp.nroSegunDecretos) {
+                  <div><span class="text-ink-muted">Decretos:</span> <b>{{ ssp.nroSegunDecretos }}</b></div>
+                }
+                @if (ssp.devengadoAcumulado != null) {
+                  <div><span class="text-ink-muted">Devengado acumulado:</span> <b>{{ formatSoles(ssp.devengadoAcumulado) }}</b></div>
+                }
+              </div>
+            }
+          }
         </div>
+
+        <!-- Ampliaciones y modificaciones SSP (tipo 9, sin paralizados) -->
+        @if (sspAmpliaciones(); as amp) {
+          <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">
+            <h4 class="m-0 mb-2.5 text-[14px] font-bold">Ampliaciones y modificaciones contractuales (SSP)</h4>
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5 text-[12.5px]">
+              <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
+                <div class="text-[11.5px] text-ink-muted">Ampliaciones / Días</div>
+                <b>{{ amp.numeroAmpliaciones ?? 0 }} ({{ amp.diasPlazoAmpliado ?? 0 }} d)</b>
+              </div>
+              <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
+                <div class="text-[11.5px] text-ink-muted">Adicionales ({{ amp.numeroPresupuestosAdicionales ?? 0 }})</div>
+                <b>{{ formatSoles(amp.montoPresupuestoAmpliado ?? 0) }}</b>
+              </div>
+              <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
+                <div class="text-[11.5px] text-ink-muted">Deductivos ({{ amp.numeroPresupuestosDeductivos ?? 0 }})</div>
+                <b>{{ formatSoles(amp.montoPresupuestoDeductivo ?? 0) }}</b>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Adelantos SSP (tipo 6) -->
+        @if (sspAdelantos().length > 0) {
+          <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">
+            <h4 class="m-0 mb-2.5 text-[14px] font-bold">Adelantos otorgados (SSP)</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-[12.5px]">
+                <thead>
+                  <tr>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Tipo</th>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">N.º</th>
+                    <th class="text-left py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Fecha</th>
+                    <th class="text-right py-2 px-2.5 border-b border-border-base text-ink-muted bg-surface-subtle">Monto</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (ad of sspAdelantos(); track $index) {
+                    <tr class="border-b border-border-base last:border-b-0">
+                      <td class="py-2 px-2.5 font-semibold">{{ ad.tipoAdelanto || 'Adelanto' }}</td>
+                      <td class="py-2 px-2.5">{{ ad.nroAdelanto || '—' }}</td>
+                      <td class="py-2 px-2.5">{{ ad.fechaAdelanto ? formatDate(ad.fechaAdelanto) : '—' }}</td>
+                      <td class="py-2 px-2.5 text-right font-semibold">{{ formatSoles(ad.monto ?? 0) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        <!-- Liquidación y recepción SSP (tipo 5) -->
+        @if (sspLiquidacion(); as liq) {
+          @if (liq.resolucion || liq.montoLiquidacion || liq.unidadReceptora) {
+            <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">
+              <h4 class="m-0 mb-2.5 text-[14px] font-bold">Liquidación y recepción (SSP)</h4>
+              <div class="grid grid-cols-[repeat(auto-fit,minmax(175px,1fr))] gap-2.5 text-[12.5px]">
+                <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
+                  <div class="text-[11.5px] text-ink-muted">Resolución obra</div>
+                  <b>{{ liq.resolucion || '—' }}</b>
+                </div>
+                <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
+                  <div class="text-[11.5px] text-ink-muted">Monto liquidado obra</div>
+                  <b>{{ formatSoles(liq.montoLiquidacion ?? 0) }}</b>
+                </div>
+                <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
+                  <div class="text-[11.5px] text-ink-muted">Monto liquidado supervisión</div>
+                  <b>{{ formatSoles(liq.montoLiqSupervision ?? 0) }}</b>
+                </div>
+                <div class="bg-surface-subtle rounded-[10px] py-2 px-3">
+                  <div class="text-[11.5px] text-ink-muted">Entidad receptora</div>
+                  <b>{{ liq.unidadReceptora || liq.tipoReceptora || '—' }}</b>
+                </div>
+              </div>
+            </div>
+          }
+        }
 
         <!-- Valorizaciones (v12) -->
         @if (valorizaciones().length > 0) {
@@ -699,7 +858,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (cf of cartasFianza(); track cf.id) {
+                  @for (cf of cartasFianza(); track cf.id + '-' + $index) {
                     <tr class="border-b border-border-base last:border-b-0">
                       <td class="py-2 px-2.5">
                         <b>{{ cf.tipo }}</b>
@@ -742,7 +901,7 @@
             </span>
             <button
               type="button"
-              class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0"
+              class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-azul-institucional text-white border-0"
               (click)="openNewRiskForHito('')"
             >
               Notificar riesgo
@@ -754,14 +913,14 @@
           <div class="flex justify-between gap-2 flex-wrap">
             <button
               type="button"
-              class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+              class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
               (click)="markRisksReviewed()"
             >
               Riesgos revisados, sin cambios
             </button>
             <button
               type="button"
-              class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+              class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
               (click)="openNewRiskForHito('')"
             >
               <app-icon name="plus" [size]="15" /> Registrar riesgo
@@ -800,7 +959,7 @@
                 </span>
                 <button
                   type="button"
-                  class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                  class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                   (click)="openNewRiskWithSuggestion(sug.k)"
                 >
                   Registrar
@@ -817,7 +976,7 @@
           <div class="flex justify-end">
             <button
               type="button"
-              class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+              class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
               (click)="openNewCommitment()"
             >
               <app-icon name="plus" [size]="15" /> Nuevo compromiso
@@ -859,7 +1018,7 @@
       @case ('am') {
         <div class="flex justify-between gap-2.5 items-center flex-wrap">
           <div
-            class="inline-flex border border-border-base rounded-[7px] overflow-hidden bg-surface-card"
+            class="inline-flex border border-border-base rounded-lg overflow-hidden bg-surface-card"
             role="group"
             aria-label="Tipo de ayuda memoria"
           >
@@ -891,7 +1050,7 @@
             <div class="flex gap-2 flex-wrap">
               <button
                 type="button"
-                class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                 title="Copiar el texto plano de la ayuda memoria"
                 (click)="copyAyudaMemoriaText()"
               >
@@ -900,7 +1059,7 @@
               @if (auth.canExportWordDraft()) {
                 <button
                   type="button"
-                  class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                  class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                   title="Para ajustar el texto antes de emitirlo"
                   (click)="exportWordDraft()"
                 >
@@ -909,7 +1068,7 @@
               }
               <button
                 type="button"
-                class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
                 (click)="exportOfficialPdf()"
               >
                 <app-icon name="download" [size]="16" /> Descargar PDF

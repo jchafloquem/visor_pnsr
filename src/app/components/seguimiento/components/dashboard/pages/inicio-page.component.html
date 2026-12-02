@@ -296,7 +296,7 @@
 
     @for (row of unitBreakdown(); track row.uo) {
       <div class="mb-3 last:mb-0">
-        <div class="flex justify-between text-[13px]">
+        <div class="flex flex-wrap justify-between gap-x-2 text-[13px]">
           <b>{{ auth.formatAreaLabel(row.uo) }}</b>
           <span>
             {{ row.execPct.toFixed(1) }} % · {{ formatMillions(row.dev) }} de
@@ -390,23 +390,52 @@
   </section>
 </div>
 
-<!-- Filtered risks by selected matrix cell -->
-@if (store.matrixCellFilter(); as cell) {
-  <section
-    class="bg-surface-card border border-border-base rounded-[14px] p-0 shadow-[0_1px_2px_rgba(15,35,60,0.05)] overflow-hidden"
-  >
-    <div class="flex items-center justify-between gap-2.5 pt-4 px-4.5 pb-2 flex-wrap">
-      <h2 class="m-0 text-[16px] font-bold">
-        Riesgos en {{ cell.p }} × {{ cell.i }}
-      </h2>
-      <button
-        type="button"
-        class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
-        (click)="store.clearMatrixAndCatFilters()"
-      >
-        Quitar filtro
-      </button>
+<!-- Riesgos activos registrados (o filtrados por celda seleccionada de la matriz) -->
+<section
+  class="bg-surface-card border border-border-base rounded-[14px] p-0 shadow-[0_1px_2px_rgba(15,35,60,0.05)] overflow-hidden"
+>
+  <div class="flex items-center justify-between gap-2.5 py-3.5 px-4.5 border-b border-border-base flex-wrap">
+    <div class="flex items-center gap-2 flex-wrap">
+      @if (store.matrixCellFilter(); as cell) {
+        <h2 class="m-0 text-[16px] font-bold">
+          Riesgos en {{ cell.p }} × {{ cell.i }}
+        </h2>
+      } @else {
+        <h2 class="m-0 text-[16px] font-bold">
+          Riesgos activos registrados
+        </h2>
+      }
+      <span class="inline-flex items-center py-0.5 px-2.25 rounded-full text-[11.5px] font-bold bg-risk-high-bg text-risk-high-text">
+        {{ activeVisibleRisks().length }}
+      </span>
     </div>
-    <app-risk-table [risks]="matrixFilteredRisks()" [showProject]="true" />
-  </section>
-}
+    <div class="flex items-center gap-2 flex-wrap">
+      @if (store.matrixCellFilter()) {
+        <button
+          type="button"
+          class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+          (click)="store.clearMatrixAndCatFilters()"
+        >
+          Quitar filtro de matriz
+        </button>
+      }
+      @if (auth.canCreateRisk()) {
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 py-1.5 px-3 text-[12px] rounded-lg font-semibold cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+          (click)="openNewRisk()"
+        >
+          <app-icon name="plus" [size]="14" />
+          Registrar riesgo
+        </button>
+      }
+      <a
+        routerLink="/seguimiento/riesgos"
+        class="text-[12.5px] font-bold text-azul-institucional hover:underline no-underline"
+      >
+        Ver todos →
+      </a>
+    </div>
+  </div>
+  <app-risk-table [risks]="matrixFilteredRisks()" [showProject]="true" />
+</section>

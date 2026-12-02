@@ -361,11 +361,11 @@ export class InicioPageComponent {
         icon: 'alert-triangle',
         iconWrapClass: 'bg-risk-high-bg text-risk-high-text',
         valueColorClass: 'text-risk-high-text',
-        label: 'Riesgos altos',
-        value: altos,
+        label: 'Riesgos activos',
+        value: act.length,
         decimals: 0,
         suffix: '',
-        sub: `${crits} críticos (no mitigables)`,
+        sub: `${altos} altos · ${crits} críticos`,
         route: '/seguimiento/riesgos',
         goText: 'Ver riesgos',
       },
@@ -443,9 +443,21 @@ export class InicioPageComponent {
 
   readonly matrixFilteredRisks = computed(() => {
     const cell = this.store.matrixCellFilter();
-    if (!cell) return [];
-    return this.activeVisibleRisks().filter((r) => r.p === cell.p && r.i === cell.i);
+    const list = cell
+      ? this.activeVisibleRisks().filter((r) => r.p === cell.p && r.i === cell.i)
+      : this.activeVisibleRisks();
+    return [...list]
+      .sort((a, b) => this.store.getRiskScore(b) - this.store.getRiskScore(a))
+      .slice(0, cell ? 50 : 8);
   });
+
+  openNewRisk(): void {
+    this.layout.openDrawer({
+      kind: 'risk',
+      key: 'n-inicio-' + Date.now(),
+      label: 'Volver al Inicio',
+    });
+  }
 
   formatDate(iso: string | undefined | null): string {
     return formatDateShort(iso);

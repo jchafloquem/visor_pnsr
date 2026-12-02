@@ -17,16 +17,18 @@ import { computeAlertas } from '../../alertas/domain/alert.rules';
 import {
   isActiveRisk,
   lvlOfRisk,
-  nivelFromScore,
   projectRiskLevel,
   scoreRisk,
   sugForProject,
 } from '../../riesgos/domain/risk.rules';
 import {
-  isAtrasado,
   isSegOk,
   normalizeSearchText,
 } from '../domain/project-projection.rules';
+import {
+  parseContratoJson,
+  parseSspDetalleFromContratoJson,
+} from './sscpi-api.mappers';
 import {
   AlertaSsp,
   CompromisoSsp,
@@ -265,7 +267,7 @@ export class SspDomainStore {
       if (snap.parametros) this.parametros.set(snap.parametros);
       if (snap.priorizados) this.priorizados.set(snap.priorizados);
       if (snap.priorizadosHist) this.priorizadosHist.set(snap.priorizadosHist);
-      if (snap.projects && snap.projects.length > 0) {
+      if (snap.projects !== undefined) {
         this.proyectos.set(snap.projects);
         this.storage.set('proyectos', snap.projects);
       }
@@ -282,23 +284,12 @@ export class SspDomainStore {
   loadFicha360(cui: string): void {
     this.repo.fetchFicha360?.(cui).subscribe((ficha) => {
       if (!ficha) return;
-      let contratoParsed: ProyectoSsp['contrato'] | undefined;
-      if (ficha.contratoJson) {
-        try {
-          const obj = JSON.parse(ficha.contratoJson) as Record<string, unknown>;
-          contratoParsed = {
-            ejecutor: String(obj['ejecutor'] ?? '—'),
-            supervisor: String(obj['supervisor'] ?? '—'),
-            monto: Number(obj['montoContratado'] ?? obj['monto'] ?? 0),
-            inicio: String(obj['fechaInicio'] ?? obj['inicio'] ?? ''),
-            fin: String(obj['fechaTermino'] ?? obj['fin'] ?? ficha.fechaTerminoVigente ?? ''),
-            adic: Number(obj['montoAdicionales'] ?? obj['adic'] ?? 0),
-            garantia: String(obj['cartaFianzaVencimiento'] ?? obj['garantia'] ?? ''),
-          };
-        } catch {
-          contratoParsed = undefined;
-        }
-      }
+      const contratoParsed = ficha.contratoJson
+        ? parseContratoJson(ficha.contratoJson, ficha.fechaTerminoVigente)
+        : undefined;
+      const sspParsed = ficha.contratoJson
+        ? parseSspDetalleFromContratoJson(ficha.contratoJson)
+        : undefined;
 
       this.proyectos.update((list) =>
         list.map((p) => {
@@ -311,6 +302,7 @@ export class SspDomainStore {
             deficit: ficha.deficitEstimado ?? p.deficit,
             finObra: ficha.fechaTerminoVigente ?? p.finObra,
             contrato: contratoParsed ?? p.contrato,
+            ssp: sspParsed ?? p.ssp ?? null,
             pres: ficha.presupuesto
               ? {
                   pia: ficha.presupuesto.pia,
@@ -483,16 +475,9 @@ export class SspDomainStore {
     );
   });
 
-  // Total critical alerts across all projects (used by Sidebar & Header badge `#navAl` / `#bellN`)
+  // Total critical alerts scoped to current user role/unit (used by Sidebar & Header badge)
   readonly criticalAlertsCount = computed<number>(() => {
-    const allAlerts = computeAlertas(
-      this.proyectos(),
-      this.riesgos(),
-      this.parametros(),
-      this.revisiones(),
-      this.auth.fechaCorte()
-    );
-    return allAlerts.filter((a) => a.sev === 'Crítica').length;
+    return this.roleAlertas().filter((a) => a.sev === 'Crítica').length;
   });
 
   // Pending weekly registrations count (`#navSegN`)
@@ -651,7 +636,7 @@ export class SspDomainStore {
           ),
           hist: [...p.hist],
         };
-        if (copy.fis != null && input.fis != null) {
+        if (input.fis != null) {
           copy.fis = +input.fis;
           if (copy.hist.length && copy.hist[copy.hist.length - 1].f === corte) {
             copy.hist[copy.hist.length - 1] = {

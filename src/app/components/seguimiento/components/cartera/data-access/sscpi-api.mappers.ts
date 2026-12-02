@@ -26,6 +26,7 @@ import {
   ProyectoSsp,
   RiesgoSsp,
   SeguimientoSemanal,
+  SspDetalleOficial,
   UnidadOperativa,
 } from '../models/ssp.models';
 import { SspRepositorySnapshot } from './ssp-domain.store';
@@ -88,6 +89,13 @@ export function parseContratoJson(
       ejecutor: String(obj['ejecutor'] ?? '—'),
       supervisor: String(obj['supervisor'] ?? '—'),
       monto: Number(obj['montoContratado'] ?? obj['monto'] ?? 0),
+      montoSupervision: obj['montoSupervision'] != null ? Number(obj['montoSupervision']) : undefined,
+      nroContrato: obj['nroContrato'] ? String(obj['nroContrato']) : undefined,
+      nroContratoSupervisor: obj['nroContratoSupervisor'] ? String(obj['nroContratoSupervisor']) : undefined,
+      tipoEjecucion: obj['tipoEjecucion'] ? String(obj['tipoEjecucion']) : undefined,
+      integrantes: obj['integrantes'] ? String(obj['integrantes']) : undefined,
+      integrantesSupervisor: obj['integrantesSupervisor'] ? String(obj['integrantesSupervisor']) : undefined,
+      convenioNE: obj['convenioNE'] ? String(obj['convenioNE']) : undefined,
       inicio: String(obj['fechaInicio'] ?? obj['inicio'] ?? ''),
       fin: String(obj['fechaTermino'] ?? obj['fin'] ?? fallbackFin ?? ''),
       adic: Number(obj['montoAdicionales'] ?? obj['adic'] ?? 0),
@@ -95,6 +103,18 @@ export function parseContratoJson(
     };
   } catch {
     return empty;
+  }
+}
+
+export function parseSspDetalleFromContratoJson(
+  contratoJson?: string | null
+): SspDetalleOficial | null {
+  if (!contratoJson) return null;
+  try {
+    const obj = JSON.parse(contratoJson) as { ssp?: SspDetalleOficial | null };
+    return obj.ssp ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -201,7 +221,7 @@ export function mapHydratedBundleToSnapshot(
         meta: pr.meta,
         fm: pr.fechaMeta,
         sust: pr.sustento,
-        desde: pr.vigenteDesde,
+        desde: pr.fechaInicioVigencia,
         u: ctx.userId,
       };
     }
@@ -219,11 +239,12 @@ export function mapHydratedBundleToSnapshot(
     );
   }
 
-  if (bundle.proyectos && bundle.proyectos.items.length > 0) {
+  if (bundle.proyectos) {
     partial.projects = bundle.proyectos.items.map((p): ProyectoSsp => {
       const uo = mapBackendUoToUi(p.uo);
       const px = priMap[p.cui] ?? null;
       const contrato = parseContratoJson(p.contratoJson, p.finObra);
+      const ssp = parseSspDetalleFromContratoJson(p.contratoJson);
       const cv = p.curvaS?.length
         ? p.curvaS.map((pt) => ({ f: pt.fecha, prog: pt.prog, fis: pt.fis, fin: pt.fin }))
         : null;
@@ -244,7 +265,7 @@ export function mapHydratedBundleToSnapshot(
         zona: p.zona === 'Selva' ? 'Selva' : 'Sierra',
         ritmo: p.ritmo ?? null,
         devMes: p.devMes ?? 0,
-        corto: p.corto,
+        corto: p.nombre || p.corto,
         nombre: p.nombre,
         uo,
         etapa: (p.etapa as EtapaProyecto) || 'Ejecución de obra',
@@ -263,6 +284,7 @@ export function mapHydratedBundleToSnapshot(
         benef: p.benef ?? 0,
         hitos,
         asig: p.asig || ctx.userId,
+        ssp,
         contrato,
         pres: {
           pia: p.pia ?? p.pim,
