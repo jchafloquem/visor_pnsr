@@ -43,6 +43,7 @@ export class AuthLoginInstitutionalComponent {
   }
 
   enviar(): void {
+    if (this.loading()) return;
     this.error.set(null);
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();

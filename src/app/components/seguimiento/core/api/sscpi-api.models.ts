@@ -188,7 +188,7 @@ export interface PriorizadoItemApiDto {
   meta: string;
   fechaMeta: string;
   sustento: string;
-  vigenteDesde: string;
+  fechaInicioVigencia: string;
   version: number;
 }
 
@@ -244,7 +244,7 @@ export interface UmbralRiesgoApiDto {
   codigo: string;
   corteBajaMax: number;
   corteAltaMin: number;
-  vigenteDesde: string;
+  fechaInicioVigencia: string;
 }
 
 export interface EscalasRiesgoApiDto {
@@ -472,8 +472,8 @@ export interface LoteCargaApiDto {
   fuenteCodigo: string;
   tipoEjecucion: string;
   fechaCorte: string;
-  iniciadoEn: string;
-  finalizadoEn?: string | null;
+  fechaInicio: string;
+  fechaFin?: string | null;
   estadoCodigo: string;
   registrosLeidos: number;
   registrosAplicados: number;

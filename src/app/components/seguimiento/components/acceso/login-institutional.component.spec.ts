@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { environment } from '../../../../../environments/environment';
 import { AuthLoginInstitutionalComponent } from './login-institutional.component';
 
 function createMemoryStorage(): Storage {
@@ -58,7 +59,8 @@ describe('AuthLoginInstitutionalComponent', () => {
     });
     comp.enviar();
 
-    const req = httpMock.expectOne('/api/v1/auth/login');
+    const apiBase = environment.sscpiApiUrl || '/api/v1';
+    const req = httpMock.expectOne(`${apiBase}/auth/login`);
     expect(req.request.method).toBe('POST');
     req.flush({
       accessToken: 'jwt-test',

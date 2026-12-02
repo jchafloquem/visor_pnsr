@@ -94,7 +94,10 @@ export const sscpiHttpInterceptor: HttpInterceptorFn = (req, next) => {
   const token = storage.get<string | null>('access_token', null);
 
   const cloned = attachSscpiHeaders(req, req.headers.has('Authorization') ? null : token);
-  const isAuthEndpoint = req.url.includes('/auth/login') || req.url.includes('/auth/refresh');
+  const isAuthEndpoint =
+    req.url.includes('/auth/login') ||
+    req.url.includes('/auth/refresh') ||
+    req.url.includes('/auth/logout');
 
   return next(cloned).pipe(
     catchError((err: unknown) => {
@@ -115,9 +118,11 @@ export const sscpiHttpInterceptor: HttpInterceptorFn = (req, next) => {
                   return next(attachSscpiHeaders(req, res.accessToken));
                 }),
                 catchError((refreshErr) => {
+                  refreshTokenSubject.next('');
                   storage.set('logged', false);
                   storage.remove('access_token');
                   storage.remove('refresh_token');
+                  storage.remove('me_profile');
                   layout.showToast('Sesión expirada. Inicie sesión nuevamente.');
                   router.navigate(['/seguimiento/acceso']);
                   return throwError(() => refreshErr);
@@ -131,7 +136,11 @@ export const sscpiHttpInterceptor: HttpInterceptorFn = (req, next) => {
           return refreshTokenSubject.pipe(
             filter((newToken): newToken is string => newToken !== null),
             take(1),
-            switchMap((newToken) => next(attachSscpiHeaders(req, newToken)))
+            switchMap((newToken) =>
+              newToken
+                ? next(attachSscpiHeaders(req, newToken))
+                : throwError(() => err)
+            )
           );
         }
       }

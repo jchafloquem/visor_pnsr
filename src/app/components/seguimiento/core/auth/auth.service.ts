@@ -192,7 +192,12 @@ export class SspAuthService {
         .pipe(catchError(() => of(null)))
         .subscribe();
     }
+    this.clearLocalSession();
+  }
+
+  clearLocalSession(): void {
     this.accessToken.set(null);
+    this.currentUser.set(GUEST_USER);
     this.isLoggedIn.set(false);
     this.permisos.set([]);
     this.menu.set([]);
@@ -202,6 +207,8 @@ export class SspAuthService {
     this.storage.remove('access_token');
     this.storage.remove('refresh_token');
     this.storage.remove('me_profile');
+    this.storage.remove('roles');
+    this.storage.remove('alcance_unidades');
     this.storage.remove('permisos');
     this.storage.remove('menu');
   }
@@ -267,12 +274,24 @@ export class SspAuthService {
 
   canEditUnit(uo: UnidadOperativa | string): boolean {
     const me = this.currentUser();
+    if (this.isAdmin()) return true;
     return me.rol === 'reg' && me.area === uo;
   }
 
   canValidateUnit(uo: UnidadOperativa | string): boolean {
     const me = this.currentUser();
+    if (this.isAdmin()) return true;
     return me.rol === 'reg' && Boolean(me.valida) && me.area === uo;
+  }
+
+  canCreateRisk(): boolean {
+    const me = this.currentUser();
+    if (me.rol === 'lec') return false;
+    return (
+      this.hasPermission('riesgos.crear_editar') ||
+      this.hasPermission('riesgos.notificar_upp') ||
+      this.isAdmin()
+    );
   }
 
   canPrioritize(): boolean {

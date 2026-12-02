@@ -31,4 +31,19 @@ export function permissionGuard(permissionCode: string): CanActivateFn {
 }
 
 export const uppRoleGuard: CanActivateFn = permissionGuard('parametros.ver');
-export const adminGuard: CanActivateFn = permissionGuard('admin.usuarios.ver');
+export const adminGuard: CanActivateFn = () => {
+  const auth = inject(SspAuthService);
+  const router = inject(Router);
+
+  if (!auth.isLoggedIn()) {
+    return router.createUrlTree(['/seguimiento/acceso']);
+  }
+  if (
+    auth.isAdmin() ||
+    auth.hasPermission('admin.usuarios_roles') ||
+    auth.hasPermission('admin.usuarios.ver')
+  ) {
+    return true;
+  }
+  return router.createUrlTree(['/seguimiento/dashboard']);
+};

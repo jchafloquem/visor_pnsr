@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { environment } from '../../../../../environments/environment';
 import { LayoutStore } from '../layout/layout.store';
 import { StorageService } from '../storage/storage.service';
 import { sscpiHttpInterceptor } from './sscpi-http.interceptor';
@@ -110,7 +111,8 @@ describe('sscpiHttpInterceptor', () => {
     expect(firstReq.request.headers.get('Authorization')).toBe('Bearer expired-token');
     firstReq.flush({ detail: 'Token expired' }, { status: 401, statusText: 'Unauthorized' });
 
-    const refreshReq = httpMock.expectOne('/api/v1/auth/refresh');
+    const apiBase = environment.sscpiApiUrl || '/api/v1';
+    const refreshReq = httpMock.expectOne(`${apiBase}/auth/refresh`);
     expect(refreshReq.request.method).toBe('POST');
     expect(refreshReq.request.body).toEqual({ refreshToken: 'valid-refresh' });
     refreshReq.flush({
