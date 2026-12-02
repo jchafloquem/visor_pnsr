@@ -262,9 +262,21 @@ export class MapaComponent implements AfterViewInit {
     this.hoveredProject.set(null);
   }
 
+  private isValidPeruCoord(lat: number, lng: number): boolean {
+    return (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat >= -20 &&
+      lat <= 1 &&
+      lng >= -83 &&
+      lng <= -67
+    );
+  }
+
   private syncMarkers(points: readonly MapaProjectPoint[]): void {
     this.vectorSource.clear(true);
-    if (!points.length) return;
+    const valid = points.filter((p) => this.isValidPeruCoord(p.lat, p.lng));
+    if (!valid.length) return;
 
     // Render lower-severity markers first so CRÍTICO / ALTA always stay on top
     const order = (lvl: MapaRiskLevel): number => {
@@ -275,7 +287,7 @@ export class MapaComponent implements AfterViewInit {
       return 0;
     };
 
-    const sorted = [...points].sort((a, b) => order(a.riskLevel) - order(b.riskLevel));
+    const sorted = [...valid].sort((a, b) => order(a.riskLevel) - order(b.riskLevel));
     const features = sorted.map((p) => {
       const f = new Feature({
         geometry: new Point(fromLonLat([p.lng, p.lat])),
@@ -284,6 +296,18 @@ export class MapaComponent implements AfterViewInit {
       return f;
     });
     this.vectorSource.addFeatures(features);
+
+    // Si el usuario filtra por Alto/Crítico, encuadrar automáticamente los puntos con riesgo
+    if (this.severityFilter() !== 'todos' && this.olMap) {
+      const extent = this.vectorSource.getExtent();
+      if (extent && extent.every((v) => Number.isFinite(v))) {
+        this.olMap.getView().fit(extent, {
+          padding: [48, 48, 48, 48],
+          maxZoom: 11,
+          duration: 300,
+        });
+      }
+    }
   }
 
   private resolveCssColor(varName: string, fallback: string): string {

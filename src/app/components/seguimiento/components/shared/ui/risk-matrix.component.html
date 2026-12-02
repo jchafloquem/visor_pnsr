@@ -1,4 +1,5 @@
-<div class="grid grid-cols-[74px_repeat(5,1fr)] gap-1.25 items-center">
+<div class="overflow-x-auto pb-1">
+<div class="grid min-w-[420px] grid-cols-[74px_repeat(5,1fr)] gap-1.25 items-center">
   @for (row of matrixRows(); track row.p) {
     <div class="text-[11.5px] font-semibold text-ink-muted text-right pr-1">
       {{ row.p }}
@@ -6,7 +7,7 @@
     @for (cell of row.cells; track cell.i) {
       <button
         type="button"
-        class="rounded-[7px] flex flex-col items-center justify-center font-bold border-2 cursor-pointer transition-transform hover:scale-103"
+        class="rounded-lg flex flex-col items-center justify-center font-bold border-2 cursor-pointer transition-transform hover:scale-103"
         [class.h-13.5]="!compact()"
         [class.h-11]="compact()"
         [class]="getCellColorClass(cell.nivel)"
@@ -22,7 +23,7 @@
       >
         @if (!compact()) {
           <span class="text-[17px] leading-none">{{ cell.count || '' }}</span>
-          <span class="text-[10px] font-semibold opacity-75">{{ cell.score.toFixed(3) }}</span>
+          <span class="text-[10px] font-semibold">{{ cell.score.toFixed(3) }}</span>
         } @else {
           <span class="text-[12px] font-bold">{{ cell.score.toFixed(3) }}</span>
         }
@@ -35,6 +36,7 @@
       {{ iLab }}
     </div>
   }
+</div>
 </div>
 @if (!compact()) {
   <div class="text-[12px] text-ink-muted flex justify-between mt-1.5">

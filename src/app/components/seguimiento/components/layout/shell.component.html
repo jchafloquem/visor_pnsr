@@ -31,8 +31,9 @@
     </div>
   </div>
 
-  <!-- Botón flotante "+ Registrar" (.fab + .fabmenu) -->
-  <div data-popover-root class="no-print fixed bottom-6 right-6 z-25">
+  <!-- Botón flotante "+ Registrar" (.fab + .fabmenu) — oculto para solo lectura -->
+  @if (!auth.isLector()) {
+    <div data-popover-root class="no-print fixed bottom-5 right-5 z-25">
     @if (layout.fabOpen()) {
       <div
         role="menu"
@@ -49,7 +50,7 @@
             Avance de la semana
           </button>
         }
-        @if (auth.currentUser().rol === 'reg' || auth.currentUser().rol === 'upp') {
+        @if (auth.canCreateRisk()) {
           <button
             type="button"
             role="menuitem"
@@ -81,7 +82,8 @@
       <app-icon name="plus" [size]="18" />
       <span>Registrar</span>
     </button>
-  </div>
+    </div>
+  }
 
   <!-- Drawer Host centralizado -->
   <app-drawer-host />

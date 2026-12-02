@@ -4,7 +4,6 @@ import { Router } from '@angular/router';
 import {
   PERFIL_LABELS,
   perfilKeyOf,
-  SspV12FeaturesService,
 } from '../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../core/auth/auth.service';
 import { LayoutStore } from '../../core/layout/layout.store';
@@ -24,7 +23,6 @@ import { IconComponent } from '../shared/icons/icon.component';
 export class GuiaModalComponent {
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
-  readonly v12 = inject(SspV12FeaturesService);
   private readonly router = inject(Router);
 
   readonly glossary: ReadonlyArray<{ term: string; def: string }> = [

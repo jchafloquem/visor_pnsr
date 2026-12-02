@@ -1,18 +1,18 @@
 <header
-  class="no-print sticky top-0 z-30 flex flex-wrap items-center gap-3.5 border-b border-border-base bg-surface-card px-5 py-2.5 font-dm-sans"
+  class="no-print sticky top-0 z-30 flex min-h-16 flex-wrap items-center gap-2.5 sm:gap-3.5 border-b border-border-base bg-surface-card px-3 sm:px-5 py-2 font-dm-sans"
 >
-  <!-- Botón mostrar menú cuando está en modo oculto -->
-  @if (layout.navMode() === 'oculto') {
-    <button
-      type="button"
-      (click)="layout.setNavPeek(!layout.navPeek())"
-      aria-label="Mostrar menú"
-      title="Mostrar menú"
-      class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-base bg-surface-card text-gris-estructura transition-colors hover:bg-azul-soft hover:text-azul-institucional cursor-pointer"
-    >
-      <app-icon name="menu" [size]="20" />
-    </button>
-  }
+  <!-- Botón mostrar menú (siempre en móvil; en desktop cuando está en modo oculto) -->
+  <button
+    type="button"
+    (click)="layout.setNavPeek(!layout.navPeek())"
+    aria-label="Mostrar menú"
+    title="Mostrar menú"
+    [attr.aria-expanded]="layout.navPeek()"
+    [class.md:hidden]="layout.navMode() !== 'oculto'"
+    class="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full border border-border-base bg-surface-card text-gris-estructura transition-colors hover:bg-azul-soft hover:text-azul-institucional cursor-pointer"
+  >
+    <app-icon name="menu" [size]="20" />
+  </button>
 
   <!-- Marca institucional (.brand) -->
   <a
@@ -36,7 +36,7 @@
   </a>
 
   <!-- Buscador global accesible (combobox) -->
-  <div data-search-root class="relative flex-1 min-w-60 max-w-130">
+  <div data-search-root class="relative flex-1 min-w-44 max-w-130">
     <app-icon
       name="search"
       [size]="18"
@@ -123,7 +123,7 @@
         <div
           role="dialog"
           aria-label="Alertas recientes"
-          class="absolute right-0 top-13.5 z-40 w-90 max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
+          class="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-13.5 sm:w-90 z-40 overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
         >
           <h4 class="m-0 border-b border-border-base px-4 py-3.5 text-sm font-bold text-gris-estructura">
             Alertas {{ auth.currentUser().rol === 'reg' ? 'de ' + auth.formatAreaLabel(auth.currentUser().area) : '' }}
@@ -191,7 +191,7 @@
         <div
           role="dialog"
           aria-label="Opciones de usuario"
-          class="absolute right-0 top-13.5 z-40 w-90 max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
+          class="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-13.5 sm:w-90 z-40 overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
         >
           <div class="border-b border-border-base px-4 py-3.5">
             <div class="text-sm font-bold text-gris-estructura">{{ auth.currentUser().nombre }}</div>

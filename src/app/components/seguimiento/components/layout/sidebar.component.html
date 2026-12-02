@@ -1,4 +1,4 @@
-<!-- Zona sensible en el borde izquierdo para abrir menú en modo oculto -->
+<!-- Zona sensible en el borde izquierdo para abrir menú en modo oculto (desktop) -->
 @if (layout.navMode() === 'oculto') {
   <div
     class="no-print hidden md:block fixed left-0 top-16.5 bottom-0 z-30 w-3.5 bg-linear-to-r from-azul-institucional/10 to-transparent"
@@ -7,21 +7,52 @@
   ></div>
 }
 
+<!-- Backdrop para drawer móvil o modo oculto abierto -->
+@if (layout.navPeek()) {
+  <div
+    class="no-print fixed inset-0 z-35 bg-gris-estructura/45 backdrop-blur-[2px]"
+    [class.md:hidden]="layout.navMode() !== 'oculto'"
+    aria-hidden="true"
+    (click)="layout.setNavPeek(false)"
+  ></div>
+}
+
 <nav
   aria-label="Menú principal"
   (mouseenter)="isHovered.set(true)"
   (mouseleave)="onMouseLeave()"
-  class="no-print ssp-sidebar flex flex-col gap-1 border-b md:border-b-0 md:border-r border-border-base bg-surface-card p-2 md:py-4 md:px-3 font-dm-sans transition-all duration-200"
+  (focusin)="isHovered.set(true)"
+  (focusout)="onFocusOut($event)"
+  class="no-print ssp-sidebar fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col gap-1 overflow-y-auto border-r border-border-base bg-surface-card p-3 font-dm-sans shadow-2xl transition-transform duration-200 md:translate-x-0 md:max-w-none md:py-4 md:px-3 md:shadow-none"
+  [class.-translate-x-full]="!layout.navPeek()"
+  [class.translate-x-0]="layout.navPeek()"
+  [class.md:sticky]="layout.navMode() === 'fijo'"
+  [class.md:top-16.5]="true"
+  [class.md:h-[calc(100vh-4.125rem)]]="layout.navMode() === 'fijo'"
   [class.md:w-57.5]="layout.navMode() === 'fijo' || isExpandedOverlay()"
   [class.md:w-18]="layout.navMode() === 'iconos' && !isExpandedOverlay()"
   [class.md:fixed]="layout.navMode() !== 'fijo'"
   [class.md:left-0]="layout.navMode() !== 'fijo'"
-  [class.md:top-16.5]="layout.navMode() !== 'fijo'"
   [class.md:bottom-0]="layout.navMode() !== 'fijo'"
   [class.md:z-40]="layout.navMode() !== 'fijo'"
   [class.md:shadow-2xl]="layout.navMode() !== 'fijo' && isExpandedOverlay()"
   [class.md:-translate-x-full]="layout.navMode() === 'oculto' && !layout.navPeek()"
 >
+  <!-- Cabecera móvil del drawer -->
+  <div class="flex md:hidden items-center justify-between gap-2 pb-2 mb-1 border-b border-border-base">
+    <span class="text-xs font-bold tracking-[.08em] text-azul-institucional-dark">
+      MENÚ PRINCIPAL · PNSR
+    </span>
+    <button
+      type="button"
+      (click)="layout.setNavPeek(false)"
+      aria-label="Cerrar menú"
+      class="grid h-8 w-8 place-items-center rounded-lg border border-border-base bg-surface-card text-gris-estructura hover:bg-azul-soft hover:text-azul-institucional cursor-pointer"
+    >
+      <app-icon name="close" [size]="16" />
+    </button>
+  </div>
+
   <!-- Cabecera del menú lateral (.navtop) -->
   <div
     class="hidden md:flex min-h-9 items-center justify-between gap-2 pb-1.5"
@@ -80,11 +111,11 @@
   }
 
   <!-- Enlaces de navegación por sección -->
-  <div class="flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-x-visible">
+  <div class="flex flex-col gap-1">
     @for (section of sections(); track section.title; let sIdx = $index) {
       @if (!isCompactIcons()) {
         <div
-          class="hidden md:block px-3 pt-1 pb-1.5 text-[11px] font-bold tracking-[.08em] text-ink-muted"
+          class="px-3 pt-1 pb-1.5 text-[11px] font-bold tracking-[.08em] text-ink-muted"
           [class.mt-2.5]="sIdx > 0"
         >
           {{ section.title }}
@@ -158,14 +189,14 @@
       type="button"
       title="Guía del sistema"
       (click)="layout.openGuia()"
-      class="relative flex shrink-0 md:shrink items-center gap-3 rounded-[10px] px-3 py-2.5 min-h-10 md:min-h-11.5 text-sm font-medium border border-dashed border-risk-mid/50 bg-risk-mid-bg/40 text-gris-estructura cursor-pointer transition-colors hover:bg-risk-mid-bg hover:text-risk-mid-text mt-1"
+      class="relative flex shrink-0 md:shrink items-center gap-2 rounded-[10px] px-2.5 py-2.5 min-h-10 md:min-h-11 text-[13.5px] font-medium border border-dashed border-risk-mid/50 bg-risk-mid-bg/40 text-gris-estructura cursor-pointer transition-colors hover:bg-risk-mid-bg hover:text-risk-mid-text mt-1 overflow-hidden"
       [class.justify-center]="isCompactIcons()"
       [class.px-0]="isCompactIcons()"
     >
-      <app-icon name="compass" [size]="20" class="text-risk-mid-text" />
+      <app-icon name="compass" [size]="19" class="text-risk-mid-text shrink-0" />
       @if (!isCompactIcons()) {
-        <span class="whitespace-nowrap">Guía del sistema</span>
-        <span class="ml-auto rounded-full bg-amarillo-progreso px-2 py-0.5 text-[10px] font-bold text-gris-estructura">
+        <span class="truncate">Guía del sistema</span>
+        <span class="ml-auto shrink-0 rounded-full bg-amarillo-progreso px-1.5 py-0.5 text-[9.5px] font-bold text-gris-estructura">
           NUEVO
         </span>
       }

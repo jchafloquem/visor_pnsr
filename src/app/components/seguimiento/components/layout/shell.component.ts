@@ -5,7 +5,6 @@ import {
   inject,
 } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
-import { Usuario } from '../../core/auth/auth.models';
 import { SspAuthService } from '../../core/auth/auth.service';
 import { LayoutStore } from '../../core/layout/layout.store';
 import { SspDomainStore } from '../cartera/data-access/ssp-domain.store';
@@ -89,6 +88,12 @@ export class SspShellComponent {
   });
 
   onEscapeKey(): void {
+    if (this.layout.guiaOpen()) {
+      return;
+    }
+    if (this.layout.navPeek()) {
+      this.layout.setNavPeek(false);
+    }
     if (this.layout.isDrawerOpen()) {
       this.layout.closeDrawer();
     }

@@ -2,7 +2,7 @@
   <!-- Controles superiores: filtro de severidad + tipo de mapa base + enlace al Geovisor -->
   <div class="flex items-center justify-between gap-2 flex-wrap">
     <div
-      class="inline-flex border border-border-base rounded-[7px] overflow-hidden bg-surface-card"
+      class="inline-flex border border-border-base rounded-lg overflow-hidden bg-surface-card"
       role="group"
       aria-label="Mostrar proyectos por riesgo"
     >
@@ -23,7 +23,7 @@
 
     <div class="flex items-center gap-2 flex-wrap">
       <div
-        class="inline-flex border border-border-base rounded-[7px] overflow-hidden bg-surface-card"
+        class="inline-flex border border-border-base rounded-lg overflow-hidden bg-surface-card"
         role="group"
         aria-label="Mapa base"
       >
@@ -53,7 +53,7 @@
 
       <a
         routerLink="/visor"
-        class="px-2.5 py-1.25 text-[12px] font-semibold rounded-[7px] border border-border-strong bg-surface-card text-azul-institucional no-underline hover:bg-azul-soft transition-colors"
+        class="px-2.5 py-1.25 text-[12px] font-semibold rounded-lg border border-border-strong bg-surface-card text-azul-institucional no-underline hover:bg-azul-soft transition-colors"
       >
         Abrir Geovisor →
       </a>
@@ -109,7 +109,7 @@
     <!-- Tooltip flotante -->
     @if (hoveredProject(); as tip) {
       <div
-        class="pointer-events-none absolute bg-gris-estructura text-white px-2.75 py-2.25 rounded-[7px] text-[12px] max-w-65 shadow-[0_8px_20px_rgba(0,0,0,0.28)] z-20 leading-[1.35]"
+        class="pointer-events-none absolute bg-gris-estructura text-white px-2.75 py-2.25 rounded-lg text-[12px] max-w-65 shadow-[0_8px_20px_rgba(0,0,0,0.28)] z-20 leading-[1.35]"
         [style.left.px]="tooltipX()"
         [style.top.px]="tooltipY()"
       >

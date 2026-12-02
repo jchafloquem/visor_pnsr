@@ -24,6 +24,7 @@ export type IconName =
   | 'money'
   | 'flag'
   | 'check'
+  | 'shield'
   | 'shield-check'
   | 'copy'
   | 'download'
@@ -71,6 +72,7 @@ export const BOOTSTRAP_ICON_MAP: Record<IconName, string> = {
   money: 'bi-cash-stack',
   flag: 'bi-flag',
   check: 'bi-check-lg',
+  shield: 'bi-shield',
   'shield-check': 'bi-shield-check',
   copy: 'bi-clipboard',
   download: 'bi-download',

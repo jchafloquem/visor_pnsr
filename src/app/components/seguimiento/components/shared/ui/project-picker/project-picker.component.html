@@ -1,16 +1,120 @@
-<input
-  type="text"
-  class="w-full border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card disabled:bg-surface-bg disabled:text-ink-muted"
-  [attr.list]="listId"
-  [value]="displayValue()"
-  [disabled]="disabled()"
-  placeholder="Escribe el CUI o el nombre"
-  autocomplete="off"
-  title="Escribe el CUI o el nombre y elige de la lista"
-  (change)="onValueChange($event)"
-/>
-<datalist [id]="listId">
-  @for (p of projects(); track p.cui) {
-    <option [value]="p.cui + ' · ' + p.corto">{{ p.dist }}, {{ p.dep }}</option>
+<div class="relative w-full">
+  <app-icon
+    name="search"
+    [size]="16"
+    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+  />
+  <input
+    type="text"
+    role="combobox"
+    aria-autocomplete="list"
+    [attr.aria-controls]="listboxId"
+    [attr.aria-expanded]="open()"
+    [attr.aria-activedescendant]="
+      open() && activeIndex() >= 0 && visibleOptions()[activeIndex()]
+        ? listboxId + '-opt-' + visibleOptions()[activeIndex()].cui
+        : null
+    "
+    class="w-full border border-border-strong rounded-lg py-2.25 pl-9 pr-15 font-dm-sans text-[13.5px] text-gris-estructura bg-surface-card transition-colors focus:border-azul-institucional disabled:bg-surface-bg disabled:text-ink-muted"
+    [value]="inputValue()"
+    [disabled]="disabled()"
+    placeholder="Buscar por CUI, nombre del proyecto o distrito…"
+    autocomplete="off"
+    (focus)="openDropdown()"
+    (input)="onInput($event)"
+    (keydown)="onKeydown($event)"
+    (change)="onValueChange($event)"
+  />
+
+  <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+    @if (open() && query().length > 0 && !disabled()) {
+      <button
+        type="button"
+        aria-label="Limpiar búsqueda"
+        class="w-6 h-6 rounded-md grid place-items-center border-0 bg-transparent text-ink-muted hover:bg-surface-bg hover:text-gris-estructura cursor-pointer"
+        (mousedown)="$event.preventDefault()"
+        (click)="onClearQuery($event)"
+      >
+        <app-icon name="close" [size]="13" />
+      </button>
+    }
+    <button
+      type="button"
+      aria-label="Desplegar lista de proyectos"
+      [disabled]="disabled()"
+      class="w-6 h-6 rounded-md grid place-items-center border-0 bg-transparent text-ink-muted hover:bg-surface-bg hover:text-azul-institucional cursor-pointer disabled:opacity-40"
+      (mousedown)="$event.preventDefault()"
+      (click)="toggleDropdown()"
+    >
+      <app-icon
+        name="chevron-down"
+        [size]="14"
+        class="transition-transform duration-150"
+        [class.rotate-180]="open()"
+      />
+    </button>
+  </div>
+
+  @if (open()) {
+    <div
+      [id]="listboxId"
+      role="listbox"
+      class="absolute left-0 right-0 top-[calc(100%+4px)] z-60 max-h-64 overflow-y-auto rounded-xl border border-border-base bg-surface-card shadow-xl py-1"
+    >
+      @for (p of visibleOptions(); track p.cui; let idx = $index) {
+        <button
+          type="button"
+          role="option"
+          [id]="listboxId + '-opt-' + p.cui"
+          [attr.aria-selected]="p.cui === selectedCui()"
+          class="w-full text-left px-3 py-2 border-0 border-b border-border-base/60 last:border-b-0 flex flex-col gap-0.5 cursor-pointer transition-colors"
+          [class.bg-azul-soft]="activeIndex() === idx || p.cui === selectedCui()"
+          [class.bg-surface-card]="activeIndex() !== idx && p.cui !== selectedCui()"
+          [class.hover:bg-azul-soft/70]="true"
+          (mousedown)="$event.preventDefault()"
+          (click)="selectProject(p)"
+        >
+          <div class="flex items-center gap-2 min-w-0">
+            <span
+              class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold bg-azul-soft text-azul-institucional-dark"
+            >
+              {{ p.cui }}
+            </span>
+            <span class="text-[13px] font-semibold text-gris-estructura truncate">
+              {{ p.nombre || p.corto }}
+            </span>
+          </div>
+          @if (formatLocation(p)) {
+            <span class="text-[11.5px] text-ink-muted truncate">
+              {{ formatLocation(p) }}
+            </span>
+          }
+        </button>
+      } @empty {
+        <div class="px-3 py-5 text-center text-[12.5px] text-ink-muted">
+          Sin proyectos coincidentes para «{{ query() }}»
+        </div>
+      }
+
+      @if (matchedProjects().length > visibleOptions().length) {
+        <div
+          class="px-3 py-1.5 text-[11.5px] text-ink-muted bg-surface-subtle border-t border-border-base text-center"
+        >
+          Mostrando {{ visibleOptions().length }} de {{ matchedProjects().length }} proyectos ·
+          escribe para acotar
+        </div>
+      }
+    </div>
   }
-</datalist>
+</div>
+
+@if (selectedProject(); as sp) {
+  <div
+    class="mt-1.5 rounded-lg bg-surface-subtle border border-border-base px-2.5 py-1.5 text-[12px] font-normal text-gris-estructura leading-snug"
+  >
+    <b>{{ sp.cui }}</b> · {{ sp.nombre || sp.corto }}
+    @if (formatLocation(sp)) {
+      <span class="text-ink-muted"> ({{ formatLocation(sp) }})</span>
+    }
+  </div>
+}

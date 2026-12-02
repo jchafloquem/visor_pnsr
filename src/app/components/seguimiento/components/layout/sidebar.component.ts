@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   signal,
@@ -88,21 +89,48 @@ const FALLBACK_DEMO_SECTIONS: readonly NavSectionConfig[] = [
 export class SspSidebarComponent {
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly pendingSegCount = input<number>(0);
   readonly criticalAlertsCount = input<number>(0);
 
   readonly isHovered = signal<boolean>(false);
+  readonly isDesktop = signal<boolean>(
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 768px)').matches
+      : true,
+  );
+
+  constructor() {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const mq = window.matchMedia('(min-width: 768px)');
+      const onChange = (e: MediaQueryListEvent) => {
+        this.isDesktop.set(e.matches);
+        if (e.matches && this.layout.navMode() !== 'oculto') {
+          this.layout.setNavPeek(false);
+        }
+      };
+      mq.addEventListener?.('change', onChange);
+      this.destroyRef.onDestroy(() => mq.removeEventListener?.('change', onChange));
+    }
+  }
 
   readonly isExpandedOverlay = computed<boolean>(() => {
+    if (!this.isDesktop()) return this.layout.navPeek();
     const mode = this.layout.navMode();
-    if (mode === 'iconos') return this.isHovered();
+    if (mode === 'iconos') {
+      return this.isHovered() || this.layout.activePopover() === 'navMode';
+    }
     if (mode === 'oculto') return this.layout.navPeek();
     return false;
   });
 
   readonly isCompactIcons = computed<boolean>(
-    () => this.layout.navMode() === 'iconos' && !this.isHovered(),
+    () =>
+      this.isDesktop() &&
+      this.layout.navMode() === 'iconos' &&
+      !this.isHovered() &&
+      this.layout.activePopover() !== 'navMode',
   );
 
   readonly navModes: readonly {
@@ -170,9 +198,23 @@ export class SspSidebarComponent {
   }
 
   onMouseLeave(): void {
+    if (this.layout.activePopover() === 'navMode') {
+      return;
+    }
     this.isHovered.set(false);
-    if (this.layout.navMode() === 'oculto' && this.layout.navPeek()) {
+    if (this.isDesktop() && this.layout.navMode() === 'oculto' && this.layout.navPeek()) {
       this.layout.setNavPeek(false);
+    }
+  }
+
+  onFocusOut(event: FocusEvent): void {
+    const current = event.currentTarget as HTMLElement | null;
+    const next = event.relatedTarget as Node | null;
+    if (current && next && current.contains(next)) {
+      return;
+    }
+    if (this.layout.activePopover() !== 'navMode') {
+      this.isHovered.set(false);
     }
   }
 }

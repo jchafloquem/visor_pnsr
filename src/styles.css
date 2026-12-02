@@ -95,3 +95,9 @@
 .material-icons {
   translate: no !important;
 }
+
+/* Accesibilidad WCAG 2.1 AA: foco visible unificado en el módulo Seguimiento */
+app-seguimiento :is(button, a, input, select, textarea, summary, [role='button'], [tabindex='0']):focus-visible {
+  outline: 2px solid var(--color-azul-institucional);
+  outline-offset: 2px;
+}
