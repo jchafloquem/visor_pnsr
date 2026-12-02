@@ -91,8 +91,12 @@
       <tbody>
         @for (row of displayedRows(); track row.p.cui) {
           <tr
+            tabindex="0"
+            role="button"
             class="cursor-pointer hover:bg-azul-soft/50 transition-colors"
             (click)="openSeguimiento(row.p.cui)"
+            (keydown.enter)="openSeguimiento(row.p.cui)"
+            (keydown.space)="$event.preventDefault(); openSeguimiento(row.p.cui)"
           >
             <td class="py-2.75 px-3 border-b border-border-base align-top">
               <b>{{ row.p.nombre }}</b>
@@ -134,17 +138,19 @@
             <td class="py-2.75 px-3 border-b border-border-base align-top whitespace-nowrap">
               <div class="flex items-center gap-1.5">
                 @if (auth.canEditUnit(row.p.uo)) {
-                  <span
-                    class="inline-flex items-center py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold bg-azul-institucional text-white"
+                  <button
+                    type="button"
+                    class="inline-flex items-center py-1.5 px-2.5 text-[12px] rounded-lg font-semibold bg-azul-institucional text-white border-0 cursor-pointer hover:bg-azul-institucional-dark transition-colors"
+                    (click)="$event.stopPropagation(); openSeguimiento(row.p.cui)"
                   >
                     {{ row.ok ? 'Actualizar' : 'Registrar' }}
-                  </span>
+                  </button>
                 } @else {
                   <span class="text-azul-institucional font-bold text-[12.5px]">Ver →</span>
                 }
                 <button
                   type="button"
-                  class="py-1.25 px-2.25 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                  class="py-1.25 px-2.25 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                   (click)="openProyeccionMensual(row.p.cui, $event)"
                 >
                   Proyección {{ v12.menWin().mes.slice(0, 3) }}.

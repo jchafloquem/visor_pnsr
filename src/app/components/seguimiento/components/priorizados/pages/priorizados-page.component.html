@@ -211,14 +211,14 @@
               >
                 <button
                   type="button"
-                  class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50 mr-1"
+                  class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50 mr-1"
                   (click)="openPriorizadoDrawer(row.p.cui, 'edit')"
                 >
                   Cambiar
                 </button>
                 <button
                   type="button"
-                  class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-transparent text-azul-institucional border-0 hover:bg-azul-soft/50"
+                  class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-transparent text-azul-institucional border-0 hover:bg-azul-soft/50"
                   (click)="openPriorizadoDrawer(row.p.cui, 'out')"
                 >
                   Retirar
@@ -236,7 +236,7 @@
 <div class="flex gap-3.5 flex-wrap items-stretch">
   <!-- Timeline History -->
   <section
-    class="bg-surface-card border border-border-base rounded-lg shadow-[0_1px_2px_rgba(15,35,60,0.05)] flex-[1_1_380px] overflow-hidden"
+    class="bg-surface-card border border-border-base rounded-lg shadow-[0_1px_2px_rgba(15,35,60,0.05)] min-w-0 flex-[1_1_280px] overflow-hidden"
   >
     <div class="flex items-center justify-between gap-2.5 pt-4 px-4.5 pb-1">
       <h2 class="m-0 text-[16px] font-bold">Historial de cambios</h2>
@@ -266,7 +266,7 @@
 
   <!-- Non-prioritized list -->
   <section
-    class="bg-surface-card border border-border-base rounded-lg shadow-[0_1px_2px_rgba(15,35,60,0.05)] flex-[1_1_380px] overflow-hidden"
+    class="bg-surface-card border border-border-base rounded-lg shadow-[0_1px_2px_rgba(15,35,60,0.05)] min-w-0 flex-[1_1_280px] overflow-hidden"
   >
     <div class="flex items-center justify-between gap-2.5 pt-4 px-4.5 pb-1">
       <h2 class="m-0 text-[16px] font-bold">
@@ -284,7 +284,7 @@
             class="flex items-center gap-3 py-2.5 px-4.5 border-b border-border-base last:border-b-0"
           >
             <span class="flex-1 min-w-0">
-              <b class="block truncate">{{ p.corto }}</b>
+              <b class="block leading-snug">{{ p.corto }}</b>
               <div class="text-[12px] text-ink-muted">
                 {{ auth.formatAreaLabel(p.uo) }} · {{ p.etapa }}
               </div>
@@ -292,7 +292,7 @@
             @if (auth.canPrioritize()) {
               <button
                 type="button"
-                class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer inline-flex items-center gap-1 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                 (click)="openPriorizadoDrawer(p.cui, 'nuevo')"
               >
                 <app-icon name="star" [size]="12" /> Incluir
@@ -372,7 +372,7 @@
               (change)="toggleMultiCui(p.cui, $event)"
             />
             <span class="flex-1 min-w-0">
-              <b class="block truncate">{{ p.corto }}</b>
+              <b class="block leading-snug">{{ p.corto }}</b>
               <span class="text-[12px] text-ink-muted">
                 CUI {{ p.cui }} · {{ auth.formatAreaLabel(p.uo) }} · {{ p.dist }}, {{ p.dep }} · {{ p.etapa }}
               </span>

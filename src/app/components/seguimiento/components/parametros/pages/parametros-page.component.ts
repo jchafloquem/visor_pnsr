@@ -9,6 +9,7 @@ import {
 } from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
+import { ProjectPickerComponent } from '../../shared/ui/project-picker/project-picker.component';
 import { RiskMatrixComponent } from '../../shared/ui/risk-matrix.component';
 import { HttpProyectosRepository } from '../../cartera/data-access/http-proyectos.repository';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
@@ -27,7 +28,7 @@ import {
 @Component({
   selector: 'app-parametros-page',
   standalone: true,
-  imports: [RouterLink, RiskMatrixComponent],
+  imports: [RouterLink, ProjectPickerComponent, RiskMatrixComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './parametros-page.component.html',
@@ -120,7 +121,7 @@ export class ParametrosPageComponent {
 
   constructor() {
     effect(() => {
-      if (this.auth.hasBackendSession() && this.auth.isUpp()) {
+      if (this.auth.hasBackendSession() && this.auth.hasPermission('parametros.ver')) {
         this.refreshLotes();
       }
     });

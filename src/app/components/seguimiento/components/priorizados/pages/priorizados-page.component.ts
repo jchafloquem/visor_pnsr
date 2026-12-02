@@ -19,7 +19,10 @@ import { PriorizadoTipo, ProyectoSsp, UNIDADES_OPERATIVAS } from '../../cartera/
   standalone: true,
   imports: [RouterLink, CdkTrapFocus, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
+  host: {
+    class: 'flex flex-col gap-4.5 w-full min-w-0',
+    '(document:keydown.escape)': 'onEscape()',
+  },
   templateUrl: './priorizados-page.component.html',
   styleUrl: './priorizados-page.component.css',
 })
@@ -30,6 +33,12 @@ export class PriorizadosPageComponent {
   readonly v12 = inject(SspV12FeaturesService);
 
   readonly unidades = UNIDADES_OPERATIVAS;
+
+  onEscape(): void {
+    if (this.multiOpen()) {
+      this.closeMultiModal();
+    }
+  }
   readonly metasList = [
     'Culminar la obra',
     'Aprobar el expediente técnico',

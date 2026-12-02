@@ -1,13 +1,13 @@
 @if (project(); as p) {
   <!-- Drawer Header (.dh) -->
   <div
-    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_72%,var(--color-celeste-agua)_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
+    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_75%,#09569e_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
   >
-    <div>
+    <div class="flex-1 min-w-0">
       @if (previousDrawer(); as prev) {
         <button
           type="button"
-          class="inline-flex items-center gap-1.25 bg-white/16 border border-white/28 text-white py-1.25 px-2.75 rounded-[7px] text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
+          class="inline-flex items-center gap-1.25 bg-white/16 border border-white/28 text-white py-1.25 px-2.75 rounded-lg text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
           (click)="goBack()"
         >
           <app-icon name="chevron-left" [size]="16" />
@@ -23,7 +23,7 @@
     </div>
     <button
       type="button"
-      class="bg-white/15 border-0 text-white w-9 h-9 rounded-[7px] cursor-pointer text-[20px] flex items-center justify-center hover:bg-white/25"
+      class="bg-white/15 border border-white/25 text-white w-9 h-9 rounded-lg cursor-pointer shrink-0 grid place-items-center transition-colors hover:bg-white/28"
       aria-label="Cerrar"
       (click)="close()"
     >
@@ -89,7 +89,7 @@
           [value]="detValue()"
           [disabled]="readOnly()"
           placeholder="Ej.: se presentó la valorización N.º 10 con HT…"
-          class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
+          class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
           (input)="onDetInput($event)"
         ></textarea>
       </label>
@@ -152,7 +152,7 @@
       </label>
       <button
         type="button"
-        class="mt-2 py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1 bg-transparent text-azul-institucional border-0 hover:bg-azul-soft/50"
+        class="mt-2 py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer inline-flex items-center gap-1 bg-transparent text-azul-institucional border-0 hover:bg-azul-soft/50"
         (click)="openNewRisk()"
       >
         <app-icon name="plus" [size]="14" /> Registrar un riesgo nuevo
@@ -171,7 +171,7 @@
         <span>—</span>
       } @else {
         <label
-          class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+          class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         >
           Adjuntar archivo (informe, foto, HT)
           <input
@@ -199,7 +199,7 @@
                 type="date"
                 [value]="cfDraft()[cf.id] || cf.vence"
                 [disabled]="readOnly()"
-                class="border border-border-strong rounded-[7px] py-1 px-2 text-[12.5px] bg-surface-card text-gris-estructura"
+                class="border border-border-strong rounded-lg py-1 px-2 text-[12.5px] bg-surface-card text-gris-estructura"
                 (change)="onCfDateChange(cf.id, $event)"
               />
             </label>
@@ -228,7 +228,7 @@
     @if (!readOnly()) {
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
         (click)="saveSeguimiento()"
       >
         Guardar registro de la semana

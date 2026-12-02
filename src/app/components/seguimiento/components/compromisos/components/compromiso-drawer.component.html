@@ -1,13 +1,13 @@
 @if (draft(); as c) {
   <!-- Drawer Header (.dh) -->
   <div
-    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_72%,var(--color-celeste-agua)_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
+    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_75%,#09569e_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
   >
-    <div>
+    <div class="flex-1 min-w-0">
       @if (previousDrawer(); as prev) {
         <button
           type="button"
-          class="inline-flex items-center gap-1.25 bg-white/16 border border-white/28 text-white py-1.25 px-2.75 rounded-[7px] text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
+          class="inline-flex items-center gap-1.25 bg-white/16 border border-white/28 text-white py-1.25 px-2.75 rounded-lg text-[12.5px] font-semibold cursor-pointer mb-2 hover:bg-white/26"
           (click)="goBack()"
         >
           <app-icon name="chevron-left" [size]="16" />
@@ -24,7 +24,7 @@
 
     <button
       type="button"
-      class="bg-white/15 border-0 text-white w-9 h-9 rounded-[7px] cursor-pointer text-[20px] flex items-center justify-center hover:bg-white/25"
+      class="bg-white/15 border border-white/25 text-white w-9 h-9 rounded-lg cursor-pointer shrink-0 grid place-items-center transition-colors hover:bg-white/28"
       aria-label="Cerrar"
       (click)="close()"
     >
@@ -68,7 +68,7 @@
         Responsable
         <input
           type="text"
-          class="border rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+          class="border rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           [class.border-rojo-nacional]="submitted() && !c.resp.trim()"
           [class.border-border-strong]="!(submitted() && !c.resp.trim())"
           [attr.aria-invalid]="submitted() && !c.resp.trim()"
@@ -85,7 +85,7 @@
         Fecha compromiso
         <input
           type="date"
-          class="border rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+          class="border rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           [class.border-rojo-nacional]="submitted() && !c.f"
           [class.border-border-strong]="!(submitted() && !c.f)"
           [attr.aria-invalid]="submitted() && !c.f"
@@ -101,7 +101,7 @@
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Estado
         <select
-          class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           [value]="c.est"
           [disabled]="readOnly()"
           (change)="updateFieldFromEvent('est', $event)"
@@ -117,7 +117,7 @@
       Problema
       <textarea
         rows="3"
-        class="border rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
+        class="border rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
         [class.border-rojo-nacional]="submitted() && !c.prob.trim()"
         [class.border-border-strong]="!(submitted() && !c.prob.trim())"
         [attr.aria-invalid]="submitted() && !c.prob.trim()"
@@ -134,7 +134,7 @@
       Decisión o compromiso
       <textarea
         rows="3"
-        class="border rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
+        class="border rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
         [class.border-rojo-nacional]="submitted() && !c.dec.trim()"
         [class.border-border-strong]="!(submitted() && !c.dec.trim())"
         [attr.aria-invalid]="submitted() && !c.dec.trim()"
@@ -158,7 +158,7 @@
         <span>—</span>
       } @else {
         <label
-          class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+          class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         >
           Adjuntar evidencia y marcar cumplido
           <input
@@ -177,7 +177,7 @@
   >
     <button
       type="button"
-      class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+      class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
       (click)="openProjectDrawer(c.cui)"
     >
       Ver proyecto
@@ -186,7 +186,7 @@
     @if (!readOnly()) {
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
         (click)="saveCompromiso()"
       >
         Guardar

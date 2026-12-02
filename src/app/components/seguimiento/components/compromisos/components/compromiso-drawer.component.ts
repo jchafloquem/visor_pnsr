@@ -6,6 +6,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
@@ -44,18 +45,19 @@ export class CompromisoDrawerComponent {
     effect(() => {
       const id = this.compId();
       const cuiArg = this.initialCui();
-      const me = this.auth.currentUser();
+      const me = untracked(() => this.auth.currentUser());
       this.submitted.set(false);
+      this.evidenceArchivoId.set(null);
 
       if (id) {
-        const found = this.store.compromisos().find((c) => c.id === id);
+        const found = untracked(() => this.store.compromisos().find((c) => c.id === id));
         if (found) {
           this.draft.set(JSON.parse(JSON.stringify(found)) as CompromisoSsp);
           return;
         }
       }
 
-      const defaultCui = cuiArg || this.store.proyectos()[0]?.cui || '';
+      const defaultCui = cuiArg || untracked(() => this.store.proyectos()[0]?.cui || '');
       this.draft.set({
         id: '',
         cui: defaultCui,
@@ -66,7 +68,7 @@ export class CompromisoDrawerComponent {
         est: 'Pendiente',
         ev: '',
         por: me.id,
-        fr: this.auth.fechaCorte(),
+        fr: untracked(() => this.auth.fechaCorte()),
       });
     });
   }
@@ -86,6 +88,7 @@ export class CompromisoDrawerComponent {
     const p = this.store.getProject(c.cui);
     if (!p) return true;
     const me = this.auth.currentUser();
+    if (me.rol === 'lec' || me.rol === 'jefe') return true;
     return me.rol === 'reg' && !this.auth.canEditUnit(p.uo);
   });
 
@@ -110,9 +113,11 @@ export class CompromisoDrawerComponent {
     this.archivoService
       .upload(file, 'COMPROMISO', entidadId, 'ACTA')
       .subscribe((meta) => {
-        if (meta) {
-          this.evidenceArchivoId.set(meta.id);
+        if (!meta) {
+          this.layout.showToast('No se pudo subir la evidencia al servidor');
+          return;
         }
+        this.evidenceArchivoId.set(meta.id);
         this.draft.update((curr) =>
           curr ? { ...curr, ev: file.name, est: 'Cumplido' } : curr
         );

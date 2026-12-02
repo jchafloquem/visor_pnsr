@@ -6,6 +6,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
 import { formatDayHour, SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
@@ -89,14 +90,16 @@ export class SeguimientoDrawerComponent {
 
   constructor() {
     effect(() => {
-      const p = this.project();
+      const cui = this.cui();
+      const p = untracked(() => this.store.getProject(cui));
       if (!p) return;
-      const existingSeg = this.store.seguimientos()[p.cui];
+      const existingSeg = untracked(() => this.store.seguimientos()[p.cui]);
       this.fisValue.set(p.fis ?? 0);
       this.detValue.set(existingSeg?.det || '');
       this.checkedHitos.set({});
       this.reviewedRisks.set(false);
       this.evidenceFile.set('');
+      this.evidenceArchivoId.set(null);
       this.cfDraft.set({});
     });
   }
@@ -139,9 +142,12 @@ export class SeguimientoDrawerComponent {
     this.archivoService
       .upload(file, 'SEGUIMIENTO_SEMANAL', numericCui, 'INFORME_SEMANAL')
       .subscribe((meta) => {
-        if (meta) {
-          this.evidenceArchivoId.set(meta.id);
+        if (!meta) {
+          this.evidenceFile.set('');
+          this.layout.showToast('No se pudo subir la evidencia al servidor');
+          return;
         }
+        this.evidenceArchivoId.set(meta.id);
         this.layout.showToast('Evidencia adjuntada');
       });
   }

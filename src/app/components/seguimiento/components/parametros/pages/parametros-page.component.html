@@ -219,7 +219,7 @@
               <td class="py-2.75 px-3 border-b border-border-base">
                 <button
                   type="button"
-                  class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                  class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
                   (click)="removeException(exc.cui)"
                 >
                   Quitar
@@ -231,24 +231,20 @@
       </table>
     </div>
 
-    <div class="flex gap-2 items-end mt-3 flex-wrap">
-      <label
-        class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted max-w-90 flex-1"
+    <div class="flex gap-2 items-start mt-3 flex-wrap">
+      <div
+        class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted min-w-0 max-w-120 flex-1"
       >
-        Excepción para un proyecto
-        <select
-          class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[13.5px] text-gris-estructura bg-surface-card"
-          [value]="effectiveExcCui()"
-          (change)="onExcCuiChange($event)"
-        >
-          @for (p of availableExceptionProjects(); track p.cui) {
-            <option [value]="p.cui">{{ p.corto }} · CUI {{ p.cui }}</option>
-          }
-        </select>
-      </label>
+        <span>Excepción para un proyecto</span>
+        <app-project-picker
+          [projects]="availableExceptionProjects()"
+          [selectedCui]="effectiveExcCui()"
+          (cuiChange)="selectedExcCui.set($event)"
+        />
+      </div>
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="mt-5.5 py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         (click)="addException()"
       >
         Agregar
@@ -279,13 +275,13 @@
           type="text"
           [value]="newCategory()"
           placeholder="p. ej. Predios"
-          class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+          class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           (input)="onNewCategoryInput($event)"
         />
       </label>
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         (click)="addCategory()"
       >
         Agregar
@@ -314,7 +310,7 @@
           <span>Se abre el</span>
           <select
             [value]="v12.calendario().semA"
-            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('semA', $event)"
           >
             @for (d of diasSemanaOptions; track d.value) {
@@ -325,7 +321,7 @@
           <input
             type="time"
             [value]="v12.calendario().semAH"
-            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('semAH', $event)"
           />
         </div>
@@ -333,7 +329,7 @@
           <span>Cierra el</span>
           <select
             [value]="v12.calendario().semV"
-            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('semV', $event)"
           >
             @for (d of diasSemanaOptions; track d.value) {
@@ -344,7 +340,7 @@
           <input
             type="time"
             [value]="v12.calendario().semVH"
-            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('semVH', $event)"
           />
         </div>
@@ -356,7 +352,7 @@
           <span>Cierra</span>
           <select
             [value]="v12.calendario().menN"
-            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('menN', $event)"
           >
             @for (n of menDaysOptions; track n) {
@@ -367,7 +363,7 @@
           <input
             type="time"
             [value]="v12.calendario().menH"
-            class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('menH', $event)"
           />
         </div>
@@ -387,7 +383,7 @@
             step="1"
             [value]="params().atrPct ?? 80"
             aria-label="Umbral de atraso en porcentaje"
-            class="w-20 border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+            class="w-20 border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateAtrPct($event)"
           />
           <span>% de lo programado</span>
@@ -434,19 +430,19 @@
         type="datetime-local"
         [value]="v12.nowIso()"
         aria-label="Fecha y hora de prueba"
-        class="border border-border-strong rounded-[7px] py-1 px-2 bg-surface-card text-gris-estructura"
+        class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
         (change)="onRelojChange($event)"
       />
       <button
         type="button"
-        class="py-1.5 px-3 rounded-[7px] text-[12px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="py-1.5 px-3 rounded-lg text-[12px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         (click)="resetReloj('2026-11-18T10:00')"
       >
         Volver al 18/11/2026 10:00
       </button>
       <button
         type="button"
-        class="py-1.5 px-3 rounded-[7px] text-[12px] font-semibold cursor-pointer bg-transparent text-azul-institucional border-0 hover:underline"
+        class="py-1.5 px-3 rounded-lg text-[12px] font-semibold cursor-pointer bg-transparent text-azul-institucional border-0 hover:underline"
         (click)="resetReloj('real')"
       >
         Usar fecha y hora reales
@@ -497,12 +493,12 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-3 mb-3 pt-2 border-t border-border-base text-[12.5px]">
-      <label class="inline-flex items-center gap-2 text-ink-muted font-semibold">
+      <label class="inline-flex flex-wrap items-center gap-2 max-w-full text-ink-muted font-semibold">
         <span>Respaldo CSV oficial MEF (opcional):</span>
         <input
           type="file"
           accept=".csv"
-          class="text-[12px] font-normal"
+          class="max-w-full text-[12px] font-normal"
           (change)="onMefCsvSelected($event)"
         />
       </label>
