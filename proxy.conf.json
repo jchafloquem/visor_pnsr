@@ -16,11 +16,5 @@
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
-  },
-  "/api/v1": {
-    "target": "https://192.168.74.19",
-    "secure": false,
-    "changeOrigin": true,
-    "logLevel": "debug"
   }
 }
