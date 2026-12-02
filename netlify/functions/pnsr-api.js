@@ -1,3 +1,5 @@
+const DEFAULT_PNSR_API_BASE_URL = 'https://monitoreo.vivienda.gob.pe/api/v1';
+
 function json(statusCode, body) {
   return {
     statusCode,
@@ -57,7 +59,8 @@ function readBody(event) {
 }
 
 exports.handler = async (event) => {
-  const baseUrl = process.env.PNSR_API_BASE_URL?.replace(/\/+$/, '');
+  const configuredBaseUrl = process.env.PNSR_API_BASE_URL?.trim();
+  const baseUrl = (configuredBaseUrl || DEFAULT_PNSR_API_BASE_URL).replace(/\/+$/, '');
   try {
     const route = stripPrefix(event.path || '');
     if (event.httpMethod === 'GET' && route === '/health') {
@@ -65,7 +68,8 @@ exports.handler = async (event) => {
         success: true,
         data: {
           configured: {
-            apiBaseUrl: Boolean(process.env.PNSR_API_BASE_URL),
+            apiBaseUrl: true,
+            apiBaseUrlSource: configuredBaseUrl ? 'environment' : 'default',
             credentials: Boolean(process.env.PNSR_USUARIO && process.env.PNSR_CLAVE),
           },
           credentials: 'server-environment',
@@ -73,10 +77,6 @@ exports.handler = async (event) => {
         errors: [],
       });
     }
-    if (!baseUrl) {
-      return json(500, { success: false, errors: ['Configure PNSR_API_BASE_URL en las variables de entorno de Netlify.'] });
-    }
-
     if (event.httpMethod === 'POST' && route === '/auth/login') {
       return json(200, await login(baseUrl, readBody(event)));
     }

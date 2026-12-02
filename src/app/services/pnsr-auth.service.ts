@@ -83,7 +83,7 @@ export class PnsrAuthService {
       if (error.status === 401) return 'Usuario o clave SSP incorrectos.';
       if (error.status === 404) return 'No se encontró la ruta de autenticación PNSR.';
       if (error.status === 502) {
-        return 'HTTP 502: el proxy local o la API SSP no está disponible. Si usas ng serve, inicia también npm run start:pnsr-proxy y verifica http://localhost:4201/api/pnsr/health; alternativamente, detén ng serve y usa npm start con el puerto 4200 libre. En Netlify, revisa los logs de la función pnsr-api y que PNSR_API_BASE_URL apunte a la raíz de la API.';
+        return 'HTTP 502: el proxy local o la API SSP no está disponible. Si usas ng serve, inicia también npm run start:pnsr-proxy y verifica http://localhost:4201/api/pnsr/health; alternativamente, detén ng serve y usa npm start con el puerto 4200 libre. En Netlify, verifica /api/pnsr/health y los logs de la función pnsr-api. La URL SSP ya tiene un valor predeterminado; define PNSR_API_BASE_URL solo si necesitas sobrescribirlo.';
       }
       return `Error al autenticar con SSP (HTTP ${error.status}).`;
     }

@@ -15,7 +15,7 @@ export class PnsrApiService {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
-  async getMonitoreo(tipo = 1, pageSize = 50): Promise<PnsrProject[]> {
+  async getMonitoreo(tipo = 1, pageSize = 500): Promise<PnsrProject[]> {
     const cacheKey = `monitoreo:${tipo}:${pageSize}`;
     const cached = this.cache.get(cacheKey);
     if (cached instanceof Array) return cached;

@@ -80,7 +80,7 @@ export class PnsrMapService {
   }
 
   async load(): Promise<void> {
-    const raw = await this.api.getMonitoreo(1, 50);
+    const raw = await this.api.getMonitoreo(1, 500);
     const positioned: PnsrPositionedProject[] = [];
     let invalid = 0;
     for (const project of raw) {

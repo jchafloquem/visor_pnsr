@@ -49,4 +49,29 @@ describe('PnsrApiService', () => {
 
     expect(service.error()).toBe('Configure PNSR_USUARIO y PNSR_CLAVE.');
   });
+
+  it('carga en páginas de 500 y conserva los registros de la última página parcial', async () => {
+    const result = service.getMonitoreo();
+    await Promise.resolve();
+
+    const firstPage = http.expectOne((request) =>
+      request.urlWithParams.includes('/pnsr/monitoreo?')
+      && request.urlWithParams.includes('pageNumber=1')
+      && request.urlWithParams.includes('pageSize=500'));
+    firstPage.flush({
+      success: true,
+      data: Array.from({ length: 500 }, (_, index) => ({ idProyecto: index + 1 })),
+    });
+
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const lastPage = http.expectOne((request) =>
+      request.urlWithParams.includes('/pnsr/monitoreo?')
+      && request.urlWithParams.includes('pageNumber=2')
+      && request.urlWithParams.includes('pageSize=500'));
+    lastPage.flush({ success: true, data: [{ idProyecto: 501 }] });
+
+    expect(await result).toHaveLength(501);
+  });
 });

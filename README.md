@@ -121,8 +121,11 @@ proyectos consumiendo `tipo=1` de `/pnsr/monitoreo`.
 El panel **Proyectos PNSR** solicita el usuario y la contraseña antes de iniciar
 sesión. Los envía al proxy del mismo origen, que realiza `POST /auth/login`.
 El proyecto incluye un proxy serverless para Netlify en
-`netlify/functions/pnsr-api.js`. Configure las variables de respaldo como secretos
-del entorno de ejecución, no como variables públicas `VITE_*`/Angular:
+`netlify/functions/pnsr-api.js`. La URL SSP predeterminada es
+`https://monitoreo.vivienda.gob.pe/api/v1`; solo configura
+`PNSR_API_BASE_URL` como variable privada si necesitas sobrescribirla.
+Las credenciales de respaldo, si se usan, deben ser secretos del entorno de
+ejecución y nunca variables públicas `VITE_*`/Angular:
 
 ```text
 PNSR_API_BASE_URL=https://monitoreo.vivienda.gob.pe/api/v1
@@ -132,13 +135,12 @@ PNSR_CLAVE=clave_api
 
 Las credenciales ingresadas se usan solo en memoria para autenticar y renovar el
 token; se eliminan al cerrar sesión y no se guardan en localStorage ni sessionStorage.
-El proxy usa las variables privadas del entorno como respaldo cuando la solicitud no
-incluye credenciales. En local, puedes definirlas en `.env`; en Netlify, añádelas
-como variables privadas del sitio. No las incluyas en el código fuente ni en
-variables públicas de Angular.
+El proxy usa `PNSR_USUARIO` y `PNSR_CLAVE` del entorno como respaldo. En local,
+puedes definirlas en `.env`; en Netlify, añádelas como variables privadas del sitio.
+No las incluyas en el código fuente ni en variables públicas de Angular.
 
 Las rutas upstream configuradas son `POST /auth/login` y
-`GET /pnsr/monitoreo?tipo=1&pageNumber=1&pageSize=50`.
+`GET /pnsr/monitoreo?tipo=1&pageNumber=1&pageSize=500`.
 
 El frontend usa `environment.pnsrApiUrl`, cuyo valor por defecto es `/api/pnsr`.
 `public/_redirects` dirige esa ruta al proxy serverless. El proxy mantiene el token
@@ -163,7 +165,10 @@ Después del despliegue puede verificarse la configuración sin exponer credenci
 ```text
 GET /api/pnsr/health
 ```
-Debe devolver `configured.apiBaseUrl: true` y `configured.credentials: true`.
+Debe devolver `configured.apiBaseUrl: true`; `configured.apiBaseUrlSource` indica
+si la URL predeterminada (`default`) o la sobrescritura (`environment`) está en uso.
+`configured.credentials` solo será `true` si se definió el respaldo privado de
+credenciales; si no, ingresa las credenciales en el panel.
 Si la petición de
 proyectos devuelve 404, compruebe primero este endpoint y que `PNSR_API_BASE_URL`
 sea la raíz de la API SSP (sin `/auth/login` ni `/pnsr/monitoreo`).
