@@ -35,7 +35,7 @@
       }
       @case ('tbl') {
         <div class="overflow-x-auto mb-3">
-          <table class="w-full border-collapse table-fixed">
+          <table class="w-full min-w-[540px] border-collapse table-fixed">
             <colgroup>
               @for (colPct of getColPercentages(bk); track $index) {
                 <col [style.width.%]="colPct" />

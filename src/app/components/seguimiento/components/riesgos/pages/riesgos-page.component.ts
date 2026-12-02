@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SspAuthService } from '../../../core/auth/auth.service';
+import { LayoutStore } from '../../../core/layout/layout.store';
+import { IconComponent } from '../../shared/icons/icon.component';
 import { RiskTableComponent } from '../../shared/ui/risk-table.component';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
 import { NivelRiesgo, UNIDADES_OPERATIVAS } from '../../cartera/models/ssp.models';
@@ -9,7 +11,7 @@ import { isActiveRisk } from '../domain/risk.rules';
 @Component({
   selector: 'app-riesgos-page',
   standalone: true,
-  imports: [RouterLink, RiskTableComponent],
+  imports: [RouterLink, IconComponent, RiskTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './riesgos-page.component.html',
@@ -18,6 +20,7 @@ import { isActiveRisk } from '../domain/risk.rules';
 export class RiesgosPageComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
+  private readonly layout = inject(LayoutStore);
 
   readonly unidades = UNIDADES_OPERATIVAS;
   readonly filters = this.store.riskFilters;
@@ -48,6 +51,14 @@ export class RiesgosPageComponent {
 
   onEstadoChange(event: Event): void {
     this.store.updateRiskFilter('est', (event.target as HTMLSelectElement).value);
+  }
+
+  openNewRisk(): void {
+    this.layout.openDrawer({
+      kind: 'risk',
+      key: 'n-riesgos-' + Date.now(),
+      label: 'Volver a Riesgos',
+    });
   }
 
   readonly filteredRisks = computed(() => {

@@ -113,7 +113,7 @@
         @if (a.rk) {
           <button
             type="button"
-            class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+            class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
             (click)="openRisk(a.rk.id)"
           >
             Ver riesgo
@@ -121,7 +121,7 @@
         } @else if (auth.canEditUnit(a.p.uo) && a.hid !== undefined) {
           <button
             type="button"
-            class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+            class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
             (click)="openNewRisk(a)"
           >
             Registrar riesgo
@@ -129,7 +129,7 @@
         } @else if (a.k === 'A08' && auth.canEditUnit(a.p.uo)) {
           <button
             type="button"
-            class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+            class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
             (click)="openProject(a.p.cui)"
           >
             Revisar
@@ -137,7 +137,7 @@
         } @else {
           <button
             type="button"
-            class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+            class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
             (click)="openProject(a.p.cui)"
           >
             Ver proyecto

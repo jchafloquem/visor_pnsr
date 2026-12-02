@@ -50,7 +50,7 @@
     </label>
 
     <div
-      class="inline-flex border border-border-base rounded-[7px] overflow-hidden bg-surface-card self-start"
+      class="inline-flex border border-border-base rounded-lg overflow-hidden bg-surface-card self-start"
       role="group"
       aria-label="Tipo de ayuda memoria"
     >
@@ -81,14 +81,14 @@
     <div class="flex gap-2 flex-wrap">
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         (click)="previewAyudaMemoria()"
       >
         <app-icon name="eye" [size]="16" /> Ver en pantalla
       </button>
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
         [disabled]="exportingKey() !== null"
         (click)="downloadAmPdf()"
       >
@@ -121,14 +121,14 @@
     <div class="flex gap-2 flex-wrap">
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         (click)="copyExcelTable('cart')"
       >
         <app-icon name="copy" [size]="16" /> Copiar para Excel
       </button>
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
         [disabled]="exportingKey() !== null"
         (click)="downloadExcel('cart')"
       >
@@ -162,14 +162,14 @@
     <div class="flex gap-2 flex-wrap">
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
         (click)="copyExcelTable('risk')"
       >
         <app-icon name="copy" [size]="16" /> Copiar para Excel
       </button>
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
         [disabled]="exportingKey() !== null"
         (click)="downloadExcel('risk')"
       >
@@ -204,14 +204,14 @@
       <div class="flex gap-2 flex-wrap">
         <button
           type="button"
-          class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+          class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
           (click)="copyExcelTable('mira')"
         >
           <app-icon name="copy" [size]="16" /> Copiar para Excel
         </button>
         <button
           type="button"
-          class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
+          class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
           [disabled]="exportingKey() !== null"
           (click)="downloadExcel('mira')"
         >
@@ -246,7 +246,7 @@
     <div class="flex gap-2 flex-wrap mt-3">
       <input
         type="text"
-        class="flex-[1_1_200px] border border-border-strong rounded-[7px] py-2.25 px-2.75 font-mono text-[13.5px] uppercase text-gris-estructura bg-surface-card"
+        class="flex-[1_1_200px] border border-border-strong rounded-lg py-2.25 px-2.75 font-mono text-[13.5px] uppercase text-gris-estructura bg-surface-card"
         [value]="verifyCode()"
         placeholder="PNSR-AME-1A2B3C4D"
         aria-label="Código de verificación"
@@ -254,7 +254,7 @@
       />
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[7px] font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
         (click)="verifyDocument()"
       >
         Verificar
@@ -341,7 +341,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (x of visibleTraces().slice(0, 8); track x.cod) {
+            @for (x of visibleTraces().slice(0, 8); track x.cod + '-' + $index) {
               <tr>
                 <td
                   class="py-2.75 px-3 border-b border-border-base whitespace-nowrap align-top"

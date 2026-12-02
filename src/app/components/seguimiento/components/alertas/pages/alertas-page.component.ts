@@ -53,7 +53,7 @@ export class AlertasPageComponent {
         label: 'Altas',
         sub: 'Esta semana',
         count: all.filter((a) => a.sev === 'Alta').length,
-        valueClass: 'text-risk-mid',
+        valueClass: 'text-risk-mid-text',
       },
       {
         sev: 'Media',

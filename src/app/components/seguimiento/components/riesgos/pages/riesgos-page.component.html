@@ -14,6 +14,16 @@
       abrirlo.
     </p>
   </div>
+  @if (auth.canCreateRisk()) {
+    <button
+      type="button"
+      class="inline-flex items-center gap-1.75 py-2.5 px-4 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 shadow-sm transition-colors hover:bg-azul-institucional-dark shrink-0"
+      (click)="openNewRisk()"
+    >
+      <app-icon name="plus" [size]="16" />
+      {{ auth.isUpp() ? 'Notificar riesgo' : 'Registrar riesgo' }}
+    </button>
+  }
 </div>
 
 <!-- UO Chips -->
@@ -60,12 +70,12 @@
       type="search"
       [value]="filters().q"
       placeholder="Proyecto, código o texto"
-      class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+      class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
       (input)="onSearchInput($event)"
     />
   </label>
 
-  <div class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted flex-[3_1_380px]">
+  <div class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted min-w-0 flex-[3_1_280px]">
     Nivel
     <div class="flex gap-1.5 flex-wrap">
       @for (opt of nivelOptions; track opt.value) {
@@ -89,7 +99,7 @@
   <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted flex-[1_1_170px]">
     Estado
     <select
-      class="border border-border-strong rounded-[7px] py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+      class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
       [value]="filters().est"
       (change)="onEstadoChange($event)"
     >
@@ -115,7 +125,7 @@
     </span>
     <button
       type="button"
-      class="py-1.5 px-2.5 text-[12px] rounded-[7px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
+      class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
       (click)="store.clearMatrixAndCatFilters()"
     >
       Quitar filtro

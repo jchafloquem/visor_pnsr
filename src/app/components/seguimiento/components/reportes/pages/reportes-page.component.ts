@@ -136,6 +136,10 @@ export class ReportesPageComponent {
   }
 
   copyExcelTable(kind: 'cart' | 'risk' | 'mira'): void {
+    if (this.auth.isLector()) {
+      this.layout.showToast('El perfil de solo lectura no puede exportar tablas');
+      return;
+    }
     const spec = this.buildSpec(kind);
     const kindCode: ExportKindCode = kind === 'cart' ? 'CAR' : kind === 'risk' ? 'MRZ' : 'MIR';
     const rows = [spec.head, ...spec.rows];
@@ -160,6 +164,10 @@ export class ReportesPageComponent {
   }
 
   async downloadExcel(kind: 'cart' | 'risk' | 'mira'): Promise<void> {
+    if (this.auth.isLector()) {
+      this.layout.showToast('El perfil de solo lectura no puede descargar reportes');
+      return;
+    }
     if (this.exportingKey()) return;
     this.exportingKey.set(kind);
     try {

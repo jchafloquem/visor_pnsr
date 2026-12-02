@@ -53,7 +53,8 @@ export function lvlOfRisk(
 }
 
 export function isActiveRisk(r: Pick<RiesgoSsp, 'estado'>): boolean {
-  return !['Cerrado', 'Propuesto', 'Rechazado'].includes(r.estado);
+  const st = (r.estado || '').trim().toLowerCase();
+  return !['cerrado', 'propuesto', 'rechazado'].includes(st);
 }
 
 export function projectRiskLevel(

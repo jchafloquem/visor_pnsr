@@ -6,6 +6,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { CatalogosStore } from '../../../core/api/catalogos.store';
 import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
@@ -95,22 +96,31 @@ export class RiesgoDrawerComponent {
     'Cerrado',
   ];
 
+  private lastLoadedRiskId: string | null = null;
+
   constructor() {
+    effect(() => {
+      const id = this.riskId();
+      if (id && this.auth.hasBackendSession() && this.lastLoadedRiskId !== id) {
+        this.lastLoadedRiskId = id;
+        this.store.loadRiesgoDetalle(id);
+      } else if (!id) {
+        this.lastLoadedRiskId = null;
+      }
+    });
+
     effect(() => {
       const id = this.riskId();
       const cuiArg = this.initialCui();
       const hitoArg = this.initialHitoId() || '';
-      const me = this.auth.currentUser();
+      const me = untracked(() => this.auth.currentUser());
 
       this.activeStep.set(1);
       this.rejectReason.set('');
       this.observeComment.set('');
 
       if (id) {
-        if (this.auth.hasBackendSession()) {
-          this.store.loadRiesgoDetalle(id);
-        }
-        const found = this.store.riesgos().find((r) => r.id === id);
+        const found = untracked(() => this.store.riesgos().find((r) => r.id === id));
         if (found) {
           const clone = JSON.parse(JSON.stringify(found)) as RiesgoSsp;
           this.draft.set(clone);
@@ -120,10 +130,11 @@ export class RiesgoDrawerComponent {
         }
       }
 
+      const proyectos = untracked(() => this.store.proyectos());
       const defaultProj =
-        (cuiArg ? this.store.getProject(cuiArg) : null) ||
-        this.store.proyectos().find((p) => this.auth.canEditUnit(p.uo)) ||
-        this.store.proyectos()[0];
+        (cuiArg ? untracked(() => this.store.getProject(cuiArg)) : null) ||
+        proyectos.find((p) => this.auth.canEditUnit(p.uo)) ||
+        proyectos[0];
 
       const isSug = hitoArg.startsWith('sug:');
       const sugIdx = isSug ? +hitoArg.slice(4) : -1;
@@ -468,6 +479,10 @@ export class RiesgoDrawerComponent {
     this.archivoService
       .upload(file, 'PLAN_ACCION', currentCui, 'OFICIO')
       .subscribe((meta) => {
+        if (!meta) {
+          this.layout.showToast('No se pudo subir la evidencia al servidor');
+          return;
+        }
         this.draft.update((curr) => {
           if (!curr) return curr;
           const acc = curr.acc.map((a, i) =>
@@ -477,7 +492,7 @@ export class RiesgoDrawerComponent {
                   ev: file.name,
                   av: 100,
                   est: 'Atendida' as const,
-                  archivoEvidenciaId: meta?.id ?? null,
+                  archivoEvidenciaId: meta.id,
                 }
               : a
           );

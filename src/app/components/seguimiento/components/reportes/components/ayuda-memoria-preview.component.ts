@@ -40,11 +40,11 @@ export class AyudaMemoriaPreviewComponent {
       case 'C00000':
         return 'bg-rojo-nacional';
       case 'ED7D31':
-        return 'bg-risk-mid';
+        return 'bg-risk-mid-bg text-risk-mid-text';
       case 'FFC000':
-        return 'bg-amarillo-progreso';
+        return 'bg-amarillo-progreso text-gris-estructura';
       case '70AD47':
-        return 'bg-verde-eficiencia';
+        return 'bg-risk-low-bg text-risk-low-text';
       default:
         return '';
     }
