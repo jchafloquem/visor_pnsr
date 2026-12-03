@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, forkJoin, map, Observable, of } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { environment } from '../../../../../../environments/environment';
 import {
   AlertasResumenApiResponse,
@@ -87,14 +87,46 @@ export class HttpProyectosRepository implements ProyectosRepository {
     return Boolean(this.http && this.auth.hasBackendSession());
   }
 
+  private fetchAllProyectos(): Observable<PagedApiResult<ProyectoResumenApiDto> | null> {
+    if (!this.http) return of(null);
+    const pageSize = 2000;
+    return this.http
+      .get<PagedApiResult<ProyectoResumenApiDto>>(`${this.apiBase}/proyectos?page=1&pageSize=${pageSize}`)
+      .pipe(
+        switchMap((first) => {
+          if (!first || first.items.length >= first.totalCount) return of(first);
+          const totalPages = Math.ceil(first.totalCount / Math.max(1, first.pageSize || pageSize));
+          const rest: Observable<PagedApiResult<ProyectoResumenApiDto> | null>[] = [];
+          for (let page = 2; page <= totalPages; page++) {
+            rest.push(
+              this.http!
+                .get<PagedApiResult<ProyectoResumenApiDto>>(
+                  `${this.apiBase}/proyectos?page=${page}&pageSize=${first.pageSize || pageSize}`
+                )
+                .pipe(catchError(() => of(null)))
+            );
+          }
+          if (!rest.length) return of(first);
+          return forkJoin(rest).pipe(
+            map((pages) => ({
+              ...first,
+              items: [
+                ...first.items,
+                ...pages.flatMap((p) => p?.items ?? []),
+              ],
+            }))
+          );
+        }),
+        catchError(() => of(null))
+      );
+  }
+
   hydrateFromApi(): Observable<HydratedApiBundle | null> {
     if (!this.canCallApi || !this.http) return of(null);
 
     const canReadParams = this.auth.hasPermission('parametros.ver');
     return forkJoin({
-      proyectos: this.http
-        .get<PagedApiResult<ProyectoResumenApiDto>>(`${this.apiBase}/proyectos?page=1&pageSize=1000`)
-        .pipe(catchError(() => of(null))),
+      proyectos: this.fetchAllProyectos(),
       riesgos: this.http
         .get<RiesgoResumenApiDto[]>(`${this.apiBase}/riesgos`)
         .pipe(catchError(() => of(null))),
