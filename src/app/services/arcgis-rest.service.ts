@@ -7,6 +7,7 @@ import type Geometry from 'ol/geom/Geometry';
 import { bbox } from 'ol/loadingstrategy';
 import ImageLayer from 'ol/layer/Image';
 import VectorLayer from 'ol/layer/Vector';
+import type BaseLayer from 'ol/layer/Base';
 import { get as getProjection } from 'ol/proj';
 import ImageArcGISRest from 'ol/source/ImageArcGISRest';
 import { Circle as CircleStyle, Fill, Stroke, Style } from 'ol/style';
@@ -23,23 +24,33 @@ export const COEN_FEN_2027_MAPSERVER_URL =
   'https://sigrid.cenepred.gob.pe/arcgis/rest/services/sectores/COEN_FEN_2027/MapServer';
 export const IDEP_IMAGENES_MAPSERVER_URL =
   'https://www.idep.gob.pe/geoportal/rest/services/IMAGENES';
-export const VIVIENDAS_RURALES_COARSE_RESOLUTION = 1200;
+export const DEFAULT_ARCGIS_FEATURE_COARSE_RESOLUTION = 1200;
 
-export interface ArcGISRestError {
+export type ArcGISRestError = {
   code: number;
   message: string;
   details?: string[];
-}
+};
 
-export interface ArcGISServiceMetadata {
+export type ArcGISServiceLayerMetadata = {
+  id: number;
+  name: string;
+  type?: string;
+  parentLayerId?: number;
+  subLayerIds?: number[];
+  defaultVisibility?: boolean;
+  objectIdField?: string;
+};
+
+export type ArcGISServiceMetadata = {
   currentVersion?: number;
   serviceDescription?: string;
-  layers?: Array<{ id: number; name: string; type?: string }>;
+  layers?: ArcGISServiceLayerMetadata[];
   error?: ArcGISRestError;
   [key: string]: unknown;
-}
+};
 
-export interface ArcGISMapServerLegendResponse {
+export type ArcGISMapServerLegendResponse = {
   layers?: Array<{
     layerId?: number;
     layerName: string;
@@ -50,9 +61,9 @@ export interface ArcGISMapServerLegendResponse {
     }>;
   }>;
   error?: ArcGISRestError;
-}
+};
 
-export interface ArcGISFeatureSet<T> {
+export type ArcGISFeatureSet<T> = {
   features?: Array<{
     attributes: T;
     geometry?: EsriJSONGeometry;
@@ -61,9 +72,9 @@ export interface ArcGISFeatureSet<T> {
   fields?: Array<{ name: string; type: string; alias?: string }>;
   count?: number;
   error?: ArcGISRestError;
-}
+};
 
-export interface ArcGISQueryOptions {
+export type ArcGISQueryOptions = {
   where?: string;
   outFields?: string | string[];
   returnGeometry?: boolean;
@@ -76,37 +87,58 @@ export interface ArcGISQueryOptions {
   geometryType?: string;
   inSR?: number;
   spatialRel?: string;
-}
+};
 
-export interface PeruAdministrativeOption {
+export type PeruAdministrativeOption = {
   code: string;
   name: string;
   parentCode?: string;
-}
+};
 
-export interface PeruAdministrativeCatalog {
+export type PeruAdministrativeCatalog = {
   departments: PeruAdministrativeOption[];
   provinces: PeruAdministrativeOption[];
   districts: PeruAdministrativeOption[];
-}
+};
 
-export interface ViviendasRuralesLayerOptions {
-  title: string;
-  color: string;
-  zIndex: number;
-}
-
-export interface ArcGISMapServerLayerOptions {
+export type ArcGISMapServerLayerOptions = {
   title: string;
   zIndex: number;
-  subLayerId?: number;
   visible?: boolean;
-}
+};
+
+export type ArcGISFeatureServerLayerOptions = ArcGISMapServerLayerOptions & {
+  color: string;
+  coarseResolution?: number;
+  pageSize?: number;
+  maxPages?: number;
+  objectIdField?: string;
+};
+
+export type ArcGISServiceDiscoveryOptions = {
+  zIndex?: number;
+  visible?: boolean;
+  color?: string;
+  coarseResolution?: number;
+  pageSize?: number;
+  maxPages?: number;
+  objectIdField?: string;
+};
+
+export type ArcGISDiscoveredLayer = {
+  id: number;
+  name: string;
+  serviceUrl: string;
+  layer: BaseLayer;
+};
 
 @Injectable({ providedIn: 'root' })
 export class ArcGISRestService {
   private readonly http = inject(HttpClient);
   private peruAdministrativeCatalog$?: Observable<PeruAdministrativeCatalog>;
+  private readonly defaultFeaturePageSize = 500;
+  private readonly defaultFeaturePageLimit = 3;
+  private readonly defaultCoarseResolution = DEFAULT_ARCGIS_FEATURE_COARSE_RESOLUTION;
 
   getPeruAdministrativeCatalog(): Observable<PeruAdministrativeCatalog> {
     if (this.peruAdministrativeCatalog$) return this.peruAdministrativeCatalog$;
@@ -167,6 +199,52 @@ export class ArcGISRestService {
     );
   }
 
+  /**
+   * Discovers leaf layers from a MapServer or FeatureServer and creates the
+   * corresponding OpenLayers layers without requiring configured layer IDs.
+   */
+  discoverServiceLayers(
+    serviceUrl: string,
+    options: ArcGISServiceDiscoveryOptions = {}
+  ): Observable<ArcGISDiscoveredLayer[]> {
+    const rootUrl = this.normalizeServiceRootUrl(serviceUrl);
+    const isMapServer = /\/MapServer$/i.test(rootUrl);
+
+    return this.getServiceMetadata(rootUrl).pipe(
+      map(metadata => (metadata.layers ?? [])
+        .filter(layer => !isMapServer || (
+          !layer.subLayerIds?.length && layer.type?.toLowerCase() !== 'group layer'
+        ))
+        .map(layerMetadata => {
+          const layerUrl = `${rootUrl}/${layerMetadata.id}`;
+          const title = layerMetadata.name;
+          const layer = isMapServer
+            ? this.createMapServerLayer(layerUrl, {
+              title,
+              zIndex: options.zIndex ?? 0,
+              visible: options.visible ?? layerMetadata.defaultVisibility ?? false,
+            })
+            : this.createFeatureServerLayer(rootUrl, layerMetadata.id, {
+              title,
+              color: options.color ?? '#2563eb',
+              zIndex: options.zIndex ?? 0,
+              visible: options.visible ?? layerMetadata.defaultVisibility ?? false,
+              coarseResolution: options.coarseResolution,
+              pageSize: options.pageSize,
+              maxPages: options.maxPages,
+              objectIdField: options.objectIdField ?? layerMetadata.objectIdField,
+            });
+          layer.set('id', layerMetadata.id);
+          return {
+            id: layerMetadata.id,
+            name: title,
+            serviceUrl: layerUrl,
+            layer,
+          };
+        }))
+    );
+  }
+
   getMapServerLegend(serviceUrl: string): Observable<ArcGISMapServerLegendResponse> {
     const url = `${this.normalizeUrl(serviceUrl)}/legend`;
     const params = new HttpParams().set('f', 'json');
@@ -174,20 +252,6 @@ export class ArcGISRestService {
     return this.http.get<ArcGISMapServerLegendResponse>(url, { params }).pipe(
       map(response => this.assertSuccess(response))
     );
-  }
-
-  getViviendasRuralesMetadata(): Observable<ArcGISServiceMetadata> {
-    return this.getServiceMetadata(VIVIENDAS_RURALES_FEATURE_SERVER_URL);
-  }
-
-  queryViviendasRurales<T extends Record<string, unknown>>(
-    layerId: number,
-    options: ArcGISQueryOptions = {}
-  ): Observable<ArcGISFeatureSet<T>> {
-    return this.queryFeatures<T>(VIVIENDAS_RURALES_FEATURE_SERVER_URL, layerId, {
-      resultRecordCount: options.returnCountOnly ? undefined : 100,
-      ...options,
-    });
   }
 
   queryFeatures<T extends Record<string, unknown>>(
@@ -256,10 +320,30 @@ export class ArcGISRestService {
       .filter(option => option.code && option.name);
   }
 
-  createViviendasRuralesLayer(
+  createFeatureServerLayer(
+    serviceUrl: string,
     layerId: number,
-    options: ViviendasRuralesLayerOptions
+    options: ArcGISFeatureServerLayerOptions
   ): VectorLayer<VectorSource<Feature<Geometry>>> {
+    const rootUrl = this.normalizeServiceRootUrl(serviceUrl);
+    if (!/\/FeatureServer$/i.test(rootUrl)) {
+      throw new Error('ArcGIS FeatureServer URL must end with /FeatureServer.');
+    }
+    if (!Number.isInteger(layerId) || layerId < 0) {
+      throw new Error('ArcGIS REST layerId must be a non-negative integer.');
+    }
+
+    const pageSize = options.pageSize ?? this.defaultFeaturePageSize;
+    const maxPages = options.maxPages ?? this.defaultFeaturePageLimit;
+    const coarseResolution = options.coarseResolution ?? this.defaultCoarseResolution;
+    const objectIdField = options.objectIdField ?? 'OBJECTID';
+    if (!Number.isInteger(pageSize) || pageSize <= 0 ||
+      !Number.isInteger(maxPages) || maxPages <= 0 ||
+      !Number.isFinite(coarseResolution) || coarseResolution <= 0 ||
+      !objectIdField.trim()) {
+      throw new Error('ArcGIS FeatureServer layer paging options must be positive and valid.');
+    }
+
     const format = new EsriJSON();
     let source: VectorSource<Feature<Geometry>>;
     source = new VectorSource<Feature<Geometry>>({
@@ -283,18 +367,19 @@ export class ArcGISRestService {
             spatialRel: 'esriSpatialRelIntersects',
           });
           let responses: ArcGISFeatureSet<Record<string, unknown>>[];
-          if (resolution >= VIVIENDAS_RURALES_COARSE_RESOLUTION) {
+          if (resolution >= coarseResolution) {
             const quadrants = this.splitExtentIntoQuadrants(extent);
             responses = await Promise.all(quadrants.map(queryExtent =>
-              firstValueFrom(this.queryViviendasRurales<Record<string, unknown>>(
+              firstValueFrom(this.queryFeatures<Record<string, unknown>>(
+                rootUrl,
                 layerId,
-                { ...spatialQueryForExtent(queryExtent), resultRecordCount: 500 }
+                { ...spatialQueryForExtent(queryExtent), resultRecordCount: pageSize }
               ))
             ));
           } else {
             const spatialQuery = spatialQueryForExtent(extent);
             const countResponse = await firstValueFrom(
-              this.queryViviendasRurales<Record<string, unknown>>(layerId, {
+              this.queryFeatures<Record<string, unknown>>(rootUrl, layerId, {
                 ...spatialQuery,
                 returnGeometry: false,
                 returnCountOnly: true,
@@ -303,8 +388,7 @@ export class ArcGISRestService {
             const count = countResponse.count ?? 0;
             if (count === 0) return [];
 
-            const pageSize = 500;
-            const pageCount = Math.min(3, Math.ceil(count / pageSize));
+            const pageCount = Math.min(maxPages, Math.ceil(count / pageSize));
             const lastOffset = Math.max(count - pageSize, 0);
             const offsets = Array.from({ length: pageCount }, (_, index) =>
               pageCount === 1
@@ -312,11 +396,11 @@ export class ArcGISRestService {
                 : Math.floor(index * lastOffset / (pageCount - 1))
             );
             responses = await Promise.all(offsets.map(resultOffset =>
-              firstValueFrom(this.queryViviendasRurales<Record<string, unknown>>(layerId, {
+              firstValueFrom(this.queryFeatures<Record<string, unknown>>(rootUrl, layerId, {
                 ...spatialQuery,
                 resultRecordCount: pageSize,
                 resultOffset,
-                orderByFields: 'OBJECTID ASC',
+                orderByFields: `${objectIdField} ASC`,
               }))
             ));
           }
@@ -334,7 +418,7 @@ export class ArcGISRestService {
           source.addFeatures(features);
           return features;
         } catch (error) {
-          console.error(`No se pudieron cargar las viviendas rurales de la capa ${layerId}.`, error);
+          console.error(`No se pudo cargar la capa ArcGIS FeatureServer ${rootUrl}/${layerId}.`, error);
           throw error;
         }
       },
@@ -344,7 +428,10 @@ export class ArcGISRestService {
       source,
       properties: { title: options.title },
       zIndex: options.zIndex,
+      visible: options.visible ?? true,
       style: new Style({
+        fill: new Fill({ color: 'rgba(37, 99, 235, 0.12)' }),
+        stroke: new Stroke({ color: options.color, width: 1.5 }),
         image: new CircleStyle({
           radius: 5,
           fill: new Fill({ color: options.color }),
@@ -373,14 +460,20 @@ export class ArcGISRestService {
   }
 
   createMapServerLayer(
-    serviceUrl: string,
+    layerUrl: string,
     options: ArcGISMapServerLayerOptions
   ): ImageLayer<ImageArcGISRest> {
-    const params = options.subLayerId === undefined
-      ? undefined
-      : { LAYERS: `show:${options.subLayerId}` };
+    const normalizedUrl = this.normalizeUrl(layerUrl);
+    const endpoint = normalizedUrl.match(/^(.*\/MapServer)(?:\/(\d+))?$/i);
+    if (!endpoint) {
+      throw new Error('ArcGIS MapServer layer URL must end with /MapServer or /MapServer/{layerId}.');
+    }
+
+    const [, mapServiceUrl, layerId] = endpoint;
+    // ImageArcGISRest exports from the service root; LAYERS selects the per-layer endpoint.
+    const params = layerId === undefined ? undefined : { LAYERS: `show:${layerId}` };
     const source = new ImageArcGISRest({
-      url: this.normalizeUrl(serviceUrl),
+      url: mapServiceUrl,
       params,
       crossOrigin: 'anonymous',
     });
@@ -408,6 +501,14 @@ export class ArcGISRestService {
     const normalized = url.trim().replace(/\/+$/, '');
     if (!normalized) {
       throw new Error('ArcGIS REST service URL is required.');
+    }
+    return normalized;
+  }
+
+  private normalizeServiceRootUrl(url: string): string {
+    const normalized = this.normalizeUrl(url);
+    if (!/\/(?:MapServer|FeatureServer)$/i.test(normalized)) {
+      throw new Error('ArcGIS REST URL must end with /MapServer or /FeatureServer.');
     }
     return normalized;
   }

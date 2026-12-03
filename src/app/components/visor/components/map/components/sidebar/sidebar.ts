@@ -11,6 +11,7 @@ import { Descargaspdf } from './components/descargaspdf/descargaspdf';
 import { Imprimir } from './components/imprimir/imprimir';
 import { Manual } from './components/manual/manual';
 import { UbicacionCoordenadas } from './components/coordenadas/coordenadas';
+import { PnsrComponent } from '../pnsr/pnsr';
 
 @Component({
   selector: 'app-sidebar',
@@ -25,6 +26,7 @@ import { UbicacionCoordenadas } from './components/coordenadas/coordenadas';
     Imprimir,
     Manual,
     UbicacionCoordenadas,
+    PnsrComponent,
   ],
   templateUrl: './sidebar.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -40,6 +42,7 @@ export class Sidebar {
   // Ítems de navegación vinculados a las herramientas del MapService
   menuItems: { id: string; icon: string; label: string }[] = [
     { id: 'search', icon: 'bi-search', label: 'Busquedas' },
+    { id: 'pnsr', icon: 'bi-geo-alt-fill', label: 'Proyectos PNSR' },
     { id: 'layers', icon: 'bi-layers', label: 'Control de Capas' },
     { id: 'legend', icon: 'bi bi-map-fill', label: 'Leyenda' },
     { id: 'coordenadas', icon: 'bi bi-geo', label: 'Busqueda por Coordenadas' },

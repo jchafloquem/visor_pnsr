@@ -1,6 +1,5 @@
-// Scaffolding CLI obsoleto: la instancia completa del componente requiere los
-// proveedores de autenticación/HTTP. TODO: regenerar la suite con `ng generate`
-// y mocks de AuthService cuando se retome la cobertura de este módulo.
+// Scaffolding CLI obsoleto: reemplazar por pruebas de integración al retomar
+// la cobertura del módulo de bienvenida.
 import Auth from './auth';
 
 describe('Auth', () => {

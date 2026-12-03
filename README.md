@@ -47,25 +47,14 @@ src/environments/
 
 Los tres archivos se generan con la fábrica `crearEnvironment()` de
 `src/environments/environment.model.ts`, que centraliza toda la configuración
-(DataGIS, TUSNE, APIs WSGEOVISOR, Observatorio Urbano, etc.). El mapa consume
-ArcGIS REST y los servicios de mapas base; GeoServer ya no forma parte del visor.
+por ambiente. El mapa consume ArcGIS REST y servicios de mapas base; GeoServer
+ya no forma parte del visor.
 El panel de capas incorpora el servicio COEN FEN 2027 de CENEPRED respetando su
 jerarquía publicada: FEN 2027, grupos temáticos y subcapas individuales.
 El servicio de límites del Perú expone sus 12 subcapas, organizadas en vías,
 hidrografía, límites administrativos y centros poblados.
 También incluye las ortofotos publicadas por IDEP en `IMAGENES`, agrupadas en el
 árbol `ORTOFOTOS`.
-Si algún servidor interno cambia por ambiente, se pasa como override:
-
-```ts
-export const environment = crearEnvironment({
-  production: true,
-  ambiente: 'Producción',
-  // overrides opcionales de servidores internos:
-  // dataGisServerUrl, tusneServerUrl
-});
-```
-
 ### Publicación de prueba en Netlify
 
 El proyecto incluye `netlify.toml` y `public/_redirects`. Para desplegarlo:
@@ -74,20 +63,14 @@ El proyecto incluye `netlify.toml` y `public/_redirects`. Para desplegarlo:
 2. `npm run build:netlify` genera un build optimizado con la configuración de
    QA; Netlify publica `dist/visor_pnsr/browser`.
 3. Las rutas de Angular se sirven mediante el fallback SPA de `_redirects`, y
-   `/WSGEOVISOR/*` se proxifica al backend de pruebas
-   (`https://test.munisanisidro.gob.pe`).
 
-La previsualización no reemplaza el acceso a la red institucional: los servicios
-DataGIS y TUSNE configurados con IP privadas (`192.168.x.x`) no son accesibles
-desde Netlify. Para probar esas funciones se necesita publicar esos servicios
-mediante un backend accesible o conectarse a una red/VPN con acceso apropiado.
 
 ### Comandos por ambiente
 
 #### 🧑💻 Desarrollo
 
 ```bash
-# Levantar el servidor de desarrollo (http://localhost:4200 · usa proxy.conf.json)
+# Levantar Angular + proxy local PNSR (http://localhost:4200)
 npm start
 
 # Build de desarrollo (sin optimizar y con sourcemaps) → dist/visor_pnsr/browser
@@ -130,6 +113,78 @@ de modo que el bundle final solo contiene las URLs del ambiente elegido.
 
 ---
 
+## Integración de proyectos PNSR
+
+El geovisor incluye una capa OpenLayers con clustering, filtros, popup y detalle de
+proyectos consumiendo `tipo=1` de `/pnsr/monitoreo`.
+
+El panel **Proyectos PNSR** solicita el usuario y la contraseña antes de iniciar
+sesión. Los envía al proxy del mismo origen, que realiza `POST /auth/login`.
+El proyecto incluye un proxy serverless para Netlify en
+`netlify/functions/pnsr-api.js`. La URL SSP predeterminada es
+`https://monitoreo.vivienda.gob.pe/api/v1`; solo configura
+`PNSR_API_BASE_URL` como variable privada si necesitas sobrescribirla.
+Las credenciales de respaldo, si se usan, deben ser secretos del entorno de
+ejecución y nunca variables públicas `VITE_*`/Angular:
+
+```text
+PNSR_API_BASE_URL=https://monitoreo.vivienda.gob.pe/api/v1
+PNSR_USUARIO=usuario_api
+PNSR_CLAVE=clave_api
+```
+
+Las credenciales ingresadas se usan solo en memoria para autenticar y renovar el
+token; se eliminan al cerrar sesión y no se guardan en localStorage ni sessionStorage.
+El proxy usa `PNSR_USUARIO` y `PNSR_CLAVE` del entorno como respaldo. En local,
+puedes definirlas en `.env`; en Netlify, añádelas como variables privadas del sitio.
+No las incluyas en el código fuente ni en variables públicas de Angular.
+
+Las rutas upstream configuradas son `POST /auth/login` y
+`GET /pnsr/monitoreo?tipo=1&pageNumber=1&pageSize=500`.
+
+El frontend usa `environment.pnsrApiUrl`, cuyo valor por defecto es `/api/pnsr`.
+`public/_redirects` dirige esa ruta al proxy serverless. El proxy mantiene el token
+en memoria, renueva antes de menos de un minuto de expiración y reintenta una vez
+cuando recibe 401.
+
+Para desarrollo local, `npm start` sirve la aplicación y el proxy en
+`localhost:4200`; Angular corre internamente en el puerto 4300. El servidor local
+reutiliza la Function de Netlify y lee `.env`.
+El archivo `.env` ya trae la URL base SSP; añade `PNSR_USUARIO` y `PNSR_CLAVE`
+localmente (está excluido de Git). No uses `ng serve` directamente al probar esta
+función: sirve solo el frontend y deja `/api/pnsr/*` sin backend. Si el puerto 4200
+ya está ocupado, detén el `ng serve` anterior o establece `PNSR_DEV_PORT`.
+
+Si tu entorno ejecuta `ng serve` por su cuenta en otro puerto, inicia además
+`npm run start:pnsr-proxy`. El `proxyConfig` de Angular reenvía `/api/pnsr/*` al
+servicio local de puerto 4201. Verifica primero `http://localhost:4201/api/pnsr/health`;
+debe devolver JSON y señalar `configured.apiBaseUrl: true`.
+
+Después del despliegue puede verificarse la configuración sin exponer credenciales:
+
+```text
+GET /api/pnsr/health
+```
+Debe devolver `configured.apiBaseUrl: true`; `configured.apiBaseUrlSource` indica
+si la URL predeterminada (`default`) o la sobrescritura (`environment`) está en uso.
+`configured.credentials` solo será `true` si se definió el respaldo privado de
+credenciales; si no, ingresa las credenciales en el panel.
+Si la petición de
+proyectos devuelve 404, compruebe primero este endpoint y que `PNSR_API_BASE_URL`
+sea la raíz de la API SSP (sin `/auth/login` ni `/pnsr/monitoreo`).
+
+La capa se activa desde el panel lateral **Proyectos PNSR**. Para instalar
+dependencias y validar:
+
+```bash
+npm install
+npm start
+npm test -- --run
+npm run build
+```
+
+Prueba UTM incluida: proyecto `26603`, Este `638141`, Norte `8505245`, zona `18`,
+devuelve aproximadamente longitud `-73.723519` y latitud `-13.517771` (EPSG:4326).
 
 ## 📏 Estándares y buenas prácticas
 

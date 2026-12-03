@@ -1,5 +1,5 @@
 // Scaffolding CLI obsoleto: la clase fue renombrada de 'Menubar' a 'Navbar'.
-// TODO: regenerar la suite con mocks de MapService/AuthService.
+// TODO: regenerar la suite con los proveedores del componente.
 import { Navbar } from './navbar';
 
 describe('Navbar', () => {

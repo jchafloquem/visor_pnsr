@@ -1,0 +1,195 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { extend, getWidth } from 'ol/extent';
+import type { FeatureLike } from 'ol/Feature';
+import * as OpenLayers from '@app/modules/openlayers.module';
+import { PnsrApiService } from './pnsr-api.service';
+import { PnsrCoordinateService } from './pnsr-coordinate.service';
+import type { PnsrPositionedProject } from './pnsr.models';
+
+export interface PnsrFilters {
+  depa: string;
+  prov: string;
+  dist: string;
+  anio: string;
+  search: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PnsrMapService {
+  private readonly api = inject(PnsrApiService);
+  private readonly coordinate = inject(PnsrCoordinateService);
+  private map: OpenLayers.OlMap | null = null;
+  private vectorSource = new OpenLayers.VectorSource();
+  private clusterSource: OpenLayers.Cluster | null = null;
+  private popup: OpenLayers.Overlay | null = null;
+  private popupElement: HTMLDivElement | null = null;
+
+  readonly projects = signal<PnsrPositionedProject[]>([]);
+  readonly invalidCount = signal(0);
+  readonly visibleCount = signal(0);
+  readonly filters = signal<PnsrFilters>({
+    depa: '',
+    prov: '',
+    dist: '',
+    anio: '',
+    search: '',
+  });
+
+  init(map: OpenLayers.OlMap): void {
+    this.map = map;
+    this.clusterSource = new OpenLayers.Cluster({
+      distance: 40,
+      source: this.vectorSource,
+    });
+    const layer = new OpenLayers.VectorLayer({
+      source: this.clusterSource,
+      zIndex: 12,
+      style: (feature) => this.clusterStyle(feature),
+    });
+    map.addLayer(layer);
+
+    this.popupElement = document.createElement('div');
+    this.popupElement.className = 'pnsr-popup';
+    this.popup = new OpenLayers.Overlay({
+      element: this.popupElement,
+      positioning: 'bottom-center',
+      stopEvent: true,
+      offset: [0, -12],
+    });
+    map.addOverlay(this.popup);
+
+    map.on('singleclick', (event) => {
+      if (!this.map) return;
+      const hit = this.map.forEachFeatureAtPixel(event.pixel, (feature) => feature);
+      if (!hit) {
+        this.closePopup();
+        return;
+      }
+      const clustered = hit.get('features') as OpenLayers.Feature[] | undefined;
+      if (!clustered || clustered.length === 1) {
+        const positioned = clustered?.[0]?.get('project') as PnsrPositionedProject | undefined;
+        if (positioned) this.openPopup(positioned, event.coordinate);
+      } else if (clustered.length > 1) {
+        const extent = clustered.reduce((current, feature) => {
+          const geometry = feature.getGeometry();
+          return geometry ? extend(current, geometry.getExtent()) : current;
+        }, [Infinity, Infinity, -Infinity, -Infinity]);
+        this.map.getView().fit(extent, { duration: 500, padding: [80, 80, 80, 80], maxZoom: 14 });
+      }
+    });
+  }
+
+  async load(): Promise<void> {
+    const raw = await this.api.getMonitoreo(1, 500);
+    const positioned: PnsrPositionedProject[] = [];
+    let invalid = 0;
+    for (const project of raw) {
+      const converted = this.coordinate.convert(project);
+      if (converted) positioned.push(converted);
+      else invalid++;
+    }
+    this.projects.set(positioned);
+    this.invalidCount.set(invalid);
+    this.applyFilters(this.filters());
+  }
+
+  setFilters(next: Partial<PnsrFilters>): void {
+    this.applyFilters({ ...this.filters(), ...next });
+  }
+
+  closePopup(): void {
+    this.popup?.setPosition(undefined);
+  }
+
+  clear(): void {
+    this.vectorSource.clear();
+    this.projects.set([]);
+    this.invalidCount.set(0);
+    this.visibleCount.set(0);
+    this.closePopup();
+  }
+
+  private applyFilters(filters: PnsrFilters): void {
+    this.filters.set(filters);
+    const search = filters.search.trim().toLowerCase();
+    const filtered = this.projects().filter(({ project }) => {
+      const matchesDepa = !filters.depa || String(project.depa ?? '').toLowerCase() === filters.depa.toLowerCase();
+      const matchesProv = !filters.prov || String(project.prov ?? '').toLowerCase() === filters.prov.toLowerCase();
+      const matchesDist = !filters.dist || String(project.dist ?? '').toLowerCase() === filters.dist.toLowerCase();
+      const matchesAnio = !filters.anio || String(project.anio ?? '') === filters.anio;
+      const haystack = `${project.nomProyecto ?? ''} ${project.codSnip ?? ''} ${project.codigoUnificado ?? ''}`.toLowerCase();
+      return matchesDepa && matchesProv && matchesDist && matchesAnio && (!search || haystack.includes(search));
+    });
+
+    this.vectorSource.clear();
+    for (const positioned of filtered) {
+      const feature = new OpenLayers.Feature({
+        geometry: new OpenLayers.Point(OpenLayers.fromLonLat([positioned.lon, positioned.lat])),
+        project: positioned,
+      });
+      this.vectorSource.addFeature(feature);
+    }
+    this.visibleCount.set(filtered.length);
+    if (filtered.length > 0 && this.map) {
+      const extent = this.vectorSource.getExtent();
+      if (extent && !OpenLayers.isEmpty(extent) && extent.every(Number.isFinite) && getWidth(extent) > 0) {
+        this.map.getView().fit(extent, { duration: 500, padding: [80, 80, 80, 80], maxZoom: 12 });
+      }
+    }
+  }
+
+  private openPopup(positioned: PnsrPositionedProject, coordinate: number[]): void {
+    if (!this.popupElement || !this.popup) return;
+    const p = positioned.project;
+    const name = this.escape(String(p.nomProyecto ?? 'Proyecto sin nombre'));
+    this.popupElement.innerHTML = `
+      <div class="pnsr-popup-card">
+        <button type="button" class="pnsr-popup-close" aria-label="Cerrar">×</button>
+        <strong>${name}</strong>
+        <dl>
+          <dt>Unidad ejecutora</dt><dd>${this.escape(String(p.unidadEjecutora ?? 'No disponible'))}</dd>
+          <dt>Ubicación</dt><dd>${this.escape([p.depa, p.prov, p.dist, p.ccpp].filter(Boolean).join(' / ') || 'No disponible')}</dd>
+          <dt>Año</dt><dd>${this.escape(String(p.anio ?? 'No disponible'))}</dd>
+          <dt>Población SNIP</dt><dd>${this.escape(String(p.poblacionSnip ?? 'No disponible'))}</dd>
+          <dt>Tipo / ámbito</dt><dd>${this.escape([p.tipoProyecto, p.ambito].filter(Boolean).join(' / ') || 'No disponible')}</dd>
+        </dl>
+      </div>`;
+    this.popupElement.querySelector('.pnsr-popup-close')?.addEventListener('click', () => this.closePopup(), { once: true });
+    this.popup.setPosition(coordinate);
+  }
+
+  private clusterStyle(feature: FeatureLike): OpenLayers.Style {
+    const clustered = feature.get('features') as OpenLayers.Feature[] | undefined;
+    const count = clustered?.length ?? 1;
+    if (count > 1) {
+      return new OpenLayers.Style({
+        image: new OpenLayers.Circle({
+          radius: count < 10 ? 16 : count < 50 ? 20 : 24,
+          fill: new OpenLayers.Fill({ color: '#48ade5' }),
+          stroke: new OpenLayers.Stroke({ color: '#ffffff', width: 3 }),
+        }),
+        text: new OpenLayers.Text({
+          text: String(count),
+          fill: new OpenLayers.Fill({ color: '#ffffff' }),
+          font: '700 12px sans-serif',
+        }),
+      });
+    }
+    const positioned = clustered?.[0]?.get('project') as PnsrPositionedProject | undefined;
+    const ambit = String(positioned?.project.ambito ?? '').toLowerCase();
+    const color = ambit.includes('urb') ? '#f59e0b' : ambit.includes('rural') ? '#22a06b' : '#48ade5';
+    return new OpenLayers.Style({
+      image: new OpenLayers.Circle({
+        radius: 7,
+        fill: new OpenLayers.Fill({ color }),
+        stroke: new OpenLayers.Stroke({ color: '#ffffff', width: 2 }),
+      }),
+    });
+  }
+
+  private escape(value: string): string {
+    return value.replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
+    }[character] ?? character));
+  }
+}

@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MapService } from '../../../../../../../../services/map.service';
 import { LayerItem, Section } from '../../../../../../../../interfaces/geoLayers';
@@ -14,6 +14,23 @@ export class ControlCapas {
   private readonly mapService = inject(MapService);
 
   readonly sections = computed(() => this.mapService.panelSections());
+  private readonly collapsedOpacityLayerIds = signal<Set<string>>(new Set());
+
+  isOpacityExpanded(layerId: string): boolean {
+    return !this.collapsedOpacityLayerIds().has(layerId);
+  }
+
+  toggleOpacityControl(layerId: string): void {
+    this.collapsedOpacityLayerIds.update(collapsedLayerIds => {
+      const next = new Set(collapsedLayerIds);
+      if (next.has(layerId)) {
+        next.delete(layerId);
+      } else {
+        next.add(layerId);
+      }
+      return next;
+    });
+  }
 
   getLayerCount(section: Section): number {
     return section.items.reduce(

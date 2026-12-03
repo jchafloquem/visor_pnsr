@@ -73,6 +73,7 @@ describe('Leyenda · capas compuestas', () => {
           provide: MapService,
           useValue: {
             panelSections: signal(secciones),
+            isReady: signal(false),
             leyendaVisible: signal(true),
             closeLeyenda: () => {},
           },

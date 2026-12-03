@@ -1,130 +1,203 @@
 <!-- Controles de Zoom Personalizados -->
 <ng-container *ngIf="isReady()">
-  <!-- Panel de funciones flotantes -->
-  <div class="fixed right-4 top-1/2 -translate-y-1/2 flex flex-col gap-2 z-50 animate-in fade-in duration-500">    
-        <button id="btn-zoom-in"
-            (click)="zoomIn()"
-            class="w-10 h-10 flex items-center justify-center bg-primary backdrop-blur-md text-white rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:scale-105 transition-all active:scale-95 cursor-pointer"
-            title="Acercar">
+  <div class="map-tools-dock">
+    <button
+      id="btn-zoom-in"
+      type="button"
+      (click)="zoomIn()"
+      class="map-tool-button"
+      title="Acercar"
+      aria-label="Acercar"
+    >
       <i class="bi bi-plus-lg text-xl"></i>
     </button>
-        <button id="btn-zoom-out"
-            (click)="zoomOut()"
-            class="w-10 h-10 flex items-center justify-center bg-primary backdrop-blur-md text-white rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:scale-105 transition-all active:scale-95 cursor-pointer"
-            title="Alejar">
+    <button
+      id="btn-zoom-out"
+      type="button"
+      (click)="zoomOut()"
+      class="map-tool-button"
+      title="Alejar"
+      aria-label="Alejar"
+    >
       <i class="bi bi-dash-lg text-xl"></i>
     </button>
-        <button id="btn-home"
-            (click)="goHome()"
-            class="w-10 h-10 flex items-center justify-center bg-primary backdrop-blur-md text-white rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:scale-105 transition-all active:scale-95 cursor-pointer"
-            title="Mapa Completo">
+    <button
+      id="btn-home"
+      type="button"
+      (click)="goHome()"
+      class="map-tool-button"
+      title="Mapa completo"
+      aria-label="Mostrar mapa completo"
+    >
       <i class="bi bi-house-door-fill text-xl"></i>
-    </button>    
-        <button id="btn-geolocalizacion"
-            (click)="getCurrentLocation()"
-            [disabled]="ubicacionCargando()"
-            [title]="ubicacionCargando() ? 'Obteniendo ubicación…' : 'Mi Ubicación'"
-            class="w-10 h-10 flex items-center justify-center bg-primary backdrop-blur-md text-white rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:scale-105 transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-wait disabled:hover:scale-100 disabled:hover:bg-primary">
+    </button>
+    <button
+      id="btn-geolocalizacion"
+      type="button"
+      (click)="getCurrentLocation()"
+      [disabled]="ubicacionCargando()"
+      [title]="ubicacionCargando() ? 'Obteniendo ubicación…' : 'Mi ubicación'"
+      [attr.aria-label]="ubicacionCargando() ? 'Obteniendo ubicación' : 'Mi ubicación'"
+      class="map-tool-button"
+    >
       @if (ubicacionCargando()) {
         <app-spinner size="h-5 w-5" color="text-white"></app-spinner>
       } @else {
         <i class="bi bi-geo-alt-fill text-xl"></i>
       }
     </button>
-        <button id="btn-cambio-base"
-            (click)="toggleBaseLayer()"
-            class="w-10 h-10 flex items-center justify-center bg-primary backdrop-blur-md text-white rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:scale-105 transition-all active:scale-95 cursor-pointer"
-            [title]="baseLayerType() === 'satellite'
-              ? 'Cambiar a Mapa de Calles'
-              : baseLayerType() === 'streets'
-                ? 'Quitar mapa base'
-                : 'Volver a Satélite'">
-      <i class="bi text-xl"
-         [class.bi-map]="baseLayerType() === 'satellite'"
-         [class.bi-layers-half]="baseLayerType() === 'streets'"
-         [class.bi-square]="baseLayerType() === 'blanco'"></i>
+    <button
+      id="btn-cambio-base"
+      type="button"
+      (click)="toggleBaseLayer()"
+      class="map-tool-button"
+      [title]="
+        baseLayerType() === 'satellite'
+          ? 'Cambiar a mapa de calles'
+          : baseLayerType() === 'streets'
+            ? 'Quitar mapa base'
+            : 'Volver a satélite'
+      "
+      aria-label="Cambiar mapa base"
+    >
+      <i
+        class="bi text-xl"
+        [class.bi-map]="baseLayerType() === 'satellite'"
+        [class.bi-layers-half]="baseLayerType() === 'streets'"
+        [class.bi-square]="baseLayerType() === 'blanco'"
+      ></i>
     </button>
-        <button id="btn-herramientas"
-            (click)="toggleHerramientas()"
-            class="w-10 h-10 flex items-center justify-center bg-primary backdrop-blur-md text-white rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:scale-105 transition-all active:scale-95 cursor-pointer"
-            [class.bg-secondary]="herramientasActivas()"
-            title="Herramientas de Dibujo">
+    <button
+      id="btn-herramientas"
+      type="button"
+      (click)="toggleHerramientas()"
+      class="map-tool-button"
+      [class.active]="herramientasActivas()"
+      [attr.aria-pressed]="herramientasActivas()"
+      title="Herramientas de dibujo"
+      aria-label="Herramientas de dibujo"
+    >
       <i class="bi bi-tools text-xl"></i>
     </button>
-      @if (isMapBasePanelOpen()) {
-    <div class="fixed right-14 top-1/2 -translate-y-1/2 z-50 w-44
-                bg-white/90 backdrop-blur-xl rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.15)]
-                border border-white/60 p-1 overflow-hidden
-                animate-in fade-in zoom-in-95 slide-in-from-right-8 duration-300">
-      <div class="px-2 py-1.5 border-b border-gray-100/50 mb-1">
-        <h3 class="text-[8px] font-black text-primary uppercase tracking-[0.2em]">Galería de Mapas</h3>
-      </div>      
+  </div>
+  @if (isMapBasePanelOpen()) {
+    <div class="map-base-panel">
+      <div class="map-base-panel-heading">
+        <h3>Galería de mapas</h3>
+      </div>
     </div>
   }
-  </div>
-  <!-- Panel de Herramientas de Dibujo y Medición -->
   @if (herramientasActivas()) {
-  <div class="fixed right-14 top-1/2 -translate-y-1/2 flex flex-col gap-2 z-50 animate-in fade-in duration-300">
-        @if (dibujando()) {
-        <button id="btn-finalizar-dibujo" (click)="finalizarDibujo()"
-            title="Finalizar trazo (tecla Enter o clic sobre el primero/último punto)"
-            class="w-10 h-10 flex items-center justify-center bg-primary backdrop-blur-md text-white rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:scale-105 transition-all active:scale-95 cursor-pointer animate-in fade-in zoom-in-95 duration-200">
-      <i class="bi bi-check2-circle text-xl"></i>
-    </button>
-        }
-        <button id="btn-medir-distancia" (click)="medirDistancia()" title="Medir Distancia (Enter o ✓ para finalizar)"
-            class="w-10 h-10 flex items-center justify-center bg-white backdrop-blur-md text-primary rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:text-white hover:scale-105 transition-all active:scale-95 cursor-pointer">
-      <i class="bi bi-rulers text-xl"></i>
-    </button>
-        <button id="btn-medir-area" (click)="medirArea()" title="Medir Área (Enter o ✓ para finalizar)"
-            class="w-10 h-10 flex items-center justify-center bg-white backdrop-blur-md text-primary rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:text-white hover:scale-105 transition-all active:scale-95 cursor-pointer">
-      <i class="bi bi-bounding-box-circles text-xl"></i>
-    </button>
-            <button id="btn-poligono" (click)="dibujarPoligono()" title="Dibujar Polígono (Enter o ✓ para finalizar)"
-                class="w-10 h-10 flex items-center justify-center bg-white backdrop-blur-md text-primary rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:text-white hover:scale-105 transition-all active:scale-95 cursor-pointer">
-      <i class="bi bi-pentagon text-xl"></i>
-    </button>
-        <button id="btn-linea" (click)="dibujarLinea()" title="Dibujar Línea (Enter o ✓ para finalizar)"
-            class="w-10 h-10 flex items-center justify-center bg-white backdrop-blur-md text-primary rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:text-white hover:scale-105 transition-all active:scale-95 cursor-pointer">
-      <i class="bi bi-slash-lg text-xl"></i>
-    </button>
-        <button id="btn-punto" (click)="dibujarPunto()" title="Dibujar Punto"
-            class="w-10 h-10 flex items-center justify-center bg-white backdrop-blur-md text-primary rounded-xl shadow-lg border border-white/20 hover:bg-secondary hover:text-white hover:scale-105 transition-all active:scale-95 cursor-pointer">
-      <i class="bi bi-pin-map-fill text-xl"></i>
-    </button>
-        <button id="btn-limpiar" (click)="limpiarDibujo()" title="Limpiar Dibujos"
-            class="w-10 h-10 flex items-center justify-center bg-red-500 backdrop-blur-md text-white rounded-xl shadow-lg border border-white/20 hover:bg-red-600 hover:scale-105 transition-all active:scale-95 cursor-pointer">
-      <i class="bi bi-trash-fill text-xl"></i>
-    </button>
-  </div>
+    <div class="map-tools-drawing-dock">
+      @if (dibujando()) {
+        <button
+          id="btn-finalizar-dibujo"
+          type="button"
+          (click)="finalizarDibujo()"
+          title="Finalizar trazo"
+          aria-label="Finalizar trazo"
+          class="map-tool-button"
+        >
+          <i class="bi bi-check2-circle text-xl"></i>
+        </button>
+      }
+      <button
+        id="btn-medir-distancia"
+        type="button"
+        (click)="medirDistancia()"
+        title="Medir distancia"
+        aria-label="Medir distancia"
+        class="map-tool-button"
+      >
+        <i class="bi bi-rulers text-xl"></i>
+      </button>
+      <button
+        id="btn-medir-area"
+        type="button"
+        (click)="medirArea()"
+        title="Medir área"
+        aria-label="Medir área"
+        class="map-tool-button"
+      >
+        <i class="bi bi-bounding-box-circles text-xl"></i>
+      </button>
+      <button
+        id="btn-poligono"
+        type="button"
+        (click)="dibujarPoligono()"
+        title="Dibujar polígono"
+        aria-label="Dibujar polígono"
+        class="map-tool-button"
+      >
+        <i class="bi bi-pentagon text-xl"></i>
+      </button>
+      <button
+        id="btn-linea"
+        type="button"
+        (click)="dibujarLinea()"
+        title="Dibujar línea"
+        aria-label="Dibujar línea"
+        class="map-tool-button"
+      >
+        <i class="bi bi-slash-lg text-xl"></i>
+      </button>
+      <button
+        id="btn-punto"
+        type="button"
+        (click)="dibujarPunto()"
+        title="Dibujar punto"
+        aria-label="Dibujar punto"
+        class="map-tool-button"
+      >
+        <i class="bi bi-pin-map-fill text-xl"></i>
+      </button>
+      <button
+        id="btn-limpiar"
+        type="button"
+        (click)="limpiarDibujo()"
+        title="Limpiar dibujos"
+        aria-label="Limpiar dibujos"
+        class="map-tool-button map-tool-button-danger"
+      >
+        <i class="bi bi-trash-fill text-xl"></i>
+      </button>
+    </div>
   }
   <div class="hidden md:block">
     <app-overview-map [mainMap]="olMap()!"></app-overview-map>
   </div>
 </ng-container>
 <!-- Marcador de Usuario (Punto Azul GPS) -->
-<div #userMarker
-     style="display: none;"
-     class="relative flex h-10 w-10 items-center justify-center pointer-events-none z-10">
+<div
+  #userMarker
+  style="display: none"
+  class="relative flex h-10 w-10 items-center justify-center pointer-events-none z-10"
+>
   <!-- Efecto de pulso exterior (Halo): `relative` en el contenedor hace que el
        halo (position:absolute) se dimensione sobre estos 40px y no sobre el
        contenedor de overlays de OpenLayers. -->
   <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400/60"></span>
 
   <!-- Punto central sólido con borde blanco para contraste -->
-  <span class="relative inline-flex rounded-full h-4 w-4 bg-blue-600 border-2 border-white shadow-[0_0_12px_rgba(37,99,235,0.8)]"></span>
+  <span
+    class="relative inline-flex rounded-full h-4 w-4 bg-blue-600 border-2 border-white shadow-[0_0_12px_rgba(37,99,235,0.8)]"
+  ></span>
 </div>
-
 <!-- Popup de Información de Ubicación -->
-<div #locationPopup
-     style="display: none;"
-     role="dialog"
-     aria-label="Información de mi ubicación"
-     class="relative w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-[0_12px_36px_rgba(15,23,42,0.2)] backdrop-blur-xl select-none z-50 animate-in fade-in zoom-in duration-200">
-
-  <div class="mb-3 flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-blue-50 to-white px-3 py-2.5">
+<div
+  #locationPopup
+  style="display: none"
+  role="dialog"
+  aria-label="Información de mi ubicación"
+  class="relative w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-[0_12px_36px_rgba(15,23,42,0.2)] backdrop-blur-xl select-none z-50 animate-in fade-in zoom-in duration-200"
+>
+  <div
+    class="mb-3 flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-blue-50 to-white px-3 py-2.5"
+  >
     <div class="flex min-w-0 items-center gap-2.5">
-      <div class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/20">
+      <div
+        class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/20"
+      >
         <i class="bi bi-geo-alt-fill text-base"></i>
       </div>
       <div class="min-w-0">
@@ -135,39 +208,46 @@
         </p>
       </div>
     </div>
-    <button (click)="removeLocationMarker()"
-            type="button"
-            aria-label="Quitar marcador de ubicación"
-            title="Quitar marcador"
-            class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-white hover:text-red-600 focus-visible:outline-2 focus-visible:outline-blue-600 cursor-pointer">
+    <button
+      (click)="removeLocationMarker()"
+      type="button"
+      aria-label="Quitar marcador de ubicación"
+      title="Quitar marcador"
+      class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-white hover:text-red-600 focus-visible:outline-2 focus-visible:outline-blue-600 cursor-pointer"
+    >
       <i class="bi bi-x-lg text-sm"></i>
     </button>
   </div>
 
   <div class="mb-3 space-y-2" aria-label="Coordenadas">
-    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+    <div
+      class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2"
+    >
       <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Longitud</span>
-      <span class="font-mono text-xs font-semibold tabular-nums text-slate-800">{{ userCoords()?.lon?.toFixed(6) }}</span>
+      <span class="font-mono text-xs font-semibold tabular-nums text-slate-800">{{
+        userCoords()?.lon?.toFixed(6)
+      }}</span>
     </div>
-    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+    <div
+      class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2"
+    >
       <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Latitud</span>
-      <span class="font-mono text-xs font-semibold tabular-nums text-slate-800">{{ userCoords()?.lat?.toFixed(6) }}</span>
+      <span class="font-mono text-xs font-semibold tabular-nums text-slate-800">{{
+        userCoords()?.lat?.toFixed(6)
+      }}</span>
     </div>
   </div>
 
-  <button (click)="removeLocationMarker()"
-          type="button"
-          class="flex w-full items-center justify-center gap-2 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:border-red-200 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-red-600 active:scale-[0.98] cursor-pointer">
+  <button
+    (click)="removeLocationMarker()"
+    type="button"
+    class="flex w-full items-center justify-center gap-2 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:border-red-200 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-red-600 active:scale-[0.98] cursor-pointer"
+  >
     <i class="bi bi-trash3"></i>
     Quitar ubicación
   </button>
 
-  <div class="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-slate-200 bg-white"></div>
-</div>
-
-<!-- Marcador para la búsqueda -->
-<div #searchMarker
-     style="display: none;"
-     class="search-marker-container pointer-events-none z-10">
-  <svg class="h-8 w-8 drop-shadow-lg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z" fill="#FF3D00"></path></svg>
+  <div
+    class="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-slate-200 bg-white"
+  ></div>
 </div>

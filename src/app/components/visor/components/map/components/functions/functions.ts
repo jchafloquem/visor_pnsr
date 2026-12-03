@@ -3,7 +3,6 @@ import {
   ElementRef,
   NgZone,
   ViewChild,
-  afterNextRender,
   inject,
   signal,
   ChangeDetectionStrategy,
@@ -27,7 +26,6 @@ import { Spinner } from '../../../../../../animations/spinner/spinner';
 export class Funciones {
   @ViewChild('userMarker') userMarker!: ElementRef;
   @ViewChild('locationPopup') locationPopup!: ElementRef;
-  @ViewChild('searchMarker') searchMarker!: ElementRef;
 
   private readonly mapService = inject(MapService);
   private readonly drawMeasureService = inject(DrawMeasureService);
@@ -48,12 +46,6 @@ export class Funciones {
   public readonly ubicacionCargando = signal(false);
   /** Id del seguimiento continuo de la ubicación (navigator.geolocation.watchPosition). */
   private watchUbicacionId: number | null = null;
-
-  constructor() {
-    afterNextRender(() => {
-      this.mapService.registerSearchMarkerElement(this.searchMarker.nativeElement);
-    });
-  }
 
   zoomIn(): void {
     this.olMap()
@@ -186,10 +178,8 @@ export class Funciones {
    * Ancla el marcador y el popup del usuario en el mapa.
    *
    * Aviso importante de proyección: `Overlay.setPosition` espera la coordenada
-   * en la proyección de la VISTA (aquí EPSG:3857), no en grados. Antes se le
-   * pasaba `offsetLonLat`, que devuelve [lon, lat] en EPSG:4326; esos grados se
-   * interpretaban como metros y el marcador quedaba a millones de píxeles del
-   * lienzo (por eso "Mi Ubicación" no mostraba nada).
+   * en la proyección de la VISTA (aquí EPSG:3857), no en grados EPSG:4326.
+   * Por eso convertimos la ubicación usando la proyección actual del mapa.
    */
   private showUserMarker(lon: number, lat: number): void {
     const map = this.olMap();

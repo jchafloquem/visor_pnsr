@@ -4,3 +4,6 @@ publish = "dist/visor_pnsr/browser"
 
 [build.environment]
 NODE_VERSION = "24.15.0"
+
+[functions]
+directory = "netlify/functions"

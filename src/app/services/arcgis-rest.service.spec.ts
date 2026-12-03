@@ -156,8 +156,8 @@ describe('ArcGISRestService', () => {
     httpMock.expectNone(req => req.url.endsWith('/query'));
   });
 
-  it('creates a Viviendas Rurales layer that requests features by visible extent', async () => {
-    const layer = service.createViviendasRuralesLayer(1, {
+  it('creates a FeatureServer layer that requests features by visible extent', async () => {
+    const layer = service.createFeatureServerLayer(VIVIENDAS_RURALES_FEATURE_SERVER_URL, 1, {
       title: 'Viviendas con acceso a agua',
       color: '#16803c',
       zIndex: 20,
@@ -209,8 +209,8 @@ describe('ArcGISRestService', () => {
     expect(source.getFeatures()[0].getId()).toBe(10);
   });
 
-  it('distributes national-scale requests across the visible extent', async () => {
-    const layer = service.createViviendasRuralesLayer(1, {
+  it('distributes coarse-scale FeatureServer requests across the visible extent', async () => {
+    const layer = service.createFeatureServerLayer(VIVIENDAS_RURALES_FEATURE_SERVER_URL, 1, {
       title: 'Viviendas con acceso a agua',
       color: '#16803c',
       zIndex: 20,
@@ -248,8 +248,8 @@ describe('ArcGISRestService', () => {
     expect(source.getFeatures()).toHaveLength(4);
   });
 
-  it('exposes the Viviendas Rurales service for bounded test queries', async () => {
-    const metadata = firstValueFrom(service.getViviendasRuralesMetadata());
+  it('uses the generic metadata and query methods for a FeatureServer', async () => {
+    const metadata = firstValueFrom(service.getServiceMetadata(VIVIENDAS_RURALES_FEATURE_SERVER_URL));
     const metadataRequest = httpMock.expectOne(req =>
       req.url === VIVIENDAS_RURALES_FEATURE_SERVER_URL && req.params.get('f') === 'json'
     );
@@ -258,7 +258,11 @@ describe('ArcGISRestService', () => {
       layers: [{ id: 1, name: 'Con Acceso' }],
     });
 
-    const features = firstValueFrom(service.queryViviendasRurales<{ OBJECTID: number }>(1));
+    const features = firstValueFrom(service.queryFeatures<{ OBJECTID: number }>(
+      VIVIENDAS_RURALES_FEATURE_SERVER_URL,
+      1,
+      { resultRecordCount: 100 }
+    ));
     const queryRequest = httpMock.expectOne(req =>
       req.url === `${VIVIENDAS_RURALES_FEATURE_SERVER_URL}/1/query`
     );
@@ -294,11 +298,78 @@ describe('ArcGISRestService', () => {
 
   it('creates a hidden MapServer layer limited to the requested sublayer', () => {
     const layer = service.createMapServerLayer(
-      'https://gis.example.test/MapServer',
-      { title: 'Puntos críticos 2027', zIndex: 30, subLayerId: 25, visible: false }
+      'https://gis.example.test/MapServer/25',
+      { title: 'Puntos críticos 2027', zIndex: 30, visible: false }
     );
 
+    expect(layer.getSource()?.getUrl()).toBe('https://gis.example.test/MapServer');
     expect(layer.getSource()?.getParams().LAYERS).toBe('show:25');
     expect(layer.getVisible()).toBe(false);
+  });
+
+  it('discovers and creates each leaf layer from a MapServer automatically', async () => {
+    const layers = firstValueFrom(service.discoverServiceLayers(
+      'https://gis.example.test/MapServer',
+      { zIndex: 28 }
+    ));
+    const request = httpMock.expectOne(req =>
+      req.url === 'https://gis.example.test/MapServer' && req.params.get('f') === 'json'
+    );
+    request.flush({
+      layers: [
+        { id: 0, name: 'Group', type: 'Group Layer', subLayerIds: [1, 2] },
+        {
+          id: 1,
+          name: 'Rivers',
+          type: 'Feature Layer',
+          parentLayerId: 0,
+          defaultVisibility: true,
+        },
+        { id: 2, name: 'Roads', type: 'Feature Layer', parentLayerId: 0 },
+      ],
+    });
+
+    const discovered = await layers;
+    expect(discovered.map(layer => [layer.id, layer.name, layer.serviceUrl])).toEqual([
+      [1, 'Rivers', 'https://gis.example.test/MapServer/1'],
+      [2, 'Roads', 'https://gis.example.test/MapServer/2'],
+    ]);
+    expect(discovered[0].layer.getVisible()).toBe(true);
+    expect(discovered[1].layer.getVisible()).toBe(false);
+  });
+
+  it('discovers FeatureServer layers without hard-coded IDs', async () => {
+    const layers = firstValueFrom(service.discoverServiceLayers(
+      'https://gis.example.test/FeatureServer',
+      { zIndex: 32, color: '#16a34a' }
+    ));
+    const request = httpMock.expectOne(req =>
+      req.url === 'https://gis.example.test/FeatureServer' && req.params.get('f') === 'json'
+    );
+    request.flush({
+      layers: [
+        { id: 4, name: 'Water points', type: 'Feature Layer' },
+        { id: 9, name: 'Sanitation points', type: 'Feature Layer' },
+      ],
+    });
+
+    const discovered = await layers;
+    expect(discovered.map(layer => [layer.id, layer.name, layer.serviceUrl])).toEqual([
+      [4, 'Water points', 'https://gis.example.test/FeatureServer/4'],
+      [9, 'Sanitation points', 'https://gis.example.test/FeatureServer/9'],
+    ]);
+    expect(discovered.every(layer => layer.layer.get('title') === layer.name)).toBe(true);
+  });
+
+  it('requires a service root URL when discovering layers', () => {
+    expect(() => service.discoverServiceLayers('https://gis.example.test/MapServer/4'))
+      .toThrow('ArcGIS REST URL must end with /MapServer or /FeatureServer.');
+  });
+
+  it('rejects MapServer endpoints that do not identify a layer or service', () => {
+    expect(() => service.createMapServerLayer(
+      'https://gis.example.test/MapServer/not-a-layer',
+      { title: 'Invalid layer', zIndex: 1 }
+    )).toThrow('ArcGIS MapServer layer URL must end with /MapServer or /MapServer/{layerId}.');
   });
 });

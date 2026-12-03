@@ -24,8 +24,6 @@ export interface LayerLegendEntry {
 
 export interface LayerItem {
   showInLegend: boolean;
-  /** Si es true, la capa solo se muestra en el panel cuando el usuario está autenticado. */
-  requiresAuth?: boolean;
   /**
    * Si es true, la capa se muestra "bloqueada" en el panel: checkbox atenuado,
    * candado y sin posibilidad de activarla. Se usa para capas en desarrollo
@@ -37,6 +35,8 @@ export interface LayerItem {
   label: string;
   visible: boolean;
   opacity: number;
+  /** URL del servicio cartográfico que publica esta capa. */
+  serviceUrl?: string;
   olLayer?: BaseLayer;
   legendUrl?: string; // Añadimos la propiedad legendUrl
   /**
@@ -54,8 +54,6 @@ export interface SubSection {
   id: string;
   title: string;
   subtitle?: string;
-  /** Si es true, la subsección completa solo se muestra con sesión iniciada. */
-  requiresAuth?: boolean;
   expanded: boolean;
   layers: LayerItem[];
 }
@@ -63,8 +61,6 @@ export interface Section {
   id: string;
   title: string;
   subtitle?: string;
-  /** Si es true, toda la sección solo se muestra con sesión iniciada. */
-  requiresAuth?: boolean;
   expanded: boolean;
   items: (LayerItem | SubSection)[];
 }
@@ -134,111 +130,8 @@ export function sincroniaLeyenda(
 }
 
 /* ------------------------------------------------------------------------- */
-/*  Resultados de las consultas/APIs del Geovisor                             */
-/* ------------------------------------------------------------------------- */
-
-/** Interfaz para los resultados de búsqueda de predios */
-export interface SearchResult {
-  codigoCatastral: string;
-  direccion: string;
-  propietario?: string;
-  area?: string;
-  zonificacion?: string;
-  fotoFrontis: string;
-  numeroPisos?: number;
-  materialPredominante?: string;
-  estadoConservacion?: string;
-  geometry?: GeoJSONGeometry;
-}
-
-/** Coincidencia de titular catastral devuelta por el API del Geovisor. */
-export interface TitularCatastral {
-  txttitular: string;
-  codlote: string;
-  /** Datos de la vía asociada al lote (según respuesta del API) */
-  tipvia?: string;
-  nomvia?: string;
-  numero?: string;
-}
-
-/** Registro de búsqueda por denominación de predio devuelto por el API del Geovisor (`busqueda-denominacion-lote`). */
-export interface DenominacionLoteResultado {
-  codlote: string;
-  txtcuc: string;
-  txtdenominacion: string;
-  txtmzaurbano: string;
-  txtloteurbano: string;
-  lotecodcatant: string;
-  codlotecatastral: string;
-  txtdirecprincipal: string;
-}
-
-/** Registro de numeración de vía devuelto por el API del Geovisor. */
-export interface ViaNumero {
-  numero: string;
-  codlote: string;
-  codlotenumero: string;
-}
-
-/** Registro de búsqueda por CUC devuelto por el API del Geovisor (`busqueda-cuc`). */
-export interface CucResultado {
-  txtcuc: string;
-  txtpropietario: string;
-  codlote: string;
-  codvia: string;
-  tipvia: string;
-  nomvia: string;
-  via: string;
-  numero: string;
-  txttipint: string;
-  codtipint: string;
-  numeroint: string;
-}
-
-/** Registro de búsqueda por Código Predial devuelto por el API del Geovisor (`busqueda-codpredial`). */
-export interface CodPredialResultado {
-  txtcodipredrent: string;
-  txtcuc: string;
-  txttitular: string;
-  codlote: string;
-  codvia: string;
-  tipvia: string;
-  nomvia: string;
-  via: string;
-  numero: string;
-  txttipint: string;
-  codtipint: string;
-  numeroint: string;
-}
-
-/** Vía devuelta por el API `listar-vias` del Geovisor municipal. */
-export interface ViaApi {
-  codvia: string;
-  txtnomvia: string;
-  txttipoviaabrev: string;
-  codviaequ: string;
-  codtipovia: string;
-  txttipovia: string;
-  txtnomviA_ANT?: string;
-}
-
-/* ------------------------------------------------------------------------- */
 /*  Estado del visor                                                          */
 /* ------------------------------------------------------------------------- */
 
 /** Tipos de mapa base disponibles en el visor. */
 export type TipoMapaBase = 'satellite' | 'streets' | 'topo' | 'blanco';
-
-/**
- * Datos resumidos de un lote devueltos por el API listar-datos-lote del
- * Geovisor municipal. Se muestran en el popup al pasar el mouse sobre el lote.
- */
-export interface LoteDatosHover {
-  codlote: string;
-  txtcuc: string;
-  txtmzaurbano: string;
-  txtloteurbano: string;
-  lotecodcatant: string;
-  codlotecatastral: string;
-  txtdirecprincipal: string;
-}

@@ -1,5 +1,5 @@
 /*
- * Ventana flotante de la leyenda: misma mecánica que el panel flotante del
+ * Ventana flotante de la leyenda: misma mecï¿½nica que el panel flotante del
  * sidebar (ver sidebar.css). La ventana vive siempre en el DOM; la clase
  * .abierto la muestra/oculta con fundido + desplazamiento + escala sin
  * desplazar el mapa. Al ocultarse deja de interceptar eventos (`visibility`

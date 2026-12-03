@@ -1,0 +1,99 @@
+<div class="pnsr-panel">
+  @if (!auth.token()) {
+    <form class="pnsr-credentials" (ngSubmit)="authenticateAndLoad()">
+      <label for="pnsr-usuario">Usuario
+        <input
+          id="pnsr-usuario"
+          name="pnsrUsuario"
+          type="text"
+          [(ngModel)]="usuario"
+          autocomplete="username"
+          required
+        >
+      </label>
+      <label for="pnsr-clave">Contraseña
+        <input
+          id="pnsr-clave"
+          name="pnsrClave"
+          type="password"
+          [(ngModel)]="clave"
+          autocomplete="current-password"
+          required
+        >
+      </label>
+      <button
+        type="submit"
+        class="pnsr-load"
+        [disabled]="auth.loading() || api.loading() || !usuario.trim() || !clave"
+      >
+        {{ auth.loading() ? 'Autenticando…' : api.loading() ? 'Cargando proyectos…' : 'Iniciar sesión y cargar proyectos' }}
+      </button>
+    </form>
+  } @else {
+    <div class="pnsr-actions">
+      <button type="button" class="pnsr-load" (click)="loadProjects()" [disabled]="api.loading()">
+        {{ api.loading() ? 'Cargando proyectos…' : loaded() ? 'Actualizar proyectos' : 'Cargar proyectos PNSR' }}
+      </button>
+    </div>
+    <button type="button" class="pnsr-clear" (click)="logout()">Cerrar sesión</button>
+  }
+
+  @if (api.loading()) {
+    <div class="pnsr-status" role="status">
+      <span class="pnsr-spinner"></span>
+      Recorriendo páginas de monitoreo…
+    </div>
+  }
+  @if (auth.error(); as message) {
+    <div class="pnsr-error" role="alert">{{ message }}</div>
+  }
+  @if (api.error(); as message) {
+    <div class="pnsr-error" role="alert">{{ message }}</div>
+  }
+
+  @if (loaded()) {
+    <div class="pnsr-counts">
+      <strong>{{ pnsrMap.visibleCount() }}</strong> proyectos visibles
+      <span>{{ pnsrMap.invalidCount() }} registros sin coordenadas válidas</span>
+    </div>
+
+    <label>Buscar por nombre o código SNIP
+      <input
+        type="search"
+        [ngModel]="pnsrMap.filters().search"
+        (ngModelChange)="setFilter('search', $event)"
+        placeholder="Nombre o código"
+      >
+    </label>
+
+    <label>Departamento
+      <select [ngModel]="pnsrMap.filters().depa" (ngModelChange)="setFilter('depa', $event)">
+        <option value="">Todos</option>
+        @for (value of departments(); track value) { <option [value]="value">{{ value }}</option> }
+      </select>
+    </label>
+
+    <label>Provincia
+      <select [ngModel]="pnsrMap.filters().prov" (ngModelChange)="setFilter('prov', $event)">
+        <option value="">Todas</option>
+        @for (value of provinces(); track value) { <option [value]="value">{{ value }}</option> }
+      </select>
+    </label>
+
+    <label>Distrito
+      <select [ngModel]="pnsrMap.filters().dist" (ngModelChange)="setFilter('dist', $event)">
+        <option value="">Todos</option>
+        @for (value of districts(); track value) { <option [value]="value">{{ value }}</option> }
+      </select>
+    </label>
+
+    <label>Año
+      <select [ngModel]="pnsrMap.filters().anio" (ngModelChange)="setFilter('anio', $event)">
+        <option value="">Todos</option>
+        @for (value of years(); track value) { <option [value]="value">{{ value }}</option> }
+      </select>
+    </label>
+
+    <button type="button" class="pnsr-clear" (click)="clearFilters()">Limpiar filtros</button>
+  }
+</div>

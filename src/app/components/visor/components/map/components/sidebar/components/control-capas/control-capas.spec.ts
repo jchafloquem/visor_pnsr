@@ -143,4 +143,23 @@ describe('ControlCapas', () => {
       0.45
     );
   });
+
+  it('hides layer metadata and lets users collapse its opacity control', () => {
+    expect(fixture.nativeElement.querySelector('.layer-info-btn')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.layer-info-panel')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.layer-copy-btn')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Abrir servicio');
+    const opacityButton: HTMLButtonElement = fixture.nativeElement.querySelector(
+      'button[aria-label="Transparencia de Con acceso a agua"]'
+    );
+    expect(opacityButton.getAttribute('aria-expanded')).toBe('true');
+    opacityButton.click();
+    fixture.detectChanges();
+
+    expect(opacityButton.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      fixture.nativeElement.querySelector('#rngLayer_viviendas-rurales-agua-con-acceso')
+    ).toBeNull();
+  });
+
 });
