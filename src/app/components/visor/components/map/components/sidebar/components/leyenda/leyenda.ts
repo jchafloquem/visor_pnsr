@@ -36,49 +36,50 @@ export class Leyenda {
 
   @Input()
   set sidebarOpen(_: boolean) {
-    this.schedulePositionAboveScaleBar();
+    this.schedulePositionBelowNavbar();
   }
 
   /** Posición de la ventana flotante (px desde la esquina superior izquierda) */
   x = signal(16);
-  y = signal(76);
+  y = signal(102);
   /** Estado interno del arrastre de la ventana */
   private dragState: { startX: number; startY: number; originX: number; originY: number } | null =
     null;
   private readonly failedLegendImages = signal(new Set<string>());
 
   constructor() {
-    // Posición inicial: anclada al borde derecho, bajo la barra superior (w-80 = 320px + 16px de margen)
-    this.x.set(Math.max(16, window.innerWidth - 336));
-    this.y.set(76);
+    this.schedulePositionBelowNavbar();
     effect(() => {
       if (this.mapService.isReady()) {
         this.mapService.leyendaVisible();
         this.activeLegends();
         this.isMinimized();
-        this.schedulePositionAboveScaleBar();
+        this.schedulePositionBelowNavbar();
       }
     });
   }
 
   @HostListener('window:resize')
   handleViewportResize(): void {
-    this.schedulePositionAboveScaleBar();
+    this.schedulePositionBelowNavbar();
   }
 
-  private schedulePositionAboveScaleBar(): void {
+  private schedulePositionBelowNavbar(): void {
     requestAnimationFrame(() => {
-      const scaleBar = document.querySelector<HTMLElement>('#mapContainer .ol-scale-bar');
+      const navbar = document.querySelector<HTMLElement>('app-navbar .navbar-shell');
       const panel = this.legendPanel?.nativeElement;
-      if (!scaleBar || !panel) return;
+      if (!navbar || !panel) return;
 
-      const scaleBounds = scaleBar.getBoundingClientRect();
+      const navbarBounds = navbar.getBoundingClientRect();
       const margin = 8;
-      const gap = 28;
+      const gap = 20;
+      const panelWidth = panel.offsetWidth;
       const maxLeft = window.innerWidth - panel.offsetWidth - margin;
 
-      this.x.set(Math.max(margin, Math.min(scaleBounds.left, maxLeft)));
-      this.y.set(Math.max(margin, scaleBounds.top - panel.offsetHeight - gap));
+      this.x.set(
+        Math.max(margin, Math.min(navbarBounds.right - panelWidth, maxLeft))
+      );
+      this.y.set(navbarBounds.bottom + gap);
     });
   }
 

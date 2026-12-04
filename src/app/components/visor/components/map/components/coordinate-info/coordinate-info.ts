@@ -29,8 +29,10 @@ export class CoordinateInfo implements OnDestroy {
   public readonly lon = signal(-77.0305623);
   public readonly este = signal<number | null>(278950.35);
   public readonly norte = signal<number | null>(8667546.05);
-  public readonly zona = signal('18S');
+  public readonly zona = signal('18 L');
   public readonly hemisferio = signal<'N' | 'S'>('S');
+  public readonly isCollapsed = signal(false);
+  public readonly copyStatus = signal('');
   public sistemaCoord: 'GEOGRAFICA' | 'UTM' = 'UTM';
 
   private pointerMoveKey: EventsKey | undefined;
@@ -78,8 +80,31 @@ export class CoordinateInfo implements OnDestroy {
   private updateCoordinates(lon: number, lat: number, zona: string, hemisferio: 'N' | 'S'): void {
     this.lon.set(lon);
     this.lat.set(lat);
-    this.zona.set(`${zona}${hemisferio}`);
+    this.zona.set(`${zona} ${this.calcularBandaUTM(lat)}`);
     this.hemisferio.set(hemisferio);
+  }
+
+  private calcularBandaUTM(latitud: number): string {
+    if (!Number.isFinite(latitud) || latitud < -80 || latitud > 84) return '--';
+
+    const bandas = 'CDEFGHJKLMNPQRSTUVWXX';
+    const indice = Math.min(20, Math.floor((latitud + 80) / 8));
+    return bandas[indice];
+  }
+
+  toggleCoordinates(): void {
+    this.isCollapsed.update((collapsed) => !collapsed);
+  }
+
+  async copyCoordinates(): Promise<void> {
+    const coordinates = `${this.lat().toFixed(5)}, ${this.lon().toFixed(5)}`;
+    try {
+      await navigator.clipboard.writeText(coordinates);
+      this.copyStatus.set('Coordenadas copiadas.');
+    } catch (error) {
+      console.error('No se pudieron copiar las coordenadas.', error);
+      this.copyStatus.set('No se pudieron copiar las coordenadas.');
+    }
   }
 
   ngOnDestroy(): void {

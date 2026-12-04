@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal, type WritableSignal } from '@angular/core';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { vi } from 'vitest';
 import Map from 'ol/Map';
 import View from 'ol/View';
 import { fromLonLat } from 'ol/proj';
@@ -54,12 +55,14 @@ describe('CoordinateInfo', () => {
   });
 
   it.each([
-    { lon: -80, lat: -5, zone: '17S', zoneNumber: 17 },
-    { lon: -75, lat: -12, zone: '18S', zoneNumber: 18 },
-    { lon: -70, lat: -15, zone: '19S', zoneNumber: 19 },
+    { lon: -80, lat: -5, zone: '17 M', zoneNumber: 17 },
+    { lon: -75, lat: -12, zone: '18 L', zoneNumber: 18 },
+    { lon: -70, lat: -15, zone: '19 L', zoneNumber: 19 },
   ])('updates displayed UTM values for map positions in zone $zone', async ({ lon, lat, zone, zoneNumber }) => {
     const coordinateService = TestBed.inject(PnsrCoordinateService);
     const expected = coordinateService.convertGeographicToUtm(lon, lat, zoneNumber, 'S');
+    const formatUtm = (value: number): string =>
+      new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 
     map.dispatchEvent({
       type: 'pointermove',
@@ -73,10 +76,46 @@ describe('CoordinateInfo', () => {
     expect(component.norte()).toBeCloseTo(expected!.north, 2);
     expect(component.lon()).toBeCloseTo(lon, 6);
     expect(component.lat()).toBeCloseTo(lat, 6);
-    expect(fixture.nativeElement.textContent).toContain(lat.toFixed(4));
-    expect(fixture.nativeElement.textContent).toContain(lon.toFixed(4));
+    expect(fixture.nativeElement.textContent).toContain(lat.toFixed(5));
+    expect(fixture.nativeElement.textContent).toContain(lon.toFixed(5));
     expect(fixture.nativeElement.textContent).toContain(zone);
-    expect(fixture.nativeElement.textContent).toContain(expected!.east.toFixed(4));
-    expect(fixture.nativeElement.textContent).toContain(expected!.north.toFixed(4));
+    expect(fixture.nativeElement.textContent).toContain(`${formatUtm(expected!.east)} m`);
+    expect(fixture.nativeElement.textContent).toContain(`${formatUtm(expected!.north)} m`);
+  });
+
+  it('hides and restores coordinate groups with the toggle', () => {
+    component.toggleCoordinates();
+    fixture.detectChanges();
+
+    expect(component.isCollapsed()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.geo-coords__group--gcs')).toBeNull();
+
+    component.toggleCoordinates();
+    fixture.detectChanges();
+
+    expect(component.isCollapsed()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.geo-coords__group--gcs')).not.toBeNull();
+  });
+
+  it('copies the current geographic coordinates', async () => {
+    const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    try {
+      await component.copyCoordinates();
+
+      expect(writeText).toHaveBeenCalledWith('-12.04594, -77.03056');
+      expect(component.copyStatus()).toBe('Coordenadas copiadas.');
+    } finally {
+      if (clipboardDescriptor) {
+        Object.defineProperty(navigator, 'clipboard', clipboardDescriptor);
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard');
+      }
+    }
   });
 });

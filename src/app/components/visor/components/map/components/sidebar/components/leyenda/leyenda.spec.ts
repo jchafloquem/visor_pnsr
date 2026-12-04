@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
+import { vi } from 'vitest';
 
 import { MapService } from '@app/services/map.service';
 import type { LayerItem, Section } from '@interfaces/geoLayers';
@@ -24,6 +25,34 @@ describe('Leyenda', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('positions the legend 20px below the navbar on the right', async () => {
+    const navbar = document.createElement('app-navbar');
+    const navbarShell = document.createElement('div');
+    navbarShell.className = 'navbar-shell';
+    navbar.appendChild(navbarShell);
+    document.body.appendChild(navbar);
+
+    const panel = fixture.nativeElement.querySelector('.panel-flotante') as HTMLElement;
+    const navbarBounds = new DOMRect(16, 14, window.innerWidth - 32, 68);
+    vi.spyOn(navbarShell, 'getBoundingClientRect').mockReturnValue(navbarBounds);
+    Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 320 });
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      window.setTimeout(() => callback(0), 0);
+      return 0;
+    });
+
+    try {
+      component.handleViewportResize();
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+
+      expect(component.x()).toBe(window.innerWidth - 336);
+      expect(component.y()).toBe(navbarBounds.bottom + 20);
+    } finally {
+      navbar.remove();
+      vi.restoreAllMocks();
+    }
   });
 });
 
