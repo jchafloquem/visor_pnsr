@@ -384,6 +384,17 @@
   }
 }
 
+@media (min-width: 641px) {
+  .panel-flotante,
+  .map-about-shell {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .map-about-card {
+    max-height: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-sidebar-action,
   .map-sidebar-settings,
