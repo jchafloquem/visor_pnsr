@@ -5,6 +5,7 @@ import * as OpenLayers from '@app/modules/openlayers.module';
 import { PnsrApiService } from './pnsr-api.service';
 import { PnsrCoordinateService } from './pnsr-coordinate.service';
 import type { PnsrPositionedProject } from './pnsr.models';
+import { ZINDEX_PROYECTOS_MONITOREO } from '../interfaces/mapas.config';
 
 export interface PnsrFilters {
   depa: string;
@@ -43,7 +44,7 @@ export class PnsrMapService {
     });
     const layer = new OpenLayers.VectorLayer({
       source: this.clusterSource,
-      zIndex: 12,
+      zIndex: ZINDEX_PROYECTOS_MONITOREO,
       style: (feature) => this.clusterStyle(feature),
     });
     map.addLayer(layer);

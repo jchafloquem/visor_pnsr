@@ -3,12 +3,12 @@ import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { get as getProjection } from 'ol/proj';
 import { firstValueFrom } from 'rxjs';
+import { ARCGIS_REST_SERVICES } from '../config/cartographic-services.config';
 
-import {
-  ArcGISRestService,
-  PERU_LIMITS_MAPSERVER_URL,
-  VIVIENDAS_RURALES_FEATURE_SERVER_URL,
-} from './arcgis-rest.service';
+import { ArcGISRestService } from './arcgis-rest.service';
+
+const PERU_LIMITS_MAPSERVER_URL = ARCGIS_REST_SERVICES.peruAdministrativeLookupMapServer;
+const VIVIENDAS_RURALES_FEATURE_SERVER_URL = ARCGIS_REST_SERVICES.ruralHousingFeatureServer;
 
 describe('ArcGISRestService', () => {
   let service: ArcGISRestService;

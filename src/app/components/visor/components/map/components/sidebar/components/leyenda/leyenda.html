@@ -14,16 +14,24 @@
     <h3 class="m-0 text-[11px] font-bold text-gray-700 uppercase tracking-widest flex items-center gap-2">
       <i class="bi bi-map-fill text-primary"></i>
       <span>Leyenda</span>
+      @if (activeLegends().length > 0) {
+        <span class="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary"
+              [attr.aria-label]="activeLegends().length + ' elementos de leyenda'">
+          {{ activeLegends().length }}
+        </span>
+      }
     </h3>
     <div class="flex items-center gap-1">
       <button (pointerdown)="$event.stopPropagation()" (click)="toggleMinimize()"
               class="w-6 h-6 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-200 hover:text-gray-700 transition-colors cursor-pointer"
-              [title]="isMinimized() ? 'Expandir' : 'Minimizar'">
+              [title]="isMinimized() ? 'Expandir' : 'Minimizar'"
+              [attr.aria-label]="isMinimized() ? 'Expandir leyenda' : 'Minimizar leyenda'">
         <i class="bi text-xs" [ngClass]="isMinimized() ? 'bi-chevron-down' : 'bi-chevron-up'"></i>
       </button>
       <button (pointerdown)="$event.stopPropagation()" (click)="closePanel()"
               class="w-6 h-6 flex items-center justify-center rounded-full text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors cursor-pointer"
-              title="Cerrar">
+              title="Cerrar"
+              aria-label="Cerrar leyenda">
         <i class="bi bi-x-lg text-xs"></i>
       </button>
     </div>
@@ -38,22 +46,37 @@
           <div class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 mb-3">
             <i class="bi bi-map text-xl"></i>
           </div>
-          <p class="text-xs font-bold text-gray-500 uppercase tracking-wider leading-relaxed">No hay capas activas<br>con simbología.</p>
-          <p class="text-[10px] text-gray-400 mt-2 italic">Active capas con leyenda en el panel de Capas para verlas aquí.</p>
+          <p class="text-xs font-bold text-gray-500 uppercase tracking-wider leading-relaxed">No hay simbología disponible</p>
+          <p class="text-[10px] text-gray-400 mt-2 italic">Activa una capa con leyenda en el panel de Capas para verla aquí.</p>
         </div>
       } @else {
         @for (item of activeLegends(); track item.key) {
           <div class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden transition-all">
-            <div class="bg-gray-50/50 px-4 py-2.5 border-b border-gray-50">
-              <span class="font-bold text-gray-700 text-[11px] uppercase tracking-wider leading-tight block">{{ item.label }}</span>
+            <div class="bg-gray-50/50 px-4 py-2.5 border-b border-gray-50 flex items-center justify-between gap-2">
+              <span class="font-bold text-gray-700 text-[11px] uppercase tracking-wider leading-tight">{{ item.label }}</span>
+              @if (item.opacity !== undefined) {
+                <span class="legend-opacity shrink-0 rounded-full bg-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-600">
+                  Opacidad {{ item.opacity | percent:'1.0-0' }}
+                </span>
+              }
             </div>
-            <div class="p-4 flex justify-center items-center">
-              @if (item.url) {
-                <img [src]="item.url" [alt]="item.label" class="max-w-full h-auto object-contain filter drop-shadow-sm">
+            <div class="p-3 flex justify-center items-center">
+              @if (item.url && !isLegendImageFailed(item.key)) {
+                <img [src]="item.url" [alt]="'Simbología: ' + item.label"
+                     [style.opacity]="item.opacity ?? 1"
+                     class="max-w-full max-h-48 w-auto h-auto object-contain"
+                     loading="lazy" decoding="async"
+                     (error)="handleLegendImageError(item.key)">
+              } @else if (item.url) {
+                <div class="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">
+                  <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                  <span>No se pudo cargar la simbología.</span>
+                </div>
               } @else if (item.color) {
                 <span
                   class="h-4 w-4 rounded-full border border-white shadow-sm ring-1 ring-gray-300"
                   [style.backgroundColor]="item.color"
+                  [style.opacity]="item.opacity ?? 1"
                   role="img"
                   [attr.aria-label]="item.label + ' símbolo'"
                 ></span>
@@ -69,7 +92,7 @@
     <div class="p-3 rounded-xl bg-primary/5 border border-primary/10 flex gap-3">
       <i class="bi bi-info-circle-fill text-primary/60 text-sm"></i>
       <p class="text-[10px] text-primary/80 leading-normal font-medium italic">
-        La leyenda se actualiza automáticamente mostrando solo la simbología de las capas visibles en el mapa.
+        Solo se muestran capas visibles. La etiqueta de opacidad refleja la transparencia aplicada en el mapa.
       </p>
     </div>
   </div>

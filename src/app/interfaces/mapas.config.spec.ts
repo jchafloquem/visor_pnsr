@@ -4,10 +4,10 @@ import {
   INITIAL_CENTER,
   INITIAL_ZOOM,
   MAP_MAX_ZOOM,
-  ARCGIS_WORLD_TOPO_TILES_URL,
   ZINDEX_GEOMETRIAS_USUARIO,
   ZOOM_LEVEL_LOCATION,
 } from './mapas.config';
+import { ARCGIS_REST_SERVICES } from '../config/cartographic-services.config';
 
 /**
  * `mapas.config.ts` centraliza los parámetros activos de la vista del visor.
@@ -29,7 +29,7 @@ describe('mapas.config · vista inicial', () => {
 
 describe('mapas.config · plantillas de teselas', () => {
   it('expone una URL por tesela para Google Satélite y para el mapa de calles', () => {
-    for (const url of [GOOGLE_SATELLITE_URL, ARCGIS_WORLD_TOPO_TILES_URL]) {
+    for (const url of [GOOGLE_SATELLITE_URL, ARCGIS_REST_SERVICES.worldTopographicTiles]) {
       expect(url).toMatch(/^https:\/\//);
       expect(url).toContain('{z}');
       expect(url).toContain('{x}');

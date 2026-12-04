@@ -180,6 +180,24 @@ describe('Leyenda · capas compuestas', () => {
         url: 'data:image/png;base64,abc',
       },
     ]);
-    expect(fixture.nativeElement.querySelector('img')?.getAttribute('alt')).toBe('Departamentos');
+    expect(fixture.nativeElement.querySelector('img')?.getAttribute('alt')).toBe('Simbología: Departamentos');
+  });
+
+  it('muestra la opacidad aplicada a una capa en la leyenda', async () => {
+    const fixture = await montarConPanel(panelConZonificacion({ opacity: 0.5 }));
+
+    expect(fixture.nativeElement.querySelector('.legend-opacity')?.textContent).toContain('50%');
+    expect(fixture.componentInstance.activeLegends()[0].opacity).toBe(0.5);
+  });
+
+  it('muestra un aviso cuando no carga la imagen de simbología', async () => {
+    const fixture = await montarConPanel(panelConZonificacion({ legendUrls: [URL_POLIGONOS] }));
+    const legend = fixture.componentInstance.activeLegends()[0];
+
+    fixture.componentInstance.handleLegendImageError(legend.key);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No se pudo cargar la simbología.');
   });
 });

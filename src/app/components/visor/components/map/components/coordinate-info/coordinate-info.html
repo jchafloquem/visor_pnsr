@@ -11,11 +11,11 @@
         <div class="coordinate-info-geographic-values flex items-center gap-6">
           <div class="flex items-center gap-1.5">
             <span class="text-white/60 uppercase">Lat:</span>
-            <span class="coordinate-info-value">{{ lat.toFixed(4) || '---' }}</span>
+            <span class="coordinate-info-value">{{ lat().toFixed(4) || '---' }}</span>
           </div>
           <div class="flex items-center gap-1.5">
             <span class="text-white/60 uppercase">Lon:</span>
-            <span class="coordinate-info-value">{{ lon.toFixed(4) || '---' }}</span>
+            <span class="coordinate-info-value">{{ lon().toFixed(4) || '---' }}</span>
           </div>
         </div>
       </div>
@@ -25,15 +25,15 @@
       <div class="coordinate-info-utm flex items-center gap-6">
         <div class="flex items-center gap-1.5">
           <span class="text-white/60 uppercase">Zona:</span>
-          <span class="coordinate-info-value">{{ zona || '--' }}</span>
+          <span class="coordinate-info-value">{{ zona() || '--' }}</span>
         </div>
         <div class="flex items-center gap-1.5">
           <span class="text-white/60 uppercase">N:</span>
-          <span class="coordinate-info-value">{{ norte.toFixed(4) || '---' }}</span>
+          <span class="coordinate-info-value">{{ norte()?.toFixed(4) ?? '---' }}</span>
         </div>
         <div class="flex items-center gap-1.5">
           <span class="text-white/60 uppercase">E:</span>
-          <span class="coordinate-info-value">{{ este.toFixed(4) || '---' }}</span>
+          <span class="coordinate-info-value">{{ este()?.toFixed(4) ?? '---' }}</span>
         </div>
       </div>
     </div>

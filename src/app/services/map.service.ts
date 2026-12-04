@@ -10,6 +10,8 @@ import * as GeoLayers from '../interfaces/geoLayers';
 import * as MapConfig from '../interfaces/mapas.config';
 import * as OpenLayers from '@app/modules/openlayers.module';
 import { PnsrMapService } from './pnsr-map.service';
+import { WmsLayerService } from './wms-layer.service';
+import { ARCGIS_REST_SERVICES } from '@app/config/cartographic-services.config';
 
 /**
  * Servicio de Angular para la gestión del mapa OpenLayers.
@@ -23,6 +25,7 @@ export class MapService {
   private readonly zone = inject(NgZone);
   private readonly drawMeasureService = inject(DrawMeasureService);
   private readonly arcgisRestService = inject(ArcGISRest.ArcGISRestService);
+  private readonly wmsLayerService = inject(WmsLayerService);
   private readonly pnsrMapService = inject(PnsrMapService);
   baseLayerType = signal<GeoLayers.TipoMapaBase>('satellite');
   /** Instancia del mapa OpenLayers */
@@ -107,8 +110,8 @@ export class MapService {
     });
     this._map.set(olMap);
     olMap.getViewport().style.cursor = 'pointer';
-    this.setupPeruLimitsLayers();
-    this.setupGeoperuCcppWmsLayer();
+    this.setupPeruAdministrativeCatalog();
+    this.setupWmsLayers();
     this.setupCoenFen2027Layers();
     this.setupOrtofotosLayers();
     this.setupViviendasRuralesLayers();
@@ -170,7 +173,7 @@ export class MapService {
       wrapX: true,
       tileLoadFunction: this.tileLoadFunction
     });
-    const streetsSource = this.arcgisRestService.createTileSource(MapConfig.ARCGIS_WORLD_TOPO_TILES_URL, {
+    const streetsSource = this.arcgisRestService.createTileSource(ARCGIS_REST_SERVICES.worldTopographicTiles, {
       maxZoom: 19,
       tileLoadFunction: this.tileLoadFunction,
       tileUrlFunction: tileCoord => {
@@ -179,7 +182,7 @@ export class MapService {
         }
         const [z, x, y] = tileCoord;
         if (z <= 19) {
-          return MapConfig.ARCGIS_WORLD_TOPO_TILES_URL
+          return ARCGIS_REST_SERVICES.worldTopographicTiles
             .replace('{z}', String(z))
             .replace('{x}', String(x))
             .replace('{y}', String(y));
@@ -187,7 +190,7 @@ export class MapService {
         const delta = z - 19;
         const fallbackX = Math.floor(x / Math.pow(2, delta));
         const fallbackY = Math.floor(y / Math.pow(2, delta));
-        return MapConfig.ARCGIS_WORLD_TOPO_TILES_URL
+        return ARCGIS_REST_SERVICES.worldTopographicTiles
           .replace('{z}', '19')
           .replace('{x}', String(fallbackX))
           .replace('{y}', String(fallbackY));
@@ -222,89 +225,32 @@ export class MapService {
   private handleInitialRender(olMap: OpenLayers.OlMap): void {
     olMap.once('rendercomplete', () => this.isReady.set(true));
   }
-  /** Agrega individualmente las subcapas publicadas en el MapServer de límites nacionales. */
-  private setupPeruLimitsLayers(): void {
-    const map = this._map();
-    if (!map) return;
-
-    const itemIdByArcgisLayerId = new Map<number, string>();
-    for (const config of ControlCapasConfig.PERU_LIMITS_LAYER_CONFIGS) {
-      itemIdByArcgisLayerId.set(config.arcgisLayerId, config.itemId);
-      const layerUrl = `${ArcGISRest.PERU_LIMITS_MAPSERVER_URL}/${config.arcgisLayerId}`;
-      const layer = this.arcgisRestService.createMapServerLayer(layerUrl, {
-        title: config.label,
-        zIndex: 24,
-        visible: config.visible ?? false,
-      });
-      layer.set('id', config.itemId);
-      map.addLayer(layer);
-      this.updateLayerInSectionsSignal(
-        config.itemId,
-        layer,
-        layerUrl
-      );
-    }
+  /** Precarga los catálogos ArcGIS usados por los filtros y búsquedas administrativas. */
+  private setupPeruAdministrativeCatalog(): void {
     this.arcgisRestService.getPeruAdministrativeCatalog().subscribe({
       error: error => console.error('No se pudo precargar el catálogo de límites geográficos.', error),
     });
-
-    this.arcgisRestService.getMapServerLegend(ArcGISRest.PERU_LIMITS_MAPSERVER_URL).subscribe({
-      next: response => {
-        let legendCount = 0;
-        for (const serviceLayer of response.layers ?? []) {
-          if (serviceLayer.layerId === undefined) continue;
-          const itemId = itemIdByArcgisLayerId.get(serviceLayer.layerId);
-          if (!itemId) continue;
-
-          const legendEntries = (serviceLayer.legend ?? [])
-            .filter(entry => Boolean(entry.imageData && entry.contentType?.startsWith('image/')))
-            .map(entry => ({
-              label: entry.label?.trim() || serviceLayer.layerName,
-              url: `data:${entry.contentType};base64,${entry.imageData}`,
-            }));
-          if (legendEntries.length === 0) continue;
-
-          legendCount += legendEntries.length;
-          this.updateLayerProperties(itemId, { legendEntries });
-        }
-        if (legendCount === 0) {
-          console.warn('El MapServer de límites del Perú no publicó simbología para la leyenda.');
-        }
-      },
-      error: error => console.error('No se pudo cargar la leyenda del MapServer de límites del Perú.', error),
-    });
   }
-  /** Agrega el servicio WMS de centros poblados de GeoPerú. */
-  private setupGeoperuCcppWmsLayer(): void {
+  /** Agrega las capas WMS registradas en el panel. */
+  private setupWmsLayers(): void {
     const map = this._map();
     if (!map) return;
 
-    const config = ControlCapasConfig.GEOPERU_CCPP_WMS_LAYER;
-    const source = new OpenLayers.ImageWMS({
-      url: config.serviceUrl,
-      params: {
-        LAYERS: config.layerName,
-        VERSION: '1.3.0',
-        FORMAT: 'image/png',
-        TRANSPARENT: true,
-      },
-      serverType: 'geoserver',
-      projection: 'EPSG:4326',
-      ratio: 1,
-    });
-    source.on('imageloaderror', event => {
-      console.error(`No se pudo cargar el servicio WMS "${config.title}".`, event);
-    });
-
-    const layer = new OpenLayers.ImageLayer({
-      source,
-      properties: { title: config.title },
-      visible: config.visible,
-      zIndex: config.zIndex,
-    });
-    layer.set('id', config.itemId);
-    map.addLayer(layer);
-    this.updateLayerInSectionsSignal(config.itemId, layer, config.serviceUrl);
+    const configs = [
+      ControlCapasConfig.GEOPERU_CCPP_WMS_LAYER,
+      ControlCapasConfig.GEOPERU_REGIONS_WMS_LAYER,
+      ...ControlCapasConfig.PERU_LIMITS_LAYER_CONFIGS.map(({ label, ...config }) => ({
+        ...config,
+        title: label,
+      })),
+      ...ControlCapasConfig.IDEP_WMS_LAYER_CONFIGS,
+    ];
+    for (const config of configs) {
+      const layer = this.wmsLayerService.createLayer(config);
+      layer.set('id', config.itemId);
+      map.addLayer(layer);
+      this.updateLayerInSectionsSignal(config.itemId, layer, config.serviceUrl);
+    }
   }
   /** Agrega las subcapas publicadas en el grupo FEN2027 de CENEPRED. */
   private setupCoenFen2027Layers(): void {
@@ -315,7 +261,7 @@ export class MapService {
     for (const group of ControlCapasConfig.COEN_FEN_2027_LAYER_GROUPS) {
       for (const config of group.layers) {
         itemIdByArcgisLayerId.set(config.arcgisLayerId, config.itemId);
-        const layerUrl = `${ArcGISRest.COEN_FEN_2027_MAPSERVER_URL}/${config.arcgisLayerId}`;
+        const layerUrl = `${ARCGIS_REST_SERVICES.coenFen2027MapServer}/${config.arcgisLayerId}`;
         const layer = this.arcgisRestService.createMapServerLayer(layerUrl, {
           title: config.label,
           zIndex: 30,
@@ -331,7 +277,7 @@ export class MapService {
       }
     }
 
-    this.arcgisRestService.getMapServerLegend(ArcGISRest.COEN_FEN_2027_MAPSERVER_URL).subscribe({
+    this.arcgisRestService.getMapServerLegend(ARCGIS_REST_SERVICES.coenFen2027MapServer).subscribe({
       next: response => {
         for (const serviceLayer of response.layers ?? []) {
           if (serviceLayer.layerId === undefined) continue;
@@ -360,7 +306,7 @@ export class MapService {
     if (!map) return;
 
     for (const config of ControlCapasConfig.ORTOFOTOS_LAYER_CONFIGS) {
-      const serviceUrl = `${ArcGISRest.IDEP_IMAGENES_MAPSERVER_URL}/${encodeURIComponent(config.serviceName)}/MapServer`;
+      const serviceUrl = `${ARCGIS_REST_SERVICES.idepImagesMapServer}/${encodeURIComponent(config.serviceName)}/MapServer`;
       const layerUrl = config.subLayerId === undefined ? serviceUrl : `${serviceUrl}/${config.subLayerId}`;
       const layer = this.arcgisRestService.createMapServerLayer(layerUrl, {
         title: config.label,
@@ -383,9 +329,9 @@ export class MapService {
 
     const layers = ControlCapasConfig.VIVIENDAS_RURALES_LAYER_CONFIGS.map(config => ({
       layerId: config.itemId,
-      serviceUrl: `${ArcGISRest.VIVIENDAS_RURALES_FEATURE_SERVER_URL}/${config.arcgisLayerId}`,
+      serviceUrl: `${ARCGIS_REST_SERVICES.ruralHousingFeatureServer}/${config.arcgisLayerId}`,
       layer: this.arcgisRestService.createFeatureServerLayer(
-        ArcGISRest.VIVIENDAS_RURALES_FEATURE_SERVER_URL,
+        ARCGIS_REST_SERVICES.ruralHousingFeatureServer,
         config.arcgisLayerId,
         {
           title: config.title,

@@ -1,4 +1,8 @@
 import { LayerItem, Section, SubSection } from './geoLayers';
+import {
+  ARCGIS_WMS_SERVICES,
+  GEOSERVER_WMS_SERVICES,
+} from '../config/cartographic-services.config';
 
 /* ------------------------------------------------------------------------- */
 /*  Fábricas declarativas                                                     */
@@ -67,9 +71,13 @@ export const VIVIENDAS_RURALES_LAYER_CONFIGS = [
 ] as const;
 
 export interface PeruLimitsLayerConfig {
-  arcgisLayerId: number;
   itemId: string;
   label: string;
+  serviceUrl: string;
+  layerName: string;
+  legendUrl: string;
+  zIndex: number;
+  serverType?: 'carmentaserver' | 'geoserver' | 'mapserver' | 'qgis';
   visible?: boolean;
 }
 
@@ -79,37 +87,138 @@ export const PERU_ADMINISTRATIVE_LAYER_IDS = {
   districts: 8,
 } as const;
 
+export const GEOPERU_DEPARTMENTS_WMS_LAYER = {
+  itemId: 'limites-departamentos',
+  label: 'Departamentos',
+  ...GEOSERVER_WMS_SERVICES.geoperuDepartments,
+  zIndex: 42,
+  visible: true,
+} as const satisfies PeruLimitsLayerConfig;
+
+export const GEOPERU_PROVINCES_WMS_LAYER = {
+  itemId: 'limites-provincias',
+  label: 'Provincias',
+  ...GEOSERVER_WMS_SERVICES.geoperuProvinces,
+  zIndex: 43,
+  visible: false,
+} as const satisfies PeruLimitsLayerConfig;
+
+export const GEOPERU_DISTRICTS_WMS_LAYER = {
+  itemId: 'limites-distritos',
+  label: 'Distritos',
+  ...GEOSERVER_WMS_SERVICES.geoperuDistricts,
+  zIndex: 44,
+  visible: false,
+} as const satisfies PeruLimitsLayerConfig;
+
 export const PERU_LIMITS_LAYER_CONFIGS: readonly PeruLimitsLayerConfig[] = [
-  {
-    arcgisLayerId: PERU_ADMINISTRATIVE_LAYER_IDS.departments,
-    itemId: 'limites-departamentos',
-    label: 'Departamentos',
-    visible: true,
-  },
-  {
-    arcgisLayerId: PERU_ADMINISTRATIVE_LAYER_IDS.provinces,
-    itemId: 'limites-provincias',
-    label: 'Provincias',
-    visible: true,
-  },
-  {
-    arcgisLayerId: PERU_ADMINISTRATIVE_LAYER_IDS.districts,
-    itemId: 'limites-distritos',
-    label: 'Distritos',
-    visible: true,
-  },
+  GEOPERU_DEPARTMENTS_WMS_LAYER,
+  GEOPERU_PROVINCES_WMS_LAYER,
+  GEOPERU_DISTRICTS_WMS_LAYER,
 ];
 
 export const GEOPERU_CCPP_WMS_LAYER = {
   itemId: 'centros-poblados-censo-2025',
   title: 'Centros poblados (Censo 2025)',
-  serviceUrl: 'https://espacialg.geoperu.gob.pe/geoserver/geoperu/peru_ccpp_mayor_/wms',
-  layerName: 'peru_ccpp_mayor_',
-  legendUrl:
-    'https://espacialg.geoperu.gob.pe/geoserver/geoperu/peru_ccpp_mayor_/ows?service=WMS&request=GetLegendGraphic&format=image%2Fpng&width=280&height=120&layer=peru_ccpp_mayor_',
+  ...GEOSERVER_WMS_SERVICES.geoperuPopulationCenters,
   visible: false,
   zIndex: 40,
 } as const;
+
+export const GEOPERU_REGIONS_WMS_LAYER = {
+  itemId: 'regiones-naturales',
+  title: 'Regiones naturales',
+  ...GEOSERVER_WMS_SERVICES.geoperuNaturalRegions,
+  visible: false,
+  opacity: 0.5,
+  zIndex: 41,
+} as const;
+
+type IdepWmsLayerDefinition = readonly [id: number, title: string, visible?: boolean];
+
+const idepWmsLayers = (
+  scale: '100k' | '500k',
+  serviceUrl: string,
+  zIndex: number,
+  definitions: readonly IdepWmsLayerDefinition[]
+) => definitions.map(([id, title, visible = false]) => ({
+  itemId: `idep-peru-${scale}-${id}`,
+  title,
+  serviceUrl,
+  layerName: String(id),
+  zIndex,
+  visible,
+  showInLegend: false,
+}));
+
+export const IDEP_PERU_100K_WMS_LAYERS = idepWmsLayers(
+  '100k',
+  ARCGIS_WMS_SERVICES.peru100k.serviceUrl,
+  36,
+  [
+    [1, 'Curva de nivel'],
+    [2, 'Cota'],
+    [4, 'Río área'],
+    [5, 'Lago y laguna'],
+    [6, 'Río lineal'],
+    [8, 'Casco urbano'],
+    [9, 'Edificaciones'],
+    [11, 'Vía férrea'],
+    [12, 'Túnel vial'],
+    [13, 'Puente'],
+    [14, 'Camino de herradura'],
+    [15, 'Camino carrozable'],
+    [16, 'Calle'],
+    [17, 'Vías línea'],
+    [18, 'Toponimia'],
+  ]
+);
+
+export const IDEP_PERU_500K_WMS_LAYERS = idepWmsLayers(
+  '500k',
+  ARCGIS_WMS_SERVICES.peru500k.serviceUrl,
+  37,
+  [
+    [1, 'Vías de transporte'],
+    [2, 'Helipuerto'],
+    [3, 'Campo de aterrizaje'],
+    [4, 'Aeródromo'],
+    [5, 'Aeropuerto'],
+    [6, 'Puerto'],
+    [7, 'Muelle'],
+    [9, 'Oleoducto'],
+    [10, 'Línea de gasoducto'],
+    [11, 'Centro minero'],
+    [13, 'Isla'],
+    [14, 'Lagos y lagunas'],
+    [15, 'Ríos navegables'],
+    [16, 'Ríos y quebradas'],
+    [17, 'Rocas Flor Agua'],
+    [19, 'Curvas de nivel'],
+    [20, 'Cota'],
+    [21, 'Señal geodésica'],
+    [23, 'Área urbana'],
+    [24, 'Faro'],
+    [25, 'Restos arqueológicos'],
+    [26, 'Centros poblados'],
+    [27, 'Capital distrital'],
+    [28, 'Capital provincial'],
+    [29, 'Capital departamental'],
+    [31, 'Abra'],
+    [32, 'Cerro'],
+    [33, 'Cordillera'],
+    [34, 'Loma'],
+    [35, 'Nevado'],
+    [36, 'Volcán'],
+    [37, 'Punta'],
+    [38, 'Pampa'],
+  ]
+);
+
+export const IDEP_WMS_LAYER_CONFIGS = [
+  ...IDEP_PERU_100K_WMS_LAYERS,
+  ...IDEP_PERU_500K_WMS_LAYERS,
+];
 
 export const COEN_FEN_2027_LAYER_GROUPS = [
   {
@@ -430,15 +539,74 @@ const PANEL_BASE: Section[] = [
     ],
   },
   {
+    id: 'cartografiaIdep',
+    title: 'CARTOGRAFÍA IDEP',
+    expanded: false,
+    items: [
+      subseccion(
+        'idepPeru100k',
+        'PERÚ 1:100 000',
+        IDEP_PERU_100K_WMS_LAYERS.map(layer =>
+          capa(layer.itemId, layer.title, {
+            visible: layer.visible,
+            showInLegend: layer.showInLegend,
+            serviceUrl: layer.serviceUrl,
+          })
+        ),
+        false
+      ),
+      subseccion(
+        'idepPeru500k',
+        'PERÚ 1:500 000',
+        IDEP_PERU_500K_WMS_LAYERS.map(layer =>
+          capa(layer.itemId, layer.title, {
+            visible: layer.visible,
+            showInLegend: layer.showInLegend,
+            serviceUrl: layer.serviceUrl,
+          })
+        ),
+        false
+      ),
+    ],
+  },
+  {
+    id: 'regionesNaturales',
+    title: 'REGIONES NATURALES',
+    expanded: false,
+    items: [
+      capa(GEOPERU_REGIONS_WMS_LAYER.itemId, GEOPERU_REGIONS_WMS_LAYER.title, {
+        visible: GEOPERU_REGIONS_WMS_LAYER.visible,
+        opacity: GEOPERU_REGIONS_WMS_LAYER.opacity,
+        showInLegend: true,
+        serviceUrl: GEOPERU_REGIONS_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_REGIONS_WMS_LAYER.legendUrl,
+      }),
+    ],
+  },
+  {
     id: 'limitesPeru',
     title: 'LÍMITES DEL PERÚ',
     expanded: false,
-    items: PERU_LIMITS_LAYER_CONFIGS.map(layer =>
-      capa(layer.itemId, layer.label, {
-        visible: layer.visible ?? false,
-        showInLegend: true,
-      })
-    ),
+    items: [
+      capa(GEOPERU_DEPARTMENTS_WMS_LAYER.itemId, GEOPERU_DEPARTMENTS_WMS_LAYER.label, {
+        visible: GEOPERU_DEPARTMENTS_WMS_LAYER.visible,
+        showInLegend: false,
+        serviceUrl: GEOPERU_DEPARTMENTS_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_DEPARTMENTS_WMS_LAYER.legendUrl,
+      }),
+      capa(GEOPERU_PROVINCES_WMS_LAYER.itemId, GEOPERU_PROVINCES_WMS_LAYER.label, {
+        visible: GEOPERU_PROVINCES_WMS_LAYER.visible,
+        showInLegend: false,
+        serviceUrl: GEOPERU_PROVINCES_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_PROVINCES_WMS_LAYER.legendUrl,
+      }),
+      capa(GEOPERU_DISTRICTS_WMS_LAYER.itemId, GEOPERU_DISTRICTS_WMS_LAYER.label, {
+        visible: GEOPERU_DISTRICTS_WMS_LAYER.visible,
+        showInLegend: false,
+        serviceUrl: GEOPERU_DISTRICTS_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_DISTRICTS_WMS_LAYER.legendUrl,
+      }),
+    ],
   },
 ];
 

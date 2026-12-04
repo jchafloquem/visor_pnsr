@@ -8,7 +8,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { OlMap, OverviewMap, TileLayer, View } from '../../../../../../modules/openlayers.module';
-import { ARCGIS_WORLD_TOPO_TILES_URL } from '../../../../../../interfaces/mapas.config';
+import { ARCGIS_REST_SERVICES } from '@app/config/cartographic-services.config';
 import { ArcGISRestService } from '../../../../../../services/arcgis-rest.service';
 import type { ObjectEvent } from 'ol/Object';
 
@@ -49,7 +49,7 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
   private initOverviewMap(): void {
     const mainView = this.mainMap.getView();
     const overviewTileLayer = new TileLayer({
-      source: this.arcgisRestService.createTileSource(ARCGIS_WORLD_TOPO_TILES_URL, {
+      source: this.arcgisRestService.createTileSource(ARCGIS_REST_SERVICES.worldTopographicTiles, {
         maxZoom: 19,
       }),
     });

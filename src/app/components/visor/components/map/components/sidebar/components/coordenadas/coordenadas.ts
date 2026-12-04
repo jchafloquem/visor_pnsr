@@ -20,13 +20,17 @@ import {
   Point,
   Stroke,
   Style,
-  transform,
   VectorLayer,
   VectorSource,
 } from '@app/modules/openlayers.module';
 import { Coordinate } from 'ol/coordinate';
 import CircleStyle from 'ol/style/Circle';
 import { MapService } from '@app/services/map.service';
+import {
+  PnsrCoordinateService,
+  PERU_UTM_SOUTH_ZONES,
+  type PeruUtmSouthZone,
+} from '@app/services/pnsr-coordinate.service';
 import {
   ANIMATION_DURATION,
   ZOOM_LEVEL_LOCATION,
@@ -51,11 +55,13 @@ export class UbicacionCoordenadas implements OnInit, OnDestroy {
   private markerOverlay?: Overlay;
 
   private readonly mapService = inject(MapService);
+  private readonly coordinateService = inject(PnsrCoordinateService);
 
   public coordSystem: 'GEOGRAFICA' | 'UTM' = 'GEOGRAFICA';
+  public readonly utmZones = PERU_UTM_SOUTH_ZONES;
+  public utmZone: PeruUtmSouthZone = 18;
   public este: number | null = null;
   public norte: number | null = null;
-  private static readonly UTM_PROJECTION = 'EPSG:32718';
   public latitud: number | null = null;
   public longitud: number | null = null;
   public errorMensaje: string | null = null;
@@ -106,7 +112,7 @@ export class UbicacionCoordenadas implements OnInit, OnDestroy {
     this.irACoordenada(coordDestino);
   }
 
-  buscarPorCoordUTM() {
+  buscarPorCoordUTM(): void {
     if (
       this.este === null ||
       this.norte === null ||
@@ -119,11 +125,17 @@ export class UbicacionCoordenadas implements OnInit, OnDestroy {
       return;
     }
 
-    const coordDestino = transform(
-      [this.este, this.norte],
-      UbicacionCoordenadas.UTM_PROJECTION,
-      'EPSG:3857',
+    const geographic = this.coordinateService.convertUtmToGeographic(
+      this.este,
+      this.norte,
+      this.utmZone
     );
+    if (!geographic) {
+      this.errorMensaje = `Las coordenadas no corresponden al Perú en la zona UTM ${this.utmZone}S. Verifique la zona y los valores.`;
+      return;
+    }
+
+    const coordDestino = fromLonLat([geographic.lon, geographic.lat]);
     this.irACoordenada(coordDestino);
   }
 
