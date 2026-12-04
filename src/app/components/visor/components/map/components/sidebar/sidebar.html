@@ -63,7 +63,7 @@
       <div class="flex-1 overflow-y-auto p-3 custom-scrollbar">
         <ng-container [ngSwitch]="activeTab">
           <app-busquedas *ngSwitchCase="'search'" (onClose)="toggleSidebar()"></app-busquedas>
-          <app-pnsr *ngSwitchCase="'pnsr'"></app-pnsr>
+          <app-pnsr *ngSwitchCase="'pnsr'" (located)="closeAfterLocate()"></app-pnsr>
           <app-control-capas
             *ngSwitchCase="'layers'"
             (onClose)="toggleSidebar()"
