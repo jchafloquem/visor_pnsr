@@ -1,6 +1,5 @@
 import ImageLayer from 'ol/layer/Image';
 import ImageWMS from 'ol/source/ImageWMS';
-import { IDEP_PERU_100K_WMS_LAYERS } from '../interfaces/controlCapasConfig';
 import { WmsLayerService } from './wms-layer.service';
 
 describe('WmsLayerService', () => {
@@ -46,14 +45,17 @@ describe('WmsLayerService', () => {
       .toThrowError('WMS layer name is required.');
   });
 
-  it('creates an individual ArcGIS WMS layer from the published sublayer list', () => {
-    const config = IDEP_PERU_100K_WMS_LAYERS[0];
+  it('creates an individual ArcGIS WMS layer', () => {
     const layer = service.createLayer({
-      ...config,
+      serviceUrl: 'https://maps.example.test/arcgis/services/peru/MapServer/WMSServer',
+      layerName: '1',
+      title: 'Sample ArcGIS layer',
+      zIndex: 36,
     });
 
-    expect(layer.getSource()?.getUrl()).toBe(config.serviceUrl);
+    expect(layer.getSource()?.getUrl())
+      .toBe('https://maps.example.test/arcgis/services/peru/MapServer/WMSServer');
     expect(layer.getSource()?.getParams().LAYERS).toBe('1');
-    expect(layer.getZIndex()).toBe(config.zIndex);
+    expect(layer.getZIndex()).toBe(36);
   });
 });

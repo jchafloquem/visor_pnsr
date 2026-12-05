@@ -1,8 +1,5 @@
 import { LayerItem, Section, SubSection } from './geoLayers';
-import {
-  ARCGIS_WMS_SERVICES,
-  GEOSERVER_WMS_SERVICES,
-} from '../config/cartographic-services.config';
+import { GEOSERVER_WMS_SERVICES } from '../config/cartographic-services.config';
 
 /* ------------------------------------------------------------------------- */
 /*  Fábricas declarativas                                                     */
@@ -30,45 +27,6 @@ const capa = (id: string, label: string, opciones: CapaOpciones = {}): LayerItem
   disabled: id === '' ? true : false,
   ...opciones,
 });
-
-export const VIVIENDAS_RURALES_LAYER_CONFIGS = [
-  {
-    arcgisLayerId: 1,
-    itemId: 'viviendas-rurales-agua-con-acceso',
-    group: 'agua',
-    title: 'Viviendas rurales con acceso a agua',
-    label: 'Con acceso a agua',
-    color: '#16803c',
-    zIndex: 20,
-  },
-  {
-    arcgisLayerId: 2,
-    itemId: 'viviendas-rurales-agua-sin-acceso',
-    group: 'agua',
-    title: 'Viviendas rurales sin acceso a agua',
-    label: 'Sin acceso a agua',
-    color: '#dc2626',
-    zIndex: 21,
-  },
-  {
-    arcgisLayerId: 4,
-    itemId: 'viviendas-rurales-alcantarillado-con-acceso',
-    group: 'alcantarillado',
-    title: 'Viviendas rurales con acceso a alcantarillado',
-    label: 'Con acceso a alcantarillado',
-    color: '#2563eb',
-    zIndex: 22,
-  },
-  {
-    arcgisLayerId: 5,
-    itemId: 'viviendas-rurales-alcantarillado-sin-acceso',
-    group: 'alcantarillado',
-    title: 'Viviendas rurales sin acceso a alcantarillado',
-    label: 'Sin acceso a alcantarillado',
-    color: '#f97316',
-    zIndex: 23,
-  },
-] as const;
 
 export interface PeruLimitsLayerConfig {
   itemId: string;
@@ -133,181 +91,6 @@ export const GEOPERU_REGIONS_WMS_LAYER = {
   opacity: 0.5,
   zIndex: 41,
 } as const;
-
-type IdepWmsLayerDefinition = readonly [id: number, title: string, visible?: boolean];
-
-const idepWmsLayers = (
-  scale: '100k' | '500k',
-  serviceUrl: string,
-  zIndex: number,
-  definitions: readonly IdepWmsLayerDefinition[]
-) => definitions.map(([id, title, visible = false]) => ({
-  itemId: `idep-peru-${scale}-${id}`,
-  title,
-  serviceUrl,
-  layerName: String(id),
-  zIndex,
-  visible,
-  showInLegend: false,
-}));
-
-export const IDEP_PERU_100K_WMS_LAYERS = idepWmsLayers(
-  '100k',
-  ARCGIS_WMS_SERVICES.peru100k.serviceUrl,
-  36,
-  [
-    [1, 'Curva de nivel'],
-    [2, 'Cota'],
-    [4, 'Río área'],
-    [5, 'Lago y laguna'],
-    [6, 'Río lineal'],
-    [8, 'Casco urbano'],
-    [9, 'Edificaciones'],
-    [11, 'Vía férrea'],
-    [12, 'Túnel vial'],
-    [13, 'Puente'],
-    [14, 'Camino de herradura'],
-    [15, 'Camino carrozable'],
-    [16, 'Calle'],
-    [17, 'Vías línea'],
-    [18, 'Toponimia'],
-  ]
-);
-
-export const IDEP_PERU_500K_WMS_LAYERS = idepWmsLayers(
-  '500k',
-  ARCGIS_WMS_SERVICES.peru500k.serviceUrl,
-  37,
-  [
-    [1, 'Vías de transporte'],
-    [2, 'Helipuerto'],
-    [3, 'Campo de aterrizaje'],
-    [4, 'Aeródromo'],
-    [5, 'Aeropuerto'],
-    [6, 'Puerto'],
-    [7, 'Muelle'],
-    [9, 'Oleoducto'],
-    [10, 'Línea de gasoducto'],
-    [11, 'Centro minero'],
-    [13, 'Isla'],
-    [14, 'Lagos y lagunas'],
-    [15, 'Ríos navegables'],
-    [16, 'Ríos y quebradas'],
-    [17, 'Rocas Flor Agua'],
-    [19, 'Curvas de nivel'],
-    [20, 'Cota'],
-    [21, 'Señal geodésica'],
-    [23, 'Área urbana'],
-    [24, 'Faro'],
-    [25, 'Restos arqueológicos'],
-    [26, 'Centros poblados'],
-    [27, 'Capital distrital'],
-    [28, 'Capital provincial'],
-    [29, 'Capital departamental'],
-    [31, 'Abra'],
-    [32, 'Cerro'],
-    [33, 'Cordillera'],
-    [34, 'Loma'],
-    [35, 'Nevado'],
-    [36, 'Volcán'],
-    [37, 'Punta'],
-    [38, 'Pampa'],
-  ]
-);
-
-export const IDEP_WMS_LAYER_CONFIGS = [
-  ...IDEP_PERU_100K_WMS_LAYERS,
-  ...IDEP_PERU_500K_WMS_LAYERS,
-];
-
-export const COEN_FEN_2027_LAYER_GROUPS = [
-  {
-    id: 'comision-fen',
-    title: 'COMISIÓN FEN',
-    layers: [
-      {
-        arcgisLayerId: 59,
-        itemId: 'coen-fen-2027-manzanas-riesgo-inundacion',
-        label: 'Manzanas por nivel de riesgo de inundación',
-      },
-      {
-        arcgisLayerId: 60,
-        itemId: 'coen-fen-2027-manzanas-expuestas-fenc-2017',
-        label: 'Manzanas expuestas a inundaciones FENC 2017',
-      },
-    ],
-  },
-  {
-    id: 'callao',
-    title: 'CALLAO',
-    layers: [
-      {
-        arcgisLayerId: 56,
-        itemId: 'coen-fen-2027-callao-intervenciones',
-        label: 'Intervenciones',
-      },
-      {
-        arcgisLayerId: 55,
-        itemId: 'coen-fen-2027-callao-intervenciones-tramos',
-        label: 'Intervenciones tramos',
-      },
-    ],
-  },
-  {
-    id: 'cenepred',
-    title: 'CENEPRED',
-    layers: [
-      {
-        arcgisLayerId: 52,
-        itemId: 'coen-fen-2027-infraestructura-critica',
-        label: 'Infraestructura crítica',
-      },
-    ],
-  },
-  {
-    id: 'indeci',
-    title: 'INDECI',
-    layers: [
-      {
-        arcgisLayerId: 31,
-        itemId: 'coen-fen-2027-almacenes-nacionales',
-        label: 'Almacenes Nacionales 2027',
-      },
-    ],
-  },
-  {
-    id: 'vivienda',
-    title: 'Vivienda',
-    layers: [
-      {
-        arcgisLayerId: 51,
-        itemId: 'coen-fen-2027-vivienda-intervenciones',
-        label: 'Intervenciones',
-      },
-      {
-        arcgisLayerId: 22,
-        itemId: 'coen-fen-2027-vivienda-intervenciones-2027',
-        label: 'Intervenciones 2027',
-      },
-    ],
-  },
-  {
-    id: 'ana',
-    title: 'ANA',
-    layers: [
-      {
-        arcgisLayerId: 24,
-        itemId: 'coen-fen-2027-puntos-criticos-tramos',
-        label: 'Puntos criticos tramos 2027',
-      },
-      {
-        arcgisLayerId: 25,
-        itemId: 'coen-fen-2027-puntos-criticos',
-        label: 'Puntos críticos 2027',
-      },
-    ],
-  },
-] as const;
 
 export interface OrtofotoLayerConfig {
   serviceName: string;
@@ -454,14 +237,6 @@ const ORTOFOTO_LEVEL_GROUPS = [
   { id: 'ortofotos-otras-zonas', title: 'OTRAS ZONAS', level: 'otros' },
 ] as const;
 
-const capasViviendasRurales = (group: 'agua' | 'alcantarillado'): LayerItem[] =>
-  VIVIENDAS_RURALES_LAYER_CONFIGS
-    .filter(layer => layer.group === group)
-    .map(layer => capa(layer.itemId, layer.label, {
-      showInLegend: true,
-      legendColor: layer.color,
-    }));
-
 /** Crea una subsección plegable con sus capas. */
 const subseccion = (
   id: string,
@@ -484,33 +259,6 @@ const subseccion = (
 
 const PANEL_BASE: Section[] = [
   {
-    id: 'viviendasRurales',
-    title: 'VIVIENDAS RURALES',
-    expanded: true,
-    items: [
-      subseccion('viviendasRuralesAgua', 'ACCESO A AGUA', capasViviendasRurales('agua'), true),
-      subseccion(
-        'viviendasRuralesAlcantarillado',
-        'ACCESO A ALCANTARILLADO',
-        capasViviendasRurales('alcantarillado'),
-        true
-      ),
-    ],
-  },
-  {
-    id: 'coenFen2027',
-    title: 'FEN2027',
-    expanded: false,
-    items: COEN_FEN_2027_LAYER_GROUPS.map(group =>
-      subseccion(
-        group.id,
-        group.title,
-        group.layers.map(layer => capa(layer.itemId, layer.label, { showInLegend: true })),
-        false
-      )
-    ),
-  },
-  {
     id: 'ortofotos',
     title: 'ORTOFOTOS',
     expanded: false,
@@ -524,64 +272,6 @@ const PANEL_BASE: Section[] = [
         false
       )
     ),
-  },
-  {
-    id: 'centrosPoblados',
-    title: 'CENTROS POBLADOS',
-    expanded: false,
-    items: [
-      capa(GEOPERU_CCPP_WMS_LAYER.itemId, GEOPERU_CCPP_WMS_LAYER.title, {
-        visible: GEOPERU_CCPP_WMS_LAYER.visible,
-        showInLegend: true,
-        serviceUrl: GEOPERU_CCPP_WMS_LAYER.serviceUrl,
-        legendUrl: GEOPERU_CCPP_WMS_LAYER.legendUrl,
-      }),
-    ],
-  },
-  {
-    id: 'cartografiaIdep',
-    title: 'CARTOGRAFÍA IDEP',
-    expanded: false,
-    items: [
-      subseccion(
-        'idepPeru100k',
-        'PERÚ 1:100 000',
-        IDEP_PERU_100K_WMS_LAYERS.map(layer =>
-          capa(layer.itemId, layer.title, {
-            visible: layer.visible,
-            showInLegend: layer.showInLegend,
-            serviceUrl: layer.serviceUrl,
-          })
-        ),
-        false
-      ),
-      subseccion(
-        'idepPeru500k',
-        'PERÚ 1:500 000',
-        IDEP_PERU_500K_WMS_LAYERS.map(layer =>
-          capa(layer.itemId, layer.title, {
-            visible: layer.visible,
-            showInLegend: layer.showInLegend,
-            serviceUrl: layer.serviceUrl,
-          })
-        ),
-        false
-      ),
-    ],
-  },
-  {
-    id: 'regionesNaturales',
-    title: 'REGIONES NATURALES',
-    expanded: false,
-    items: [
-      capa(GEOPERU_REGIONS_WMS_LAYER.itemId, GEOPERU_REGIONS_WMS_LAYER.title, {
-        visible: GEOPERU_REGIONS_WMS_LAYER.visible,
-        opacity: GEOPERU_REGIONS_WMS_LAYER.opacity,
-        showInLegend: true,
-        serviceUrl: GEOPERU_REGIONS_WMS_LAYER.serviceUrl,
-        legendUrl: GEOPERU_REGIONS_WMS_LAYER.legendUrl,
-      }),
-    ],
   },
   {
     id: 'limitesPeru',
@@ -605,6 +295,19 @@ const PANEL_BASE: Section[] = [
         showInLegend: false,
         serviceUrl: GEOPERU_DISTRICTS_WMS_LAYER.serviceUrl,
         legendUrl: GEOPERU_DISTRICTS_WMS_LAYER.legendUrl,
+      }),
+      capa(GEOPERU_CCPP_WMS_LAYER.itemId, GEOPERU_CCPP_WMS_LAYER.title, {
+        visible: GEOPERU_CCPP_WMS_LAYER.visible,
+        showInLegend: false,
+        serviceUrl: GEOPERU_CCPP_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_CCPP_WMS_LAYER.legendUrl,
+      }),
+      capa(GEOPERU_REGIONS_WMS_LAYER.itemId, GEOPERU_REGIONS_WMS_LAYER.title, {
+        visible: GEOPERU_REGIONS_WMS_LAYER.visible,
+        opacity: GEOPERU_REGIONS_WMS_LAYER.opacity,
+        showInLegend: true,
+        serviceUrl: GEOPERU_REGIONS_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_REGIONS_WMS_LAYER.legendUrl,
       }),
     ],
   },

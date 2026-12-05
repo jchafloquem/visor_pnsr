@@ -14,28 +14,28 @@ describe('ControlCapas', () => {
   let fixture: ComponentFixture<ControlCapas>;
   const sections = signal<Section[]>([
     {
-      id: 'viviendasRurales',
-      title: 'VIVIENDAS RURALES',
+      id: 'testLayers',
+      title: 'CAPAS DE PRUEBA',
       expanded: true,
       items: [
         {
           type: 'subsection',
-          id: 'agua',
-          title: 'ACCESO A AGUA',
+          id: 'testGroupA',
+          title: 'GRUPO DE PRUEBA A',
           expanded: true,
           layers: [
             {
               type: 'layer',
-              id: 'viviendas-rurales-agua-con-acceso',
-              label: 'Con acceso a agua',
+              id: 'test-layer-one',
+              label: 'Capa de prueba 1',
               visible: true,
               opacity: 1,
               showInLegend: false,
             },
             {
               type: 'layer',
-              id: 'viviendas-rurales-agua-sin-acceso',
-              label: 'Sin acceso a agua',
+              id: 'test-layer-two',
+              label: 'Capa de prueba 2',
               visible: true,
               opacity: 1,
               showInLegend: false,
@@ -44,22 +44,22 @@ describe('ControlCapas', () => {
         },
         {
           type: 'subsection',
-          id: 'alcantarillado',
-          title: 'ACCESO A ALCANTARILLADO',
+          id: 'testGroupB',
+          title: 'GRUPO DE PRUEBA B',
           expanded: true,
           layers: [
             {
               type: 'layer',
-              id: 'viviendas-rurales-alcantarillado-con-acceso',
-              label: 'Con acceso a alcantarillado',
+              id: 'test-layer-three',
+              label: 'Capa de prueba 3',
               visible: true,
               opacity: 1,
               showInLegend: false,
             },
             {
               type: 'layer',
-              id: 'viviendas-rurales-alcantarillado-sin-acceso',
-              label: 'Sin acceso a alcantarillado',
+              id: 'test-layer-four',
+              label: 'Capa de prueba 4',
               visible: true,
               opacity: 1,
               showInLegend: false,
@@ -69,7 +69,6 @@ describe('ControlCapas', () => {
       ],
     },
     ...LAYER_PANEL_SECTIONS.filter(section => section.id === 'limitesPeru'),
-    ...LAYER_PANEL_SECTIONS.filter(section => section.id === 'coenFen2027'),
   ]);
   const setLayerVisibility = vi.fn();
   const setLayerOpacity = vi.fn();
@@ -93,29 +92,25 @@ describe('ControlCapas', () => {
     fixture.detectChanges();
   });
 
-  it('renders section, group and sublayer controls for the published FEN hierarchy', () => {
+  it('renders controls for the test groups and configured map sections', () => {
     expect(component).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('ACCESO A AGUA');
-    expect(fixture.nativeElement.textContent).toContain('ACCESO A ALCANTARILLADO');
+    expect(fixture.nativeElement.textContent).toContain('GRUPO DE PRUEBA A');
+    expect(fixture.nativeElement.textContent).toContain('GRUPO DE PRUEBA B');
     expect(fixture.nativeElement.textContent).toContain('LÍMITES DEL PERÚ');
-    expect(fixture.nativeElement.textContent).toContain('FEN2027');
-    const fenSection = fixture.nativeElement.querySelector('[data-section-id="coenFen2027"]');
-    const anaGroup = fenSection?.querySelector('[data-subsection-id="ana"]');
-    expect(anaGroup?.querySelector('input[aria-label="Puntos críticos 2027"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelectorAll('input[type="checkbox"]').length)
-      .toBe(14 + PERU_LIMITS_LAYER_CONFIGS.length);
+      .toBe(4 + PERU_LIMITS_LAYER_CONFIGS.length + 2);
   });
 
   it('updates the layer visibility from its checkbox', () => {
     const checkbox: HTMLInputElement = fixture.nativeElement.querySelector(
-      'input[aria-label="Con acceso a agua"]'
+      'input[aria-label="Capa de prueba 1"]'
     );
     checkbox.checked = false;
     checkbox.dispatchEvent(new Event('change'));
 
     expect(setLayerVisibility).toHaveBeenCalledWith(
-      'viviendasRurales',
-      'viviendas-rurales-agua-con-acceso',
+      'testLayers',
+      'test-layer-one',
       false
     );
   });
@@ -132,14 +127,14 @@ describe('ControlCapas', () => {
 
   it('updates layer opacity from its range control', () => {
     const opacity: HTMLInputElement = fixture.nativeElement.querySelector(
-      'input[aria-label="Opacidad de Con acceso a agua"]'
+      'input[aria-label="Opacidad de Capa de prueba 1"]'
     );
     opacity.value = '45';
     opacity.dispatchEvent(new Event('input'));
 
     expect(setLayerOpacity).toHaveBeenCalledWith(
-      'viviendasRurales',
-      'viviendas-rurales-agua-con-acceso',
+      'testLayers',
+      'test-layer-one',
       0.45
     );
   });
@@ -150,7 +145,7 @@ describe('ControlCapas', () => {
     expect(fixture.nativeElement.querySelector('.layer-copy-btn')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Abrir servicio');
     const opacityButton: HTMLButtonElement = fixture.nativeElement.querySelector(
-      'button[aria-label="Transparencia de Con acceso a agua"]'
+      'button[aria-label="Transparencia de Capa de prueba 1"]'
     );
     expect(opacityButton.getAttribute('aria-expanded')).toBe('true');
     opacityButton.click();
@@ -158,7 +153,7 @@ describe('ControlCapas', () => {
 
     expect(opacityButton.getAttribute('aria-expanded')).toBe('false');
     expect(
-      fixture.nativeElement.querySelector('#rngLayer_viviendas-rurales-agua-con-acceso')
+      fixture.nativeElement.querySelector('#rngLayer_test-layer-one')
     ).toBeNull();
   });
 
