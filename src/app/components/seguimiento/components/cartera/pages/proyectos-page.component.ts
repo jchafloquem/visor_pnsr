@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SspAuthService } from '../../../core/auth/auth.service';
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { computeAlertas } from '../../alertas/domain/alert.rules';
@@ -32,7 +31,7 @@ const PFLAB: Record<string, string> = {
   etapa: 'Etapa',
   est: 'Estado',
   niv: 'Riesgo',
-  culm: '¿Culmina 2026?',
+  culm: '¿Culmina en el año?',
 };
 
 const NIVLAB: Record<string, string> = {
@@ -57,6 +56,10 @@ export class ProyectosPageComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+
+  get anioFiscal(): string {
+    return (this.auth.fechaCorte() || '').slice(0, 4) || String(new Date().getFullYear());
+  }
 
   readonly unidades = UNIDADES_OPERATIVAS;
   readonly filters = this.store.projectFilters;
@@ -249,9 +252,13 @@ export class ProyectosPageComponent {
       const lvl = this.store.getProjectLevel(p.cui);
       const execPct = p.pim ? (p.dev / p.pim) * 100 : 0;
       const activeRisks = this.store.getProjectActiveRisks(p.cui).length;
-      const critAlerts = computeAlertas([p], allRisks, params, revs, CORTE_FECHA).filter(
-        (a) => a.sev === 'Crítica'
-      ).length;
+      const critAlerts = computeAlertas(
+        [p],
+        allRisks,
+        params,
+        revs,
+        this.auth.fechaCorte()
+      ).filter((a) => a.sev === 'Crítica').length;
       const riskLabel = lvl
         ? { CRÍTICO: 'Crítico', ALTA: 'Alta', MODERADA: 'Moderada', BAJA: 'Baja' }[lvl]
         : 'Sin riesgos';

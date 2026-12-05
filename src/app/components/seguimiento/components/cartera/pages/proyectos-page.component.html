@@ -237,7 +237,7 @@
       </label>
 
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
-        ¿Culmina en 2026?
+        ¿Culmina en {{ anioFiscal }}?
         <select
           class="border border-border-strong rounded-lg py-2 px-2.5 font-dm-sans text-[13px] text-gris-estructura bg-surface-card"
           [value]="filters().culm"
@@ -426,7 +426,7 @@
               <th
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
-                Culmina 2026
+                Culmina {{ anioFiscal }}
               </th>
               <th
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
@@ -454,7 +454,7 @@
                   @if (row.p.pri) {
                     <span
                       class="text-[11.5px] font-semibold text-risk-mid-text inline-flex items-center gap-0.75 ml-1.5"
-                      [title]="row.p.pri + ' 2026'"
+                      [title]="row.p.pri + ' ' + anioFiscal"
                     >
                       <app-icon
                         [name]="row.p.pri === 'Compromiso' ? 'star' : 'star-outline'"
@@ -702,7 +702,7 @@
                 }
               </div>
 
-              <div title="Devengado frente al PIM 2026">
+              <div [title]="'Devengado frente al PIM ' + anioFiscal">
                 <div class="text-[11.5px] text-ink-muted">Ejecución</div>
                 <div class="text-[16px] font-bold mt-0.5">
                   {{ row.execPct.toFixed(0) }} %
@@ -730,7 +730,7 @@
               </div>
 
               <div>
-                <div class="text-[11.5px] text-ink-muted">Culmina 2026</div>
+                <div class="text-[11.5px] text-ink-muted">Culmina {{ anioFiscal }}</div>
                 <div
                   class="text-[16px] font-bold mt-0.5"
                   [class]="getCulminaClass(row.p.culm)"

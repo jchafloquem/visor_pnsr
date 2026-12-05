@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap, timeout } from 'rxjs';
 import { environment } from '../../../../../../environments/environment';
 import {
   AlertasResumenApiResponse,
@@ -39,7 +39,7 @@ import {
   LocalProyectosRepository,
   ProyectosRepository,
   SspRepositorySnapshot,
-} from './ssp-domain.store';
+} from './proyectos-repository.port';
 
 export type { DownloadedReportFile, HydratedApiBundle } from './sscpi-api.mappers';
 
@@ -93,6 +93,7 @@ export class HttpProyectosRepository implements ProyectosRepository {
     return this.http
       .get<PagedApiResult<ProyectoResumenApiDto>>(`${this.apiBase}/proyectos?page=1&pageSize=${pageSize}`)
       .pipe(
+        timeout(90000),
         switchMap((first) => {
           if (!first || first.items.length >= first.totalCount) return of(first);
           const totalPages = Math.ceil(first.totalCount / Math.max(1, first.pageSize || pageSize));
@@ -103,7 +104,7 @@ export class HttpProyectosRepository implements ProyectosRepository {
                 .get<PagedApiResult<ProyectoResumenApiDto>>(
                   `${this.apiBase}/proyectos?page=${page}&pageSize=${first.pageSize || pageSize}`
                 )
-                .pipe(catchError(() => of(null)))
+                .pipe(timeout(90000), catchError(() => of(null)))
             );
           }
           if (!rest.length) return of(first);
@@ -116,8 +117,7 @@ export class HttpProyectosRepository implements ProyectosRepository {
               ],
             }))
           );
-        }),
-        catchError(() => of(null))
+        })
       );
   }
 
@@ -129,30 +129,30 @@ export class HttpProyectosRepository implements ProyectosRepository {
       proyectos: this.fetchAllProyectos(),
       riesgos: this.http
         .get<RiesgoResumenApiDto[]>(`${this.apiBase}/riesgos`)
-        .pipe(catchError(() => of(null))),
+        .pipe(timeout(30000), catchError(() => of(null))),
       compromisos: this.http
         .get<CompromisosBandejaApiResponse>(`${this.apiBase}/compromisos`)
-        .pipe(catchError(() => of(null))),
+        .pipe(timeout(30000), catchError(() => of(null))),
       seguimiento: this.http
         .get<SeguimientoBandejaApiResponse>(`${this.apiBase}/seguimiento`)
-        .pipe(catchError(() => of(null))),
+        .pipe(timeout(30000), catchError(() => of(null))),
       priorizados: this.http
         .get<PriorizadosEstadoApiResponse>(`${this.apiBase}/priorizados`)
-        .pipe(catchError(() => of(null))),
+        .pipe(timeout(30000), catchError(() => of(null))),
       catalogos: this.http
         .get<CatalogosLoteApiDto>(`${this.apiBase}/catalogos`)
-        .pipe(catchError(() => of(null))),
+        .pipe(timeout(30000), catchError(() => of(null))),
       parametros: canReadParams
         ? this.http
             .get<ParametrosConfigApiDto>(`${this.apiBase}/parametros`)
-            .pipe(catchError(() => of(null)))
+            .pipe(timeout(30000), catchError(() => of(null)))
         : of(null),
       bitacora: this.http
         .get<PagedApiResult<ExportacionBitacoraApiDto>>(`${this.apiBase}/reportes/bitacora?page=1&pageSize=50`)
-        .pipe(catchError(() => of(null))),
+        .pipe(timeout(30000), catchError(() => of(null))),
       alertas: this.http
         .get<AlertasResumenApiResponse>(`${this.apiBase}/alertas`)
-        .pipe(catchError(() => of(null))),
+        .pipe(timeout(30000), catchError(() => of(null))),
     });
   }
 
@@ -294,9 +294,9 @@ export class HttpProyectosRepository implements ProyectosRepository {
       );
   }
 
-  syncSeguimiento(payload: SeguimientoApiPayload): void {
-    if (!this.canCallApi || !this.http) return;
-    this.http
+  syncSeguimiento(payload: SeguimientoApiPayload): Observable<boolean> {
+    if (!this.canCallApi || !this.http) return of(true);
+    return this.http
       .post(`${this.apiBase}/proyectos/${encodeURIComponent(payload.cui)}/seguimiento`, {
         fis: payload.fis,
         det: payload.det,
@@ -304,20 +304,26 @@ export class HttpProyectosRepository implements ProyectosRepository {
         reviewedRisks: payload.reviewedRisks,
         archivoEvidenciaId: payload.archivoEvidenciaId ?? null,
       })
-      .pipe(catchError(() => of(null)))
-      .subscribe();
+      .pipe(
+        timeout(30000),
+        map(() => true),
+        catchError(() => of(false))
+      );
   }
 
-  syncRevisionRiesgos(cui: string): void {
-    if (!this.canCallApi || !this.http) return;
-    this.http
+  syncRevisionRiesgos(cui: string): Observable<boolean> {
+    if (!this.canCallApi || !this.http) return of(true);
+    return this.http
       .post(`${this.apiBase}/proyectos/${encodeURIComponent(cui)}/riesgos/revision-semanal`, {})
-      .pipe(catchError(() => of(null)))
-      .subscribe();
+      .pipe(
+        timeout(30000),
+        map(() => true),
+        catchError(() => of(false))
+      );
   }
 
-  syncRiesgo(draft: RiesgoSsp, isNew: boolean, onSynced?: (det: RiesgoDetalleApiDto) => void): void {
-    if (!this.canCallApi || !this.http) return;
+  syncRiesgo(draft: RiesgoSsp, isNew: boolean): Observable<RiesgoDetalleApiDto | null> {
+    if (!this.canCallApi || !this.http) return of(null);
     const body = {
       cui: draft.cui,
       hitoId: /^\d+$/.test(draft.hito) ? Number(draft.hito) : null,
@@ -352,52 +358,54 @@ export class HttpProyectosRepository implements ProyectosRepository {
         ? this.http.post<RiesgoDetalleApiDto>(`${this.apiBase}/riesgos`, body)
         : this.http.put<RiesgoDetalleApiDto>(`${this.apiBase}/riesgos/${numericId}`, body);
 
-    req$.pipe(catchError(() => of(null))).subscribe((res) => {
-      if (res && onSynced) {
-        onSynced(res);
-      }
-    });
+    return req$.pipe(timeout(30000), catchError(() => of(null)));
   }
 
-  syncRejectRisk(riskId: string, motivo: string): void {
-    if (!this.canCallApi || !this.http) return;
+  syncAcceptRisk(riskId: string): Observable<RiesgoDetalleApiDto | null> {
+    if (!this.canCallApi || !this.http) return of(null);
     const numericId = Number(riskId);
-    if (Number.isNaN(numericId)) return;
-    this.http
+    if (Number.isNaN(numericId)) return of(null);
+    return this.http
+      .post<RiesgoDetalleApiDto>(`${this.apiBase}/riesgos/${numericId}/aceptar`, {})
+      .pipe(timeout(30000), catchError(() => of(null)));
+  }
+
+  syncRejectRisk(riskId: string, motivo: string): Observable<boolean> {
+    if (!this.canCallApi || !this.http) return of(true);
+    const numericId = Number(riskId);
+    if (Number.isNaN(numericId)) return of(false);
+    return this.http
       .post(`${this.apiBase}/riesgos/${numericId}/rechazar`, { motivo })
-      .pipe(catchError(() => of(null)))
-      .subscribe();
+      .pipe(timeout(30000), map(() => true), catchError(() => of(false)));
   }
 
-  syncValidateRisk(riskId: string): void {
-    if (!this.canCallApi || !this.http) return;
+  syncValidateRisk(riskId: string): Observable<boolean> {
+    if (!this.canCallApi || !this.http) return of(true);
     const numericId = Number(riskId);
-    if (Number.isNaN(numericId)) return;
-    this.http
+    if (Number.isNaN(numericId)) return of(false);
+    return this.http
       .post(`${this.apiBase}/riesgos/${numericId}/validar`, {})
-      .pipe(catchError(() => of(null)))
-      .subscribe();
+      .pipe(timeout(30000), map(() => true), catchError(() => of(false)));
   }
 
-  syncObserveRisk(riskId: string, observacion: string): void {
-    if (!this.canCallApi || !this.http) return;
+  syncObserveRisk(riskId: string, observacion: string): Observable<boolean> {
+    if (!this.canCallApi || !this.http) return of(true);
     const numericId = Number(riskId);
-    if (Number.isNaN(numericId)) return;
-    this.http
+    if (Number.isNaN(numericId)) return of(false);
+    return this.http
       .post(`${this.apiBase}/riesgos/${numericId}/observar`, { observacion })
-      .pipe(catchError(() => of(null)))
-      .subscribe();
+      .pipe(timeout(30000), map(() => true), catchError(() => of(false)));
   }
 
   syncCompromiso(
     draft: CompromisoSsp,
     isNew: boolean,
-    archivoEvidenciaId?: number | null,
-    onSynced?: (res: { id: number; codigo: string; version: number }) => void
-  ): void {
-    if (!this.canCallApi || !this.http) return;
+    archivoEvidenciaId?: number | null
+  ): Observable<{ id: number; codigo: string; version: number } | null> {
+    if (!this.canCallApi || !this.http) return of(null);
     const body = {
       cui: draft.cui,
+      tipo: draft.tipo ?? 'Compromiso',
       prob: draft.prob,
       dec: draft.dec,
       resp: draft.resp,
@@ -413,16 +421,12 @@ export class HttpProyectosRepository implements ProyectosRepository {
         ? this.http.post<{ id: number; codigo: string; version: number }>(`${this.apiBase}/compromisos`, body)
         : this.http.put<{ id: number; codigo: string; version: number }>(`${this.apiBase}/compromisos/${numericId}`, body);
 
-    req$.pipe(catchError(() => of(null))).subscribe((res) => {
-      if (res && onSynced) {
-        onSynced(res);
-      }
-    });
+    return req$.pipe(timeout(30000), catchError(() => of(null)));
   }
 
-  syncPriorizado(payload: PriorizadoApiPayload): void {
-    if (!this.canCallApi || !this.http) return;
-    this.http
+  syncPriorizado(payload: PriorizadoApiPayload): Observable<boolean> {
+    if (!this.canCallApi || !this.http) return of(true);
+    return this.http
       .post(`${this.apiBase}/priorizados`, {
         modo: payload.modo,
         cui: payload.cui,
@@ -433,12 +437,11 @@ export class HttpProyectosRepository implements ProyectosRepository {
         mot: payload.mot,
         archivoSustentoId: payload.archivoSustentoId ?? null,
       })
-      .pipe(catchError(() => of(null)))
-      .subscribe();
+      .pipe(timeout(30000), map(() => true), catchError(() => of(false)));
   }
 
-  syncParametros(params: ParametrosSsp): void {
-    if (!this.canCallApi || !this.http) return;
+  syncParametros(params: ParametrosSsp): Observable<boolean> {
+    if (!this.canCallApi || !this.http) return of(true);
     const anticipaciones: Array<{
       unidadCodigo?: string;
       cui?: string;
@@ -461,7 +464,7 @@ export class HttpProyectosRepository implements ProyectosRepository {
       });
     }
 
-    this.http
+    return this.http
       .put(`${this.apiBase}/parametros`, {
         escalasProbabilidad: params.P,
         escalasImpacto: params.I,
@@ -471,16 +474,14 @@ export class HttpProyectosRepository implements ProyectosRepository {
         nuevasCategoriasRiesgo: params.cats,
         motivo: 'Actualización desde pantalla Parámetros',
       })
-      .pipe(catchError(() => of(null)))
-      .subscribe();
+      .pipe(timeout(30000), map(() => true), catchError(() => of(false)));
   }
 
-  syncRestablecerOece(): void {
-    if (!this.canCallApi || !this.http) return;
-    this.http
+  syncRestablecerOece(): Observable<boolean> {
+    if (!this.canCallApi || !this.http) return of(true);
+    return this.http
       .post(`${this.apiBase}/parametros/restablecer-oece`, {})
-      .pipe(catchError(() => of(null)))
-      .subscribe();
+      .pipe(timeout(30000), map(() => true), catchError(() => of(false)));
   }
 
   fetchLotesSincronizacion(): Observable<LoteCargaApiDto[] | null> {

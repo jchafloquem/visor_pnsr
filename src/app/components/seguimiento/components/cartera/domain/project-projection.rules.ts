@@ -1,4 +1,3 @@
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import {
   ParametrosSsp,
   ProyectoSsp,
@@ -21,7 +20,11 @@ export interface IaLecturaProyecto {
   acc: string[];
 }
 
-export function diffDays(dateA: string, dateB: string = CORTE_FECHA): number {
+function todayIsoFallback(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function diffDays(dateA: string, dateB: string = todayIsoFallback()): number {
   if (!dateA || !dateB) return 0;
   const msA = new Date(dateA + 'T00:00:00').getTime();
   const msB = new Date(dateB + 'T00:00:00').getTime();
@@ -53,7 +56,7 @@ export function normalizeSearchText(value: string): string {
 export function isSegOk(
   p: Pick<ProyectoSsp, 'cui'>,
   seguimientos: Record<string, SeguimientoSemanal>,
-  corte: string = CORTE_FECHA
+  corte: string = todayIsoFallback()
 ): boolean {
   const s = seguimientos[p.cui];
   return !!s && diffDays(corte, s.f) <= 7;
@@ -65,9 +68,10 @@ export function isAtrasado(p: Pick<ProyectoSsp, 'fis' | 'prog'>): boolean {
 
 export function computeProyeccion(
   p: Pick<ProyectoSsp, 'pim' | 'dev' | 'devMes' | 'fis' | 'ritmo'>,
-  corte: string = CORTE_FECHA
+  corte: string = todayIsoFallback()
 ): ProyeccionProyecto {
-  const fin = '2026-12-31';
+  const anio = corte.slice(0, 4) || String(new Date().getFullYear());
+  const fin = `${anio}-12-31`;
   const sem = diffDays(fin, corte) / 7;
   const mes = diffDays(fin, corte) / 30.4;
   const devFin = Math.min(p.pim, p.dev + p.devMes * mes);
@@ -97,8 +101,9 @@ export function buildIaTexto(
   proyeccion: ProyeccionProyecto,
   projectRisks: readonly RiesgoSsp[],
   params: ParametrosSsp,
-  corte: string = CORTE_FECHA
+  corte: string = todayIsoFallback()
 ): IaLecturaProyecto {
+  const anio = corte.slice(0, 4) || String(new Date().getFullYear());
   const rs = projectRisks
     .filter((r) => isActiveRisk(r))
     .slice()
@@ -115,11 +120,11 @@ export function buildIaTexto(
       );
     } else if (p.ritmo && p.ritmo > 0) {
       t.push(
-        `Al ritmo actual (${p.ritmo} % por semana) la obra cerraría el año en ${proyeccion.fisFin.toFixed(0)} % y terminaría recién el ${formatDateShort(proyeccion.fecha)}. Para culminar en 2026 necesita ${(proyeccion.ritNec ?? 0).toFixed(1)} % por semana.`
+        `Al ritmo actual (${p.ritmo} % por semana) la obra cerraría el año en ${proyeccion.fisFin.toFixed(0)} % y terminaría recién el ${formatDateShort(proyeccion.fecha)}. Para culminar en ${anio} necesita ${(proyeccion.ritNec ?? 0).toFixed(1)} % por semana.`
       );
     } else {
       t.push(
-        'La obra no avanza (0 % en las últimas semanas); sin reinicio no culminará en 2026.'
+        `La obra no avanza (0 % en las últimas semanas); sin reinicio no culminará en ${anio}.`
       );
     }
   }

@@ -1,5 +1,5 @@
 import { computed, effect, inject, Injectable, InjectionToken, signal } from '@angular/core';
-import { Observable } from 'rxjs';
+import { catchError, finalize, map, Observable, of } from 'rxjs';
 import {
   AlertaApiDto,
   ContrasteFuenteApiDto,
@@ -25,6 +25,12 @@ import {
   isSegOk,
   normalizeSearchText,
 } from '../domain/project-projection.rules';
+import { HttpProyectosRepository } from './http-proyectos.repository';
+import {
+  LocalProyectosRepository,
+  ProyectosRepository,
+  SspRepositorySnapshot,
+} from './proyectos-repository.port';
 import {
   parseContratoJson,
   parseSspDetalleFromContratoJson,
@@ -49,141 +55,18 @@ import {
   UnidadOperativa,
 } from '../models/ssp.models';
 
-export interface SspRepositorySnapshot {
-  projects: ProyectoSsp[];
-  risks: RiesgoSsp[];
-  commitments: CompromisoSsp[];
-  seguimientos: Record<string, SeguimientoSemanal>;
-  revisiones: Record<string, string>;
-  priorizados: Record<string, PriorizadoInfo>;
-  priorizadosHist: PriorizadoHistItem[];
-  parametros: ParametrosSsp;
-  exportTraces: ExportTraceItem[];
-  suggestions: SugerenciaRiesgoSsp[];
-}
-
-export interface ProyectosRepository {
-  loadInitialSnapshot(): SspRepositorySnapshot;
-  buildFreshSeedSnapshot(): SspRepositorySnapshot;
-  loadHydratedSnapshot?(): Observable<Partial<SspRepositorySnapshot> | null>;
-  fetchFicha360?(cui: string): Observable<ProyectoFicha360ApiDto | null>;
-  fetchRiesgoDetalle?(id: string | number): Observable<RiesgoDetalleApiDto | null>;
-  fetchAlertas?(severidad?: string): Observable<{ items: AlertaApiDto[] } | null>;
-  fetchBitacora?(page?: number, pageSize?: number): Observable<ExportTraceItem[] | null>;
-  syncSeguimiento?(payload: {
-    cui: string;
-    fis: number | null;
-    det: string;
-    completedHitoIds: number[];
-    reviewedRisks: boolean;
-    archivoEvidenciaId?: number | null;
-  }): void;
-  syncRevisionRiesgos?(cui: string): void;
-  syncRiesgo?(
-    draft: RiesgoSsp,
-    isNew: boolean,
-    onSynced?: (det: RiesgoDetalleApiDto) => void
-  ): void;
-  syncRejectRisk?(riskId: string, motivo: string): void;
-  syncValidateRisk?(riskId: string): void;
-  syncObserveRisk?(riskId: string, observacion: string): void;
-  syncCompromiso?(
-    draft: CompromisoSsp,
-    isNew: boolean,
-    archivoEvidenciaId?: number | null,
-    onSynced?: (res: { id: number; codigo: string; version: number }) => void
-  ): void;
-  syncPriorizado?(payload: {
-    modo: 'nuevo' | 'edit' | 'out';
-    cui: string;
-    tipo: PriorizadoTipo;
-    meta: string;
-    fm: string;
-    sust: string;
-    mot: string;
-    archivoSustentoId?: number | null;
-  }): void;
-  syncParametros?(params: ParametrosSsp): void;
-  syncRestablecerOece?(): void;
-}
+export { LocalProyectosRepository };
+export type { ProyectosRepository, SspRepositorySnapshot };
 
 function cloneJson<T>(obj: T): T {
   return JSON.parse(JSON.stringify(obj)) as T;
-}
-
-@Injectable({ providedIn: 'root' })
-export class LocalProyectosRepository implements ProyectosRepository {
-  private readonly storage = inject(StorageService);
-
-  buildFreshSeedSnapshot(): SspRepositorySnapshot {
-    return {
-      projects: [],
-      risks: [],
-      commitments: [],
-      seguimientos: {},
-      revisiones: {},
-      priorizados: {},
-      priorizadosHist: [],
-      parametros: cloneJson(DEFAULT_OECE_PARAMS),
-      exportTraces: [],
-      suggestions: cloneJson(DEFAULT_RISK_SUGGESTIONS),
-    };
-  }
-
-  loadInitialSnapshot(): SspRepositorySnapshot {
-    const fresh = this.buildFreshSeedSnapshot();
-    const storedProjects = this.storage.get<ProyectoSsp[] | null>('proyectos', null);
-    const storedRisks = this.storage.get<RiesgoSsp[] | null>('riesgos', null);
-    const storedParams = this.storage.get<ParametrosSsp | null>('params', null);
-    const storedRev = this.storage.get<Record<string, string> | null>('rev', null);
-    const storedComp = this.storage.get<CompromisoSsp[] | null>('comp', null);
-    const storedSeg = this.storage.get<Record<string, SeguimientoSemanal> | null>('seg', null);
-    const storedPri = this.storage.get<Record<string, PriorizadoInfo> | null>('pri', null);
-    const storedPrih = this.storage.get<PriorizadoHistItem[] | null>('prih', null);
-    const storedExp = this.storage.get<ExportTraceItem[] | null>('exp', null);
-
-    const priorizados = storedPri ?? fresh.priorizados;
-    const seguimientos = { ...fresh.seguimientos, ...(storedSeg ?? {}) };
-    const isLegacyCache =
-      Array.isArray(storedProjects) &&
-      storedProjects.length > 0 &&
-      storedProjects.length <= 4 &&
-      storedProjects.every((p) => p.cui?.startsWith('91001'));
-    if (isLegacyCache) {
-      this.storage.set('proyectos', []);
-    }
-    const projects = !isLegacyCache && storedProjects ? storedProjects : fresh.projects;
-
-    projects.forEach((p) => {
-      const px = priorizados[p.cui];
-      p.pri = px ? px.tipo : p.pri || '';
-      p.priX = px || p.priX || null;
-      const sg = seguimientos[p.cui];
-      if (sg && sg.fis != null && p.fis != null) {
-        p.fis = sg.fis;
-      }
-    });
-
-    return {
-      projects,
-      risks: storedRisks ?? fresh.risks,
-      commitments: storedComp ?? fresh.commitments,
-      seguimientos,
-      revisiones: { ...fresh.revisiones, ...(storedRev ?? {}) },
-      priorizados,
-      priorizadosHist: storedPrih ?? fresh.priorizadosHist,
-      parametros: storedParams ?? fresh.parametros,
-      exportTraces: storedExp ?? fresh.exportTraces,
-      suggestions: fresh.suggestions,
-    };
-  }
 }
 
 export const PROYECTOS_REPOSITORY = new InjectionToken<ProyectosRepository>(
   'PROYECTOS_REPOSITORY',
   {
     providedIn: 'root',
-    factory: () => inject(LocalProyectosRepository),
+    factory: () => inject(HttpProyectosRepository),
   }
 );
 
@@ -245,6 +128,8 @@ export class SspDomainStore {
   readonly riesgos = signal<RiesgoSsp[]>(this.initial.risks);
   readonly contrastesByCui = signal<Record<string, ContrasteFuenteApiDto[]>>({});
   readonly backendAlertas = signal<AlertaApiDto[]>([]);
+  readonly loading = signal<boolean>(false);
+  readonly loadError = signal<string | null>(null);
   private hydratedBackend = false;
 
   constructor() {
@@ -257,25 +142,39 @@ export class SspDomainStore {
         this.hydratedBackend = false;
         this.contrastesByCui.set({});
         this.backendAlertas.set([]);
+        this.loadError.set(null);
       }
     });
   }
 
   hydrateFromBackend(): void {
-    this.repo.loadHydratedSnapshot?.().subscribe((snap) => {
-      if (!snap) return;
-      if (snap.parametros) this.parametros.set(snap.parametros);
-      if (snap.priorizados) this.priorizados.set(snap.priorizados);
-      if (snap.priorizadosHist) this.priorizadosHist.set(snap.priorizadosHist);
-      if (snap.projects !== undefined) {
-        this.proyectos.set(snap.projects);
-        this.storage.set('proyectos', snap.projects);
-      }
-      if (snap.seguimientos) this.seguimientos.set(snap.seguimientos);
-      if (snap.risks) this.riesgos.set(snap.risks);
-      if (snap.commitments) this.compromisos.set(snap.commitments);
-      if (snap.exportTraces) this.exportTraces.set(snap.exportTraces);
-    });
+    this.loading.set(true);
+    this.loadError.set(null);
+
+    this.repo
+      .loadHydratedSnapshot?.()
+      .pipe(
+        catchError(() => {
+          this.loadError.set('No se pudieron cargar los proyectos desde el servidor. Verifica tu conexión o intenta sincronizar.');
+          return of(null);
+        }),
+        finalize(() => this.loading.set(false))
+      )
+      .subscribe((snap) => {
+        if (!snap) return;
+        if (snap.parametros) this.parametros.set(snap.parametros);
+        if (snap.priorizados) this.priorizados.set(snap.priorizados);
+        if (snap.priorizadosHist) this.priorizadosHist.set(snap.priorizadosHist);
+        if (snap.projects !== undefined) {
+          this.proyectos.set(snap.projects);
+          this.storage.set('proyectos', snap.projects);
+        }
+        if (snap.seguimientos) this.seguimientos.set(snap.seguimientos);
+        if (snap.risks) this.riesgos.set(snap.risks);
+        if (snap.commitments) this.compromisos.set(snap.commitments);
+        if (snap.exportTraces) this.exportTraces.set(snap.exportTraces);
+      });
+
     this.repo.fetchAlertas?.().subscribe((res) => {
       if (res?.items) this.backendAlertas.set(res.items);
     });
@@ -337,47 +236,56 @@ export class SspDomainStore {
     });
   }
 
-  loadRiesgoDetalle(id: string): void {
-    this.repo.fetchRiesgoDetalle?.(id).subscribe((det) => {
-      if (!det) return;
-      this.riesgos.update((list) =>
-        list.map((r) => {
-          if (r.id !== String(det.resumen.id)) return r;
-          return {
-            ...r,
-            hito: det.hitoId ? String(det.hitoId) : '',
-            comp: det.comp || r.comp,
-            origen: det.origen || r.origen,
-            causa: det.causa,
-            consec: det.consec,
-            estrategia: (det.estrategia as RiesgoSsp['estrategia']) ?? r.estrategia,
-            resp: det.resp ?? '',
-            flim: det.flim ?? '',
-            obs: det.obs ?? '',
-            rech: det.rech
-              ? { u: '', f: det.fechaRegistro, mot: det.rech }
-              : r.rech,
-            creado: det.fechaRegistro,
-            acc: det.acc.map((a) => ({
-              t: a.t,
-              r: a.r,
-              f: a.f ?? '',
-              av: a.av,
-              est: a.est,
-              ev: a.archivoIds.length ? `Archivo #${a.archivoIds[0]}` : '',
-              archivoEvidenciaId: a.archivoIds[0] ?? null,
-            })),
-            hist: det.historial.map((h) => ({
-              f: h.fechaEvento,
-              p: h.p as ProbabilidadLabel,
-              i: h.i as ImpactoLabel,
-              n: h.nota,
-              u: h.usuario,
-            })),
-          };
-        })
-      );
-    });
+  loadRiesgoDetalle(id: string): Observable<RiesgoSsp | null> {
+    const obs = this.repo.fetchRiesgoDetalle?.(id);
+    if (!obs) return of(null);
+
+    return obs.pipe(
+      map((det) => {
+        if (!det) return null;
+        let updatedRisk: RiesgoSsp | null = null;
+        this.riesgos.update((list) =>
+          list.map((r) => {
+            if (r.id !== String(det.resumen.id)) return r;
+            updatedRisk = {
+              ...r,
+              version: det.resumen.version,
+              hito: det.hitoId ? String(det.hitoId) : '',
+              comp: det.comp || r.comp,
+              origen: det.origen || r.origen,
+              causa: det.causa,
+              consec: det.consec,
+              estrategia: (det.estrategia as RiesgoSsp['estrategia']) ?? r.estrategia,
+              resp: det.resp ?? '',
+              flim: det.flim ?? '',
+              obs: det.obs ?? '',
+              rech: det.rech
+                ? { u: '', f: det.fechaRegistro, mot: det.rech }
+                : r.rech,
+              creado: det.fechaRegistro,
+              acc: det.acc.map((a) => ({
+                t: a.t,
+                r: a.r,
+                f: a.f ?? '',
+                av: a.av,
+                est: a.est,
+                ev: a.archivoIds.length ? `Archivo #${a.archivoIds[0]}` : '',
+                archivoEvidenciaId: a.archivoIds[0] ?? null,
+              })),
+              hist: det.historial.map((h) => ({
+                f: h.fechaEvento,
+                p: h.p as ProbabilidadLabel,
+                i: h.i as ImpactoLabel,
+                n: h.nota,
+                u: h.usuario,
+              })),
+            };
+            return updatedRisk;
+          })
+        );
+        return updatedRisk;
+      })
+    );
   }
 
   refreshBitacora(): void {
@@ -453,10 +361,40 @@ export class SspDomainStore {
       : this.riesgos();
   });
 
+  private mapBackendAlertas(
+    scopedProjects: readonly ProyectoSsp[]
+  ): AlertaSsp[] {
+    const byCui = this.projectByCui();
+    const scopedSet = new Set(scopedProjects.map((p) => p.cui));
+    const risksById = new Map(this.riesgos().map((r) => [r.id, r]));
+
+    return this.backendAlertas()
+      .filter((a) => scopedSet.has(a.cui))
+      .map((a): AlertaSsp => {
+        const proj = byCui[a.cui] ?? scopedProjects.find((p) => p.cui === a.cui)!;
+        const rk = a.riesgoId ? (risksById.get(String(a.riesgoId)) ?? null) : null;
+        return {
+          sev: a.severidad,
+          k: a.codigo,
+          rn: a.titulo,
+          p: proj,
+          txt: a.texto,
+          f: a.fechaReferencia ?? '',
+          sit: a.situacion,
+          rk,
+          hid: a.hitoId ? String(a.hitoId) : undefined,
+        };
+      });
+  }
+
   // All alerts for visible projects
   readonly visibleAlertas = computed<AlertaSsp[]>(() => {
+    const vis = this.visibleProyectos();
+    if (this.auth.hasBackendSession()) {
+      return this.mapBackendAlertas(vis);
+    }
     return computeAlertas(
-      this.visibleProyectos(),
+      vis,
       this.riesgos(),
       this.parametros(),
       this.revisiones(),
@@ -466,8 +404,12 @@ export class SspDomainStore {
 
   // All alerts for role-scoped projects (used by Bell popover)
   readonly roleAlertas = computed<AlertaSsp[]>(() => {
+    const scoped = this.roleScopedProyectos();
+    if (this.auth.hasBackendSession()) {
+      return this.mapBackendAlertas(scoped);
+    }
     return computeAlertas(
-      this.roleScopedProyectos(),
+      scoped,
       this.riesgos(),
       this.parametros(),
       this.revisiones(),
@@ -502,7 +444,12 @@ export class SspDomainStore {
   }
 
   getProjectLevel(cui: string): NivelRiesgo | null {
-    return projectRiskLevel(cui, this.riesgos(), this.parametros());
+    const computed = projectRiskLevel(cui, this.riesgos(), this.parametros());
+    if (computed) return computed;
+    const lvl = this.getProject(cui)?.riesgoNivel;
+    return lvl === 'CRÍTICO' || lvl === 'ALTA' || lvl === 'MODERADA' || lvl === 'BAJA'
+      ? lvl
+      : null;
   }
 
   getRiskScore(r: Pick<RiesgoSsp, 'p' | 'i'>): number {
@@ -581,18 +528,22 @@ export class SspDomainStore {
     if (q.length < 2) {
       return { commitments: [], projects: [], risks: [] };
     }
-    const projects = this.proyectos()
+    const scopedProjects = this.roleScopedProyectos();
+    const allowedCuis = new Set(scopedProjects.map((p) => p.cui));
+    const projects = scopedProjects
       .filter((p) =>
         normalizeSearchText(`${p.cui} ${p.corto} ${p.dist} ${p.dep}`).includes(q)
       )
       .slice(0, 5);
     const risks = this.riesgos()
       .filter((r) =>
+        allowedCuis.has(r.cui) &&
         normalizeSearchText(`${r.id} ${r.evento} ${r.causa}`).includes(q)
       )
       .slice(0, 5);
     const commitments = this.compromisos()
       .filter((c) =>
+        allowedCuis.has(c.cui) &&
         normalizeSearchText(`${c.id} ${c.dec} ${c.prob}`).includes(q)
       )
       .slice(0, 3);
@@ -601,16 +552,29 @@ export class SspDomainStore {
 
   // --- Mutations ---
 
-  recordWeeklyRiskReview(cui: string): void {
+  recordWeeklyRiskReview(cui: string): Observable<boolean> {
     const me = this.auth.currentUser();
     const corte = this.auth.fechaCorte();
-    this.revisiones.update((prev) => {
-      const next = { ...prev, [cui]: corte };
-      this.storage.set('rev', next);
-      return next;
-    });
-    this.storage.set('revby-' + cui, me.id);
-    this.repo.syncRevisionRiesgos?.(cui);
+    const apply = (): void => {
+      this.revisiones.update((prev) => {
+        const next = { ...prev, [cui]: corte };
+        this.storage.set('rev', next);
+        return next;
+      });
+      this.storage.set('revby-' + cui, me.id);
+    };
+
+    if (this.auth.hasBackendSession() && this.repo.syncRevisionRiesgos) {
+      return this.repo.syncRevisionRiesgos(cui).pipe(
+        map((ok) => {
+          if (ok) apply();
+          return ok;
+        })
+      );
+    }
+
+    apply();
+    return of(true);
   }
 
   saveSeguimiento(input: {
@@ -621,86 +585,93 @@ export class SspDomainStore {
     reviewedRisks: boolean;
     ev: string;
     archivoEvidenciaId?: number | null;
-  }): ProyectoSsp | null {
+  }): Observable<ProyectoSsp | null> {
     const me = this.auth.currentUser();
     const corte = this.auth.fechaCorte();
-    let updatedProj: ProyectoSsp | null = null;
-
-    this.proyectos.update((list) =>
-      list.map((p) => {
-        if (p.cui !== input.cui) return p;
-        const copy: ProyectoSsp = {
-          ...p,
-          hitos: p.hitos.map((h) =>
-            input.completedHitoIds[h.id] ? { ...h, est: 'Cumplido', real: corte } : h
-          ),
-          hist: [...p.hist],
-        };
-        if (input.fis != null) {
-          copy.fis = +input.fis;
-          if (copy.hist.length && copy.hist[copy.hist.length - 1].f === corte) {
-            copy.hist[copy.hist.length - 1] = {
-              ...copy.hist[copy.hist.length - 1],
-              fis: +input.fis,
-            };
-          } else {
-            copy.hist.push({ f: corte, fis: +input.fis, prog: copy.prog ?? 0 });
+    const apply = (): ProyectoSsp | null => {
+      let updatedProj: ProyectoSsp | null = null;
+      this.proyectos.update((list) =>
+        list.map((p) => {
+          if (p.cui !== input.cui) return p;
+          const copy: ProyectoSsp = {
+            ...p,
+            hitos: p.hitos.map((h) =>
+              input.completedHitoIds[h.id] ? { ...h, est: 'Cumplido', real: corte } : h
+            ),
+            hist: [...p.hist],
+          };
+          if (input.fis != null) {
+            copy.fis = +input.fis;
+            if (copy.hist.length && copy.hist[copy.hist.length - 1].f === corte) {
+              copy.hist[copy.hist.length - 1] = {
+                ...copy.hist[copy.hist.length - 1],
+                fis: +input.fis,
+              };
+            } else {
+              copy.hist.push({ f: corte, fis: +input.fis, prog: copy.prog ?? 0 });
+            }
           }
-        }
-        updatedProj = copy;
-        return copy;
-      })
-    );
+          updatedProj = copy;
+          return copy;
+        })
+      );
 
-    if (input.reviewedRisks) {
-      this.revisiones.update((prev) => {
-        const next = { ...prev, [input.cui]: corte };
-        this.storage.set('rev', next);
+      if (input.reviewedRisks) {
+        this.revisiones.update((prev) => {
+          const next = { ...prev, [input.cui]: corte };
+          this.storage.set('rev', next);
+          return next;
+        });
+      }
+
+      this.seguimientos.update((prev) => {
+        const next: Record<string, SeguimientoSemanal> = {
+          ...prev,
+          [input.cui]: {
+            f: corte,
+            u: me.id,
+            fis: input.fis,
+            det: input.det,
+            ev: input.ev,
+          },
+        };
+        this.storage.set('seg', next);
         return next;
       });
-    }
-
-    this.seguimientos.update((prev) => {
-      const next: Record<string, SeguimientoSemanal> = {
-        ...prev,
-        [input.cui]: {
-          f: corte,
-          u: me.id,
-          fis: input.fis,
-          det: input.det,
-          ev: input.ev,
-        },
-      };
-      this.storage.set('seg', next);
-      return next;
-    });
+      return updatedProj;
+    };
 
     const completedIds = Object.entries(input.completedHitoIds)
       .filter(([, checked]) => checked)
       .map(([id]) => Number(id))
       .filter((n) => !Number.isNaN(n));
 
-    this.repo.syncSeguimiento?.({
-      cui: input.cui,
-      fis: input.fis,
-      det: input.det,
-      completedHitoIds: completedIds,
-      reviewedRisks: input.reviewedRisks,
-      archivoEvidenciaId: input.archivoEvidenciaId ?? null,
-    });
+    if (this.auth.hasBackendSession() && this.repo.syncSeguimiento) {
+      return this.repo
+        .syncSeguimiento({
+          cui: input.cui,
+          fis: input.fis,
+          det: input.det,
+          completedHitoIds: completedIds,
+          reviewedRisks: input.reviewedRisks,
+          archivoEvidenciaId: input.archivoEvidenciaId ?? null,
+        })
+        .pipe(map((ok) => (ok ? apply() : null)));
+    }
 
-    return updatedProj;
+    return of(apply());
   }
 
   saveRiesgo(
     draft: RiesgoSsp,
     previousP?: ProbabilidadLabel,
     previousI?: ImpactoLabel
-  ): { saved: RiesgoSsp; toastMsg: string } {
+  ): Observable<{ saved: RiesgoSsp; toastMsg: string } | null> {
     const me = this.auth.currentUser();
     const corte = this.auth.fechaCorte();
     const copy: RiesgoSsp = cloneJson(draft);
     const list = this.riesgos();
+    const isNew = !draft.id;
 
     if (copy.id && previousP && previousI && (copy.p !== previousP || copy.i !== previousI)) {
       copy.hist.push({
@@ -712,9 +683,10 @@ export class SspDomainStore {
       });
     }
 
-    if (!copy.id) {
+    if (isNew) {
+      const yr = corte.slice(2, 4) || String(new Date().getFullYear()).slice(2, 4);
       const maxNum = Math.max(0, ...list.map((x) => +x.id.slice(5) || 0));
-      copy.id = 'R-26-' + String(maxNum + 1).padStart(4, '0');
+      copy.id = `R-${yr}-${String(maxNum + 1).padStart(4, '0')}`;
       copy.hist = [
         {
           f: corte,
@@ -740,42 +712,68 @@ export class SspDomainStore {
     copy.act = me.id;
     copy.actF = corte;
 
-    const localId = copy.id;
-    this.upsertRiskInStore(copy);
-    this.repo.syncRiesgo?.(copy, !draft.id, (det) => {
-      this.riesgos.update((prev) => {
-        const next = prev.map((r) =>
-          r.id === localId
-            ? {
-                ...r,
-                id: String(det.resumen.id),
-                codigo: det.resumen.codigo,
-                version: det.resumen.version,
-              }
-            : r
-        );
-        this.storage.set('riesgos', next);
-        return next;
-      });
-    });
-
-    const p = this.getProject(copy.cui);
-    const uoLabel = p ? this.auth.formatAreaLabel(p.uo) : '';
-    const validatorName = p
-      ? (VALIDATOR_ROLE_LABEL_BY_UO[p.uo] ?? `Coordinación ${uoLabel}`)
-      : 'Coordinación de UO';
-
-    const toastMsg =
-      copy.estado === 'Propuesto'
-        ? `Riesgo ${copy.id} notificado a ${uoLabel}: queda Propuesto`
+    const buildToast = (risk: RiesgoSsp): string => {
+      const p = this.getProject(risk.cui);
+      const uoLabel = p ? this.auth.formatAreaLabel(p.uo) : '';
+      const validatorName = p
+        ? (VALIDATOR_ROLE_LABEL_BY_UO[p.uo] ?? `Coordinación ${uoLabel}`)
+        : 'Coordinación de UO';
+      const displayCode = risk.codigo || risk.id;
+      return risk.estado === 'Propuesto'
+        ? `Riesgo ${displayCode} notificado a ${uoLabel}: queda Propuesto`
         : me.rol === 'reg' && !me.valida
-          ? `Riesgo ${copy.id} guardado. Pasa a validación de ${validatorName}`
-          : `Riesgo ${copy.id} guardado y validado por ${me.nombre}`;
+          ? `Riesgo ${displayCode} guardado. Pasa a validación de ${validatorName}`
+          : `Riesgo ${displayCode} guardado y validado por ${me.nombre}`;
+    };
 
-    return { saved: copy, toastMsg };
+    if (this.auth.hasBackendSession() && this.repo.syncRiesgo) {
+      return this.repo.syncRiesgo(copy, isNew).pipe(
+        map((det) => {
+          if (!det) return null;
+          copy.id = String(det.resumen.id);
+          copy.codigo = det.resumen.codigo;
+          copy.version = det.resumen.version;
+          this.upsertRiskInStore(copy);
+          return { saved: copy, toastMsg: buildToast(copy) };
+        })
+      );
+    }
+
+    this.upsertRiskInStore(copy);
+    return of({ saved: copy, toastMsg: buildToast(copy) });
   }
 
-  rejectProposedRisk(risk: RiesgoSsp, motivo: string): RiesgoSsp {
+  acceptProposedRisk(risk: RiesgoSsp): Observable<RiesgoSsp | null> {
+    const me = this.auth.currentUser();
+    const corte = this.auth.fechaCorte();
+    const copy: RiesgoSsp = cloneJson(risk);
+    copy.estado = copy.acc.length ? 'En tratamiento' : 'Identificado';
+    copy.hist.push({
+      f: corte,
+      p: copy.p,
+      i: copy.i,
+      n: 'Aceptado por la UO',
+      u: me.id,
+    });
+    copy.act = me.id;
+    copy.actF = corte;
+
+    if (this.auth.hasBackendSession() && this.repo.syncAcceptRisk) {
+      return this.repo.syncAcceptRisk(copy.id).pipe(
+        map((det) => {
+          if (!det) return null;
+          copy.version = det.resumen.version;
+          this.upsertRiskInStore(copy);
+          return copy;
+        })
+      );
+    }
+
+    this.upsertRiskInStore(copy);
+    return of(copy);
+  }
+
+  rejectProposedRisk(risk: RiesgoSsp, motivo: string): Observable<RiesgoSsp | null> {
     const me = this.auth.currentUser();
     const corte = this.auth.fechaCorte();
     const copy: RiesgoSsp = cloneJson(risk);
@@ -790,33 +788,63 @@ export class SspDomainStore {
     });
     copy.act = me.id;
     copy.actF = corte;
+
+    if (this.auth.hasBackendSession() && this.repo.syncRejectRisk) {
+      return this.repo.syncRejectRisk(copy.id, motivo.trim()).pipe(
+        map((ok) => {
+          if (!ok) return null;
+          this.upsertRiskInStore(copy);
+          return copy;
+        })
+      );
+    }
+
     this.upsertRiskInStore(copy);
-    this.repo.syncRejectRisk?.(copy.id, motivo.trim());
-    return copy;
+    return of(copy);
   }
 
-  validateRisk(risk: RiesgoSsp): RiesgoSsp {
+  validateRisk(risk: RiesgoSsp): Observable<RiesgoSsp | null> {
     const me = this.auth.currentUser();
     const copy: RiesgoSsp = cloneJson(risk);
     copy.val = 'Validado';
     copy.valBy = me.id;
     copy.valF = this.auth.fechaCorte();
     copy.obs = '';
+
+    if (this.auth.hasBackendSession() && this.repo.syncValidateRisk) {
+      return this.repo.syncValidateRisk(copy.id).pipe(
+        map((ok) => {
+          if (!ok) return null;
+          this.upsertRiskInStore(copy);
+          return copy;
+        })
+      );
+    }
+
     this.upsertRiskInStore(copy);
-    this.repo.syncValidateRisk?.(copy.id);
-    return copy;
+    return of(copy);
   }
 
-  observeRisk(risk: RiesgoSsp, observacion: string): RiesgoSsp {
+  observeRisk(risk: RiesgoSsp, observacion: string): Observable<RiesgoSsp | null> {
     const me = this.auth.currentUser();
     const copy: RiesgoSsp = cloneJson(risk);
     copy.val = 'Observado';
     copy.valBy = me.id;
     copy.valF = this.auth.fechaCorte();
     copy.obs = observacion.trim();
+
+    if (this.auth.hasBackendSession() && this.repo.syncObserveRisk) {
+      return this.repo.syncObserveRisk(copy.id, observacion.trim()).pipe(
+        map((ok) => {
+          if (!ok) return null;
+          this.upsertRiskInStore(copy);
+          return copy;
+        })
+      );
+    }
+
     this.upsertRiskInStore(copy);
-    this.repo.syncObserveRisk?.(copy.id, observacion.trim());
-    return copy;
+    return of(copy);
   }
 
   private upsertRiskInStore(risk: RiesgoSsp): void {
@@ -828,38 +856,42 @@ export class SspDomainStore {
     });
   }
 
-  saveCompromiso(draft: CompromisoSsp, archivoEvidenciaId?: number | null): CompromisoSsp {
+  saveCompromiso(
+    draft: CompromisoSsp,
+    archivoEvidenciaId?: number | null
+  ): Observable<CompromisoSsp | null> {
     const isNew = !draft.id;
     const copy: CompromisoSsp = cloneJson(draft);
     const list = this.compromisos();
-    if (!copy.id) {
+    if (isNew) {
       const maxNum = Math.max(0, ...list.map((x) => +x.id.slice(2) || 0));
       copy.id = 'C-' + String(maxNum + 1).padStart(3, '0');
     }
-    const localId = copy.id;
-    this.compromisos.update((prev) => {
-      const idx = prev.findIndex((x) => x.id === copy.id);
-      const next = idx >= 0 ? prev.map((x, i) => (i === idx ? copy : x)) : [...prev, copy];
-      this.storage.set('comp', next);
-      return next;
-    });
-    this.repo.syncCompromiso?.(copy, isNew, archivoEvidenciaId, (res) => {
+
+    const upsertLocal = (item: CompromisoSsp): void => {
       this.compromisos.update((prev) => {
-        const next = prev.map((c) =>
-          c.id === localId
-            ? {
-                ...c,
-                id: String(res.id),
-                codigo: res.codigo,
-                version: res.version,
-              }
-            : c
-        );
+        const idx = prev.findIndex((x) => x.id === item.id);
+        const next = idx >= 0 ? prev.map((x, i) => (i === idx ? item : x)) : [...prev, item];
         this.storage.set('comp', next);
         return next;
       });
-    });
-    return copy;
+    };
+
+    if (this.auth.hasBackendSession() && this.repo.syncCompromiso) {
+      return this.repo.syncCompromiso(copy, isNew, archivoEvidenciaId).pipe(
+        map((res) => {
+          if (!res) return null;
+          copy.id = String(res.id);
+          copy.codigo = res.codigo;
+          copy.version = res.version;
+          upsertLocal(copy);
+          return copy;
+        })
+      );
+    }
+
+    upsertLocal(copy);
+    return of(copy);
   }
 
   savePriorizado(input: {
@@ -871,96 +903,128 @@ export class SspDomainStore {
     sust: string;
     mot: string;
     archivoSustentoId?: number | null;
-  }): void {
+  }): Observable<boolean> {
     const me = this.auth.currentUser();
-    const currentPris = { ...this.priorizados() };
-    const currentHist = [...this.priorizadosHist()];
-    const ant = currentPris[input.cui];
+    const applyLocal = (): void => {
+      const currentPris = { ...this.priorizados() };
+      const currentHist = [...this.priorizadosHist()];
+      const ant = currentPris[input.cui];
 
-    if (input.modo === 'out') {
-      if (ant) {
+      if (input.modo === 'out') {
+        if (ant) {
+          currentHist.push({
+            f: this.auth.fechaCorte(),
+            cui: input.cui,
+            acc: 'Retiro',
+            de: ant.tipo,
+            a: '',
+            mot: input.mot,
+            u: me.id,
+          });
+        }
+        delete currentPris[input.cui];
+      } else if (input.modo === 'nuevo') {
+        currentPris[input.cui] = {
+          tipo: input.tipo,
+          meta: input.meta,
+          fm: input.fm,
+          sust: input.sust,
+          desde: this.auth.fechaCorte(),
+          u: me.id,
+        };
         currentHist.push({
           f: this.auth.fechaCorte(),
           cui: input.cui,
-          acc: 'Retiro',
-          de: ant.tipo,
-          a: '',
+          acc: 'Inclusión',
+          de: '',
+          a: input.tipo,
+          mot: input.mot || 'Incluido en la cartera priorizada',
+          u: me.id,
+        });
+      } else {
+        const oldTipo = ant ? ant.tipo : input.tipo;
+        currentHist.push({
+          f: this.auth.fechaCorte(),
+          cui: input.cui,
+          acc: oldTipo !== input.tipo ? 'Cambio de tipo' : 'Cambio de meta',
+          de: oldTipo,
+          a: input.tipo,
           mot: input.mot,
           u: me.id,
         });
+        currentPris[input.cui] = {
+          ...(ant || { desde: this.auth.fechaCorte(), u: me.id }),
+          tipo: input.tipo,
+          meta: input.meta,
+          fm: input.fm,
+          sust: input.sust,
+        };
       }
-      delete currentPris[input.cui];
-    } else if (input.modo === 'nuevo') {
-      currentPris[input.cui] = {
-        tipo: input.tipo,
-        meta: input.meta,
-        fm: input.fm,
-        sust: input.sust,
-        desde: this.auth.fechaCorte(),
-        u: me.id,
-      };
-      currentHist.push({
-        f: this.auth.fechaCorte(),
-        cui: input.cui,
-        acc: 'Inclusión',
-        de: '',
-        a: input.tipo,
-        mot: input.mot || 'Incluido en la cartera priorizada',
-        u: me.id,
-      });
-    } else {
-      const oldTipo = ant ? ant.tipo : input.tipo;
-      currentHist.push({
-        f: this.auth.fechaCorte(),
-        cui: input.cui,
-        acc: oldTipo !== input.tipo ? 'Cambio de tipo' : 'Cambio de meta',
-        de: oldTipo,
-        a: input.tipo,
-        mot: input.mot,
-        u: me.id,
-      });
-      currentPris[input.cui] = {
-        ...(ant || { desde: this.auth.fechaCorte(), u: me.id }),
-        tipo: input.tipo,
-        meta: input.meta,
-        fm: input.fm,
-        sust: input.sust,
-      };
+
+      this.priorizados.set(currentPris);
+      this.priorizadosHist.set(currentHist);
+      this.storage.set('pri', currentPris);
+      this.storage.set('prih', currentHist);
+
+      this.proyectos.update((list) =>
+        list.map((p) => {
+          const px = currentPris[p.cui] || null;
+          return {
+            ...p,
+            pri: px ? px.tipo : '',
+            priX: px,
+          };
+        })
+      );
+    };
+
+    if (this.auth.hasBackendSession() && this.repo.syncPriorizado) {
+      return this.repo.syncPriorizado(input).pipe(
+        map((ok) => {
+          if (ok) applyLocal();
+          return ok;
+        })
+      );
     }
 
-    this.priorizados.set(currentPris);
-    this.priorizadosHist.set(currentHist);
-    this.storage.set('pri', currentPris);
-    this.storage.set('prih', currentHist);
-
-    // Sync projects pri & priX
-    this.proyectos.update((list) =>
-      list.map((p) => {
-        const px = currentPris[p.cui] || null;
-        return {
-          ...p,
-          pri: px ? px.tipo : '',
-          priX: px,
-        };
-      })
-    );
-    this.repo.syncPriorizado?.(input);
+    applyLocal();
+    return of(true);
   }
 
-  updateParametros(updater: (current: ParametrosSsp) => ParametrosSsp): void {
-    this.parametros.update((curr) => {
-      const next = updater(cloneJson(curr));
-      this.storage.set('params', next);
-      this.repo.syncParametros?.(next);
-      return next;
-    });
+  updateParametros(updater: (current: ParametrosSsp) => ParametrosSsp): Observable<boolean> {
+    const next = updater(cloneJson(this.parametros()));
+    if (this.auth.hasBackendSession() && this.repo.syncParametros) {
+      return this.repo.syncParametros(next).pipe(
+        map((ok) => {
+          if (ok) {
+            this.parametros.set(next);
+            this.storage.set('params', next);
+          }
+          return ok;
+        })
+      );
+    }
+    this.parametros.set(next);
+    this.storage.set('params', next);
+    return of(true);
   }
 
-  resetParametrosOece(): void {
+  resetParametrosOece(): Observable<boolean> {
     const def = cloneJson(DEFAULT_OECE_PARAMS);
+    if (this.auth.hasBackendSession() && this.repo.syncRestablecerOece) {
+      return this.repo.syncRestablecerOece().pipe(
+        map((ok) => {
+          if (ok) {
+            this.parametros.set(def);
+            this.storage.set('params', def);
+          }
+          return ok;
+        })
+      );
+    }
     this.parametros.set(def);
     this.storage.set('params', def);
-    this.repo.syncRestablecerOece?.();
+    return of(true);
   }
 
   recordExportTrace(kind: ExportKindCode, label: string, fmt: string, payload: string): ExportTraceItem {

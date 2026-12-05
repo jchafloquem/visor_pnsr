@@ -44,6 +44,7 @@ export interface HitoSsp {
   f: string;
   est: EstadoHito;
   real: string;
+  version?: number;
 }
 
 export interface ContratoSsp {
@@ -189,7 +190,7 @@ export interface PriorizadoHistItem {
 export interface ProyectoSsp {
   cui: string;
   syn?: boolean;
-  zona?: 'Sierra' | 'Selva';
+  zona?: 'Costa' | 'Sierra' | 'Selva';
   fin2027?: boolean;
   ritmo: number | null;
   devMes: number;
@@ -201,8 +202,10 @@ export interface ProyectoSsp {
   dep: string;
   prov: string;
   dist: string;
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
+  riesgoNivel?: string | null;
+  alertasCriticasCount?: number;
   pim: number;
   dev: number;
   fis: number | null;
@@ -375,11 +378,13 @@ export interface SugerenciaRiesgoSsp {
 }
 
 export type EstadoCompromiso = 'Pendiente' | 'En curso' | 'Cumplido';
+export type TipoCompromiso = 'Compromiso' | 'Contingencia';
 
 export interface CompromisoSsp {
   id: string;
   codigo?: string;
   version?: number;
+  tipo?: TipoCompromiso;
   cui: string;
   prob: string;
   dec: string;

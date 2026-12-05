@@ -66,16 +66,7 @@ export class ProjectDrawerComponent {
 
   readonly cartasFianza = computed(() => {
     const p = this.project();
-    const sspCfs = p?.ssp?.cartasFianza ?? [];
-    return sspCfs.map((cf, idx) => ({
-      id: cf.nroCf || `CF-${idx + 1}`,
-      tipo: (cf.tipoCf || 'Fiel cumplimiento') as 'Fiel cumplimiento' | 'Adelanto directo' | 'Adelanto de materiales',
-      de: 'Contratista' as const,
-      emp: cf.entidadFinanciera || p?.contrato.ejecutor || '—',
-      monto: cf.monto ?? 0,
-      vence: cf.fechaFin || '',
-      upd: Boolean(cf.flagVerificado),
-    }));
+    return p ? this.v12.getCartasFianza(p) : [];
   });
 
   readonly sspAdelantos = computed(() => this.project()?.ssp?.adelantos ?? []);
@@ -83,11 +74,16 @@ export class ProjectDrawerComponent {
   readonly sspAmpliaciones = computed(() => this.project()?.ssp?.ampliaciones ?? null);
   readonly sspMetas = computed(() => this.project()?.ssp?.metasSaneamiento ?? null);
 
-  readonly valorizaciones = computed(() => [] as Array<{ n: number; per: string; monto: number; est: string; pago: string }>);
+  readonly valorizaciones = computed(() => {
+    const p = this.project();
+    return p ? this.v12.getValorizaciones(p) : [];
+  });
 
   readonly googleMapsUrl = computed(() => {
     const p = this.project();
-    return p ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : '';
+    return p && p.lat != null && p.lng != null
+      ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`
+      : '';
   });
 
   readonly cui = input.required<string>();
@@ -114,6 +110,8 @@ export class ProjectDrawerComponent {
       const targetCui = this.cui();
       if (targetCui && this.auth.hasBackendSession()) {
         this.store.loadFicha360(targetCui);
+        this.v12.loadCartasFianza(targetCui);
+        this.v12.loadValorizaciones(targetCui);
       }
       const tab = this.initialTab() as ProjectDrawerTab;
       if (['res', 'av', 'hitos', 'pc', 'riesgos', 'comp', 'am'].includes(tab)) {
@@ -162,15 +160,16 @@ export class ProjectDrawerComponent {
   readonly summaryKpis = computed(() => {
     const p = this.project();
     if (!p) return [];
+    const anio = (this.auth.fechaCorte() || '').slice(0, 4) || String(new Date().getFullYear());
     const execPct = p.pim ? ((p.dev / p.pim) * 100).toFixed(1) : '0.0';
     const items = [
-      { label: 'PIM 2026', value: formatSoles(p.pim) },
+      { label: `PIM ${anio}`, value: formatSoles(p.pim) },
       { label: 'Devengado', value: `${formatSoles(p.dev)} · ${execPct} %` },
       {
         label: 'Avance físico',
         value: p.fis != null ? `${p.fis} % (prog. ${p.prog} %)` : '—',
       },
-      { label: '¿Culmina en 2026?', value: p.culm },
+      { label: `¿Culmina en ${anio}?`, value: p.culm },
     ];
     if (p.priX) {
       items.push({
@@ -422,10 +421,16 @@ export class ProjectDrawerComponent {
   }
 
   markRisksReviewed(): void {
-    this.store.recordWeeklyRiskReview(this.cui());
-    this.layout.showToast(
-      `Revisión semanal registrada por ${this.auth.currentUser().nombre}`
-    );
+    this.store.recordWeeklyRiskReview(this.cui()).subscribe((ok) => {
+      if (!ok) {
+        this.layout.showToast('No se pudo registrar la revisión semanal en el servidor', 'error');
+        return;
+      }
+      this.layout.showToast(
+        `Revisión semanal registrada por ${this.auth.currentUser().nombre}`,
+        'success'
+      );
+    });
   }
 
   startReprogramHito(hitoId: string, currentFecha: string): void {
@@ -452,28 +457,39 @@ export class ProjectDrawerComponent {
     const fechaNueva = this.newHitoDate().trim();
     const motivo = this.newHitoReason().trim();
     if (!fechaNueva || !motivo) {
-      this.layout.showToast('Indica la nueva fecha programada y el motivo de reprogramación');
+      this.layout.showToast('Indica la nueva fecha programada y el motivo de reprogramación', 'warning');
       return;
     }
 
     const cui = this.cui();
-    this.store.proyectos.update((list) =>
-      list.map((p) => {
-        if (p.cui !== cui) return p;
-        return {
-          ...p,
-          hitos: p.hitos.map((h) => (h.id === hitoId ? { ...h, f: fechaNueva } : h)),
-        };
-      })
-    );
+    const applyLocal = (): void => {
+      this.store.proyectos.update((list) =>
+        list.map((p) => {
+          if (p.cui !== cui) return p;
+          return {
+            ...p,
+            hitos: p.hitos.map((h) => (h.id === hitoId ? { ...h, f: fechaNueva } : h)),
+          };
+        })
+      );
+      this.cancelReprogramHito();
+      this.layout.showToast('Hito reprogramado', 'success');
+    };
 
     const numId = Number(hitoId);
     if (!Number.isNaN(numId) && this.auth.hasBackendSession()) {
-      this.httpRepo.reprogramarHito(cui, numId, fechaNueva, motivo).subscribe();
+      const version = this.project()?.hitos.find((h) => h.id === hitoId)?.version;
+      this.httpRepo.reprogramarHito(cui, numId, fechaNueva, motivo, version).subscribe((ok) => {
+        if (!ok) {
+          this.layout.showToast('No se pudo reprogramar el hito en el servidor', 'error');
+          return;
+        }
+        applyLocal();
+      });
+      return;
     }
 
-    this.cancelReprogramHito();
-    this.layout.showToast('Hito reprogramado');
+    applyLocal();
   }
 
   onConciliationCommentInput(event: Event): void {
@@ -489,21 +505,14 @@ export class ProjectDrawerComponent {
 
     const cui = this.cui();
     this.httpRepo.conciliarContraste(cui, contrasteId, decision, comentario).subscribe((ok) => {
+      if (!ok) {
+        this.layout.showToast('No se pudo registrar la conciliación en el servidor', 'error');
+        return;
+      }
       this.conciliatingId.set(null);
       this.conciliationComment.set('');
-      if (ok) {
-        this.store.loadFicha360(cui);
-      } else {
-        this.store.contrastesByCui.update((prev) => ({
-          ...prev,
-          [cui]: (prev[cui] ?? []).map((c) =>
-            c.id === contrasteId
-              ? { ...c, estadoConciliacion: decision, comentarioConciliacion: comentario }
-              : c
-          ),
-        }));
-      }
-      this.layout.showToast(`Discrepancia de avance marcada como ${decision.toLowerCase()}`);
+      this.store.loadFicha360(cui);
+      this.layout.showToast(`Discrepancia de avance marcada como ${decision.toLowerCase()}`, 'success');
     });
   }
 

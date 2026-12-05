@@ -222,7 +222,7 @@ export function mapHydratedBundleToSnapshot(
         fm: pr.fechaMeta,
         sust: pr.sustento,
         desde: pr.fechaInicioVigencia,
-        u: ctx.userId,
+        u: '',
       };
     }
     partial.priorizados = priMap;
@@ -262,10 +262,15 @@ export function mapHydratedBundleToSnapshot(
 
       return {
         cui: p.cui,
-        zona: p.zona === 'Selva' ? 'Selva' : 'Sierra',
+        zona:
+          p.zona === 'Costa'
+            ? 'Costa'
+            : p.zona === 'Selva'
+              ? 'Selva'
+              : 'Sierra',
         ritmo: p.ritmo ?? null,
         devMes: p.devMes ?? 0,
-        corto: p.nombre || p.corto,
+        corto: p.corto || p.nombre,
         nombre: p.nombre,
         uo,
         etapa: (p.etapa as EtapaProyecto) || 'Ejecución de obra',
@@ -273,8 +278,10 @@ export function mapHydratedBundleToSnapshot(
         dep: p.dep ?? '',
         prov: p.prov ?? '',
         dist: p.dist ?? '',
-        lat: p.lat && p.lat !== 0 ? p.lat : -9.5,
-        lng: p.lng && p.lng !== 0 ? p.lng : -76.0,
+        lat: p.lat != null && p.lat !== 0 ? p.lat : null,
+        lng: p.lng != null && p.lng !== 0 ? p.lng : null,
+        riesgoNivel: p.riesgoNivel ?? null,
+        alertasCriticasCount: p.alertasCriticas ?? 0,
         pim: p.pim,
         dev: p.dev,
         fis: p.fis ?? null,
@@ -283,20 +290,20 @@ export function mapHydratedBundleToSnapshot(
         estado: (p.estado as EstadoProyecto) || 'En ejecución',
         benef: p.benef ?? 0,
         hitos,
-        asig: p.asig || ctx.userId,
+        asig: p.asig ?? '',
         ssp,
         contrato,
         pres: {
-          pia: p.pia ?? p.pim,
+          pia: p.pia ?? 0,
           pim: p.pim,
-          cert: p.certificado ?? p.dev,
-          comp: p.comprometido ?? p.dev,
+          cert: p.certificado ?? 0,
+          comp: p.comprometido ?? 0,
           dev: p.dev,
         },
         finObra: p.finObra ?? contrato.fin ?? '',
         prev: 0,
         deficit: p.deficitEstimado ?? 0,
-        inv: p.costoInversion && p.costoInversion > 0 ? p.costoInversion : p.pim,
+        inv: p.costoInversion ?? 0,
         conex: p.conex ?? 0,
         cv,
         hist,
@@ -312,7 +319,7 @@ export function mapHydratedBundleToSnapshot(
       if (s.ultimaFecha) {
         segMap[s.cui] = {
           f: s.ultimaFecha,
-          u: ctx.userId,
+          u: '',
           fis: s.fisRegistrado ?? s.fisSsp ?? null,
           det: s.detalle ?? '',
           ev: '',
@@ -345,10 +352,10 @@ export function mapHydratedBundleToSnapshot(
         flim: '',
         acc: [],
         hist: [],
-        creado: ctx.fechaCorte,
-        por: ctx.userId,
-        act: ctx.userId,
-        actF: ctx.fechaCorte,
+        creado: '',
+        por: '',
+        act: '',
+        actF: '',
         val: (r.val as RiesgoSsp['val']) ?? '',
         valBy: '',
         valF: '',
@@ -363,6 +370,7 @@ export function mapHydratedBundleToSnapshot(
         id: String(c.id),
         codigo: c.codigo,
         version: c.version,
+        tipo: c.tipo === 'Contingencia' ? 'Contingencia' : 'Compromiso',
         cui: c.cui,
         prob: c.prob,
         dec: c.dec,
@@ -370,7 +378,7 @@ export function mapHydratedBundleToSnapshot(
         f: c.f,
         est: c.est,
         ev: c.archivoIds.length ? `Archivo #${c.archivoIds[0]}` : '',
-        por: ctx.userId,
+        por: '',
         fr: c.fechaRegistro,
       })
     );

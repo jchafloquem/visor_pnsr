@@ -186,10 +186,10 @@
           </div>
         }
 
-        <!-- Proyección al 31/12/2026 -->
+        <!-- Proyección al 31/12 -->
         <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
           <div class="flex justify-between gap-2.5 flex-wrap items-center mb-3">
-            <h4 class="m-0! text-[14px] font-bold">Proyección al 31/12/2026</h4>
+            <h4 class="m-0! text-[14px] font-bold">Proyección al 31/12/{{ corte.slice(0, 4) }}</h4>
             <span class="text-[12px] text-ink-muted">Ritmo de las últimas 4 semanas</span>
           </div>
 
@@ -243,7 +243,7 @@
                   class="bg-risk-high-bg border border-rojo-nacional/30 text-risk-high-text rounded-lg py-2.5 px-3.5 flex items-center justify-between gap-2.5 flex-wrap text-[13px] mb-3"
                 >
                   <span>
-                    <b>Ojo:</b> el área respondió que <b>sí</b> culmina en 2026, pero al ritmo
+                    <b>Ojo:</b> el área respondió que <b>sí</b> culmina en {{ corte.slice(0, 4) }}, pero al ritmo
                     actual no llega.
                   </span>
                 </div>
@@ -270,7 +270,7 @@
                   <b class="text-gris-estructura">{{ p.ritmo }} % por semana</b>
                 </div>
                 <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
-                  <div class="text-[12px] text-ink-muted">Ritmo necesario para 2026</div>
+                  <div class="text-[12px] text-ink-muted">Ritmo necesario para {{ corte.slice(0, 4) }}</div>
                   <b [class]="o.llega ? 'text-risk-low-text' : 'text-risk-high-text'">
                     {{ o.llega ? 'Ya alcanza' : (o.ritNec ?? 0).toFixed(1) + ' % por semana' }}
                   </b>
@@ -415,18 +415,25 @@
               <app-icon name="geo-alt" [size]="15" /> Ubicación referencial
             </h4>
             <div class="text-[12.5px] text-ink-muted mt-0.5">
-              {{ p.dist }}, {{ p.prov }}, {{ p.dep }} · {{ p.lat.toFixed(4) }}, {{ p.lng.toFixed(4) }}
+              {{ p.dist }}, {{ p.prov }}, {{ p.dep }}
+              @if (p.lat != null && p.lng != null) {
+                · {{ p.lat.toFixed(4) }}, {{ p.lng.toFixed(4) }}
+              } @else {
+                · Sin coordenadas registradas
+              }
             </div>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <a
-              [href]="googleMapsUrl()"
-              target="_blank"
-              rel="noopener"
-              class="py-1.5 px-3 text-[12px] rounded-lg font-semibold no-underline inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
-            >
-              Google Maps <app-icon name="external-link" [size]="12" />
-            </a>
+            @if (p.lat != null && p.lng != null) {
+              <a
+                [href]="googleMapsUrl()"
+                target="_blank"
+                rel="noopener"
+                class="py-1.5 px-3 text-[12px] rounded-lg font-semibold no-underline inline-flex items-center gap-1.5 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+              >
+                Google Maps <app-icon name="external-link" [size]="12" />
+              </a>
+            }
             <a
               routerLink="/visor"
               [queryParams]="{ cui: p.cui }"
@@ -611,7 +618,7 @@
       <!-- TAB 4: PRESUPUESTO Y CONTRATO -->
       @case ('pc') {
         <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
-          <h4 class="m-0 mb-2 text-[14px] font-bold">Presupuesto 2026</h4>
+          <h4 class="m-0 mb-2 text-[14px] font-bold">Presupuesto {{ corte.slice(0, 4) }}</h4>
           @for (st of budgetRows(); track st.label) {
             <div class="grid grid-cols-1 sm:grid-cols-[120px_1fr_130px] gap-2.5 items-center text-[13px] mb-2">
               <span>{{ st.label }}</span>
