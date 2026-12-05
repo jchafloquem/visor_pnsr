@@ -53,6 +53,28 @@ describe('PnsrCoordinateService', () => {
     }));
   });
 
+  it('calcula el centroide conjunto de polígonos distritales en coordenadas geográficas', () => {
+    const firstDistrict = [[
+      [-75.1, -12.1],
+      [-75.1, -12.0],
+      [-75.0, -12.0],
+      [-75.0, -12.1],
+      [-75.1, -12.1],
+    ]];
+    const secondDistrict = [[
+      [-75.0, -12.1],
+      [-75.0, -12.0],
+      [-74.9, -12.0],
+      [-74.9, -12.1],
+      [-75.0, -12.1],
+    ]];
+
+    expect(service.centroidFromRings([...firstDistrict, ...secondDistrict])).toEqual({
+      lon: expect.closeTo(-75, 3),
+      lat: expect.closeTo(-12.05, 3),
+    });
+  });
+
   it.each([
     { zone: 17 as const, lon: -80, lat: -5 },
     { zone: 18 as const, lon: -75, lat: -12 },

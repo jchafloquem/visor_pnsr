@@ -57,6 +57,48 @@ export class PnsrCoordinateService {
     return this.isInPeru(lon, lat) ? { project, lon, lat, corrected } : null;
   }
 
+  hasCoordinatePair(project: PnsrProject): boolean {
+    const raw1 = this.toNumber(project.dCoordenada1);
+    const raw2 = this.toNumber(project.dCoordenada2);
+    return raw1 !== null && raw2 !== null && raw1 !== 0 && raw2 !== 0;
+  }
+
+  centroidFromRings(rings: number[][][]): { lon: number; lat: number } | null {
+    const points = rings.flat();
+    if (!points.length || points.some(([lon, lat]) => !Number.isFinite(lon) || !Number.isFinite(lat))) {
+      return null;
+    }
+
+    const meanLongitude = points.reduce((sum, [lon]) => sum + lon, 0) / points.length;
+    const zone = Math.floor((meanLongitude + 180) / 6) + 1;
+    if (!PERU_UTM_SOUTH_ZONES.includes(zone as PeruUtmSouthZone)) return null;
+    const projection = this.ensureUtmProjection(zone, 'S');
+
+    let crossSum = 0;
+    let eastMoment = 0;
+    let northMoment = 0;
+    for (const ring of rings) {
+      if (ring.length < 3) continue;
+      const projected = ring.map(([lon, lat]) =>
+        proj4('EPSG:4326', projection, [lon, lat])
+      );
+      for (let index = 0; index < projected.length; index++) {
+        const [east, north] = projected[index];
+        const [nextEast, nextNorth] = projected[(index + 1) % projected.length];
+        const cross = east * nextNorth - nextEast * north;
+        crossSum += cross;
+        eastMoment += (east + nextEast) * cross;
+        northMoment += (north + nextNorth) * cross;
+      }
+    }
+
+    if (!Number.isFinite(crossSum) || Math.abs(crossSum) < Number.EPSILON) return null;
+    const east = eastMoment / (3 * crossSum);
+    const north = northMoment / (3 * crossSum);
+    const [lon, lat] = proj4(projection, 'EPSG:4326', [east, north]);
+    return this.isInPeru(lon, lat) ? { lon, lat } : null;
+  }
+
   convertUtmToGeographic(
     east: number,
     north: number,

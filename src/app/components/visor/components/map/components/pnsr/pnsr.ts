@@ -20,8 +20,25 @@ export class PnsrComponent {
   readonly selectedProjectName = signal<string | null>(null);
 
   readonly departments = computed(() => this.uniqueValues((item) => item.project.depa));
-  readonly provinces = computed(() => this.uniqueValues((item) => item.project.prov));
-  readonly districts = computed(() => this.uniqueValues((item) => item.project.dist));
+  readonly provinces = computed(() => {
+    const department = this.normalizeValue(this.pnsrMap.filters().depa);
+    return this.uniqueValues(
+      (item) => item.project.prov,
+      (item) => !department || this.normalizeValue(item.project.depa) === department,
+    );
+  });
+  readonly districts = computed(() => {
+    const filters = this.pnsrMap.filters();
+    const department = this.normalizeValue(filters.depa);
+    const province = this.normalizeValue(filters.prov);
+    return this.uniqueValues(
+      (item) => item.project.dist,
+      (item) => (
+        (!department || this.normalizeValue(item.project.depa) === department)
+        && (!province || this.normalizeValue(item.project.prov) === province)
+      ),
+    );
+  });
   readonly years = computed(() => this.uniqueValues((item) => item.project.anio));
   readonly searchResults = computed(() => this.pnsrMap.filteredProjects().slice(0, 8));
   readonly nameSuggestions = computed(() => {
@@ -41,6 +58,17 @@ export class PnsrComponent {
 
   setFilter(field: 'depa' | 'prov' | 'dist' | 'anio' | 'nomProyecto' | 'search', value: string): void {
     if (!value.trim()) this.pnsrMap.closePopup();
+    const filters = this.pnsrMap.filters();
+    if (field === 'depa') {
+      const changed = this.normalizeValue(value) !== this.normalizeValue(filters.depa);
+      this.pnsrMap.setFilters(changed ? { depa: value, prov: '', dist: '' } : { depa: value });
+      return;
+    }
+    if (field === 'prov') {
+      const changed = this.normalizeValue(value) !== this.normalizeValue(filters.prov);
+      this.pnsrMap.setFilters(changed ? { prov: value, dist: '' } : { prov: value });
+      return;
+    }
     this.pnsrMap.setFilters({ [field]: value });
   }
 
@@ -65,11 +93,19 @@ export class PnsrComponent {
     this.located.emit();
   }
 
-  private uniqueValues(getValue: (item: PnsrPositionedProject) => unknown): string[] {
+  private uniqueValues(
+    getValue: (item: PnsrPositionedProject) => unknown,
+    matches: (item: PnsrPositionedProject) => boolean = () => true,
+  ): string[] {
     return [...new Set(this.pnsrMap.projects()
+      .filter(matches)
       .map(getValue)
       .filter((value): value is string | number => value !== null && value !== undefined && String(value).trim() !== '')
       .map((value) => String(value)))]
       .sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  private normalizeValue(value: unknown): string {
+    return String(value ?? '').trim().toLocaleLowerCase('es');
   }
 }

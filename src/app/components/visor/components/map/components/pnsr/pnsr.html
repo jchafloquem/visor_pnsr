@@ -1,23 +1,29 @@
-<div class="pnsr-panel">
+<div class="pnsr-panel" [attr.aria-busy]="pnsrMap.loading()">
   <div class="pnsr-actions">
-    <button type="button" class="pnsr-load" (click)="loadProjects()" [disabled]="api.loading()">
-      {{ api.loading() ? 'Cargando proyectos…' : loaded() ? 'Actualizar proyectos' : 'Cargar proyectos PNSR' }}
+    <button type="button" class="pnsr-load" (click)="loadProjects()" [disabled]="pnsrMap.loading()">
+      {{ pnsrMap.loading() ? 'Cargando proyectos…' : loaded() ? 'Actualizar proyectos' : 'Cargar proyectos PNSR' }}
     </button>
   </div>
 
-  @if (api.loading()) {
-    <div class="pnsr-status" role="status">
+  @if (pnsrMap.loading()) {
+    <div class="pnsr-status" role="status" aria-live="polite">
       <span class="pnsr-spinner"></span>
-      Consultando monitoreo…
+      {{ pnsrMap.loadingMessage() }}
     </div>
   }
   @if (api.error(); as message) {
+    <div class="pnsr-error" role="alert">{{ message }}</div>
+  }
+  @if (pnsrMap.geocodingError(); as message) {
     <div class="pnsr-error" role="alert">{{ message }}</div>
   }
 
   @if (loaded()) {
     <div class="pnsr-counts">
       <strong>{{ pnsrMap.visibleCount() }}</strong> proyectos visibles
+      @if (pnsrMap.estimatedCount() > 0) {
+        <span>{{ pnsrMap.estimatedCount() }} ubicados por centroide distrital (referencial)</span>
+      }
       <span>{{ pnsrMap.invalidCount() }} registros sin coordenadas válidas</span>
     </div>
 

@@ -1,11 +1,16 @@
+import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import Feature from 'ol/Feature';
 import Map from 'ol/Map';
 import View from 'ol/View';
 import VectorLayer from 'ol/layer/Vector';
 import Circle from 'ol/style/Circle';
+import { of } from 'rxjs';
 import { expect, vi } from 'vitest';
 
+import { ARCGIS_REST_SERVICES } from '../config/cartographic-services.config';
+import { PERU_ADMINISTRATIVE_LAYER_IDS } from '../interfaces/controlCapasConfig';
+import { ArcGISRestService } from './arcgis-rest.service';
 import { ZINDEX_PROYECTOS_MONITOREO } from '../interfaces/mapas.config';
 import { PnsrApiService } from './pnsr-api.service';
 import { PnsrCoordinateService } from './pnsr-coordinate.service';
@@ -14,6 +19,14 @@ import { PnsrMapService } from './pnsr-map.service';
 describe('PnsrMapService', () => {
   let service: PnsrMapService;
   let map: Map | undefined;
+  let apiMock: { getMonitoreo: ReturnType<typeof vi.fn> };
+  let coordinateMock: {
+    convert: ReturnType<typeof vi.fn>;
+    hasCoordinatePair: ReturnType<typeof vi.fn>;
+    centroidFromRings: ReturnType<typeof vi.fn>;
+  };
+  let arcgisMock: { queryFeatures: ReturnType<typeof vi.fn> };
+  let httpMock: { get: ReturnType<typeof vi.fn> };
 
   beforeAll(() => {
     (globalThis as any).ResizeObserver = class {
@@ -24,11 +37,21 @@ describe('PnsrMapService', () => {
   });
 
   beforeEach(() => {
+    apiMock = { getMonitoreo: vi.fn().mockResolvedValue([]) };
+    coordinateMock = {
+      convert: vi.fn(() => null),
+      hasCoordinatePair: vi.fn(() => false),
+      centroidFromRings: vi.fn(() => ({ lon: -74.8, lat: -10.7 })),
+    };
+    arcgisMock = { queryFeatures: vi.fn(() => of({ features: [] })) };
+    httpMock = { get: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         PnsrMapService,
-        { provide: PnsrApiService, useValue: { getMonitoreo: async () => [] } },
-        { provide: PnsrCoordinateService, useValue: { convert: () => null } },
+        { provide: HttpClient, useValue: httpMock },
+        { provide: PnsrApiService, useValue: apiMock },
+        { provide: PnsrCoordinateService, useValue: coordinateMock },
+        { provide: ArcGISRestService, useValue: arcgisMock },
       ],
     });
     service = TestBed.inject(PnsrMapService);
@@ -138,6 +161,116 @@ describe('PnsrMapService', () => {
       nomProyecto: '',
       search: '',
     });
+  });
+
+  it('mantiene activo el indicador mientras consulta los proyectos', async () => {
+    let finishRequest: ((projects: []) => void) | undefined;
+    apiMock.getMonitoreo.mockReturnValue(new Promise<[]>((resolve) => {
+      finishRequest = resolve;
+    }));
+
+    const loading = service.load();
+
+    expect(service.loading()).toBe(true);
+    expect(service.loadingMessage()).toBe('Consultando proyectos PNSR…');
+
+    finishRequest?.([]);
+    await loading;
+
+    expect(service.loading()).toBe(false);
+    expect(service.loadingMessage()).toBe('');
+  });
+
+  it('ubica los proyectos sin coordenadas en el centroide de su distrito', async () => {
+    const project = {
+      idProyecto: 49240,
+      depa: 'JUNIN',
+      prov: 'CHANCHAMAYO',
+      dist: 'PICHANAQUI,SAN RAMON',
+      ubigeo: '1203030001,1203050001',
+    };
+    const firstDistrictRings = [[[-74.9, -10.8], [-74.8, -10.8], [-74.8, -10.7], [-74.9, -10.7], [-74.9, -10.8]]];
+    const secondDistrictRings = [[[-74.8, -10.8], [-74.7, -10.8], [-74.7, -10.7], [-74.8, -10.7], [-74.8, -10.8]]];
+    apiMock.getMonitoreo.mockResolvedValue([project]);
+    httpMock.get
+      .mockReturnValueOnce(of({
+        features: [{
+          properties: { ubigeo: '120303', nombdist: 'PICHANAQUI' },
+          geometry: { type: 'Polygon', coordinates: firstDistrictRings },
+        }],
+      }))
+      .mockReturnValueOnce(of({
+        features: [{
+          properties: { ubigeo: '120305', nombdist: 'SAN RAMON' },
+          geometry: { type: 'Polygon', coordinates: secondDistrictRings },
+        }],
+      }));
+    arcgisMock.queryFeatures.mockReturnValue(of({
+      features: [{
+        attributes: { id_dist: '120303', id_prov: '1203', nom_dist: 'PICHANAQUI' },
+        geometry: { rings: firstDistrictRings },
+      }, {
+        attributes: { id_dist: '120305', id_prov: '1203', nom_dist: 'SAN RAMON' },
+        geometry: { rings: secondDistrictRings },
+      }],
+    }));
+
+    await service.load();
+
+    expect(service.projects()).toEqual([expect.objectContaining({
+      project,
+      lon: -74.8,
+      lat: -10.7,
+      locationSource: 'district-centroid',
+    })]);
+    expect(service.estimatedCount()).toBe(1);
+    expect(service.invalidCount()).toBe(0);
+    expect(arcgisMock.queryFeatures).toHaveBeenCalledWith(
+      ARCGIS_REST_SERVICES.peruAdministrativeLookupMapServer,
+      PERU_ADMINISTRATIVE_LAYER_IDS.districts,
+      expect.objectContaining({ outSR: 4326, returnGeometry: true }),
+    );
+    expect(coordinateMock.centroidFromRings).toHaveBeenCalledWith([
+      ...firstDistrictRings,
+      ...secondDistrictRings,
+    ]);
+  });
+
+  it('resuelve por provincia y nombre un UBIGEO distrital que cambió', async () => {
+    const project = {
+      idProyecto: 49240,
+      depa: 'AYACUCHO',
+      prov: 'HUANTA',
+      dist: 'PUTIS',
+      ubigeo: '0504140000',
+    };
+    const rings = [[[-74.9, -10.8], [-74.8, -10.8], [-74.8, -10.7], [-74.9, -10.7], [-74.9, -10.8]]];
+    apiMock.getMonitoreo.mockResolvedValue([project]);
+    httpMock.get.mockReturnValueOnce(of({
+      features: [{
+        properties: { ubigeo: '050413', nombdist: 'PUTIS' },
+        geometry: { type: 'Polygon', coordinates: rings },
+      }],
+    }));
+    arcgisMock.queryFeatures
+      .mockReturnValueOnce(of({ features: [] }))
+      .mockReturnValueOnce(of({
+        features: [{
+          attributes: { id_dist: '050413', id_prov: '0504', nom_dist: 'PUTIS' },
+          geometry: { rings },
+        }],
+      }));
+
+    await service.load();
+
+    expect(service.projects()[0]).toEqual(expect.objectContaining({
+      project,
+      locationSource: 'district-centroid',
+    }));
+    expect(arcgisMock.queryFeatures).toHaveBeenCalledTimes(2);
+    expect(arcgisMock.queryFeatures.mock.calls[1][2].where).toContain(
+      "id_prov = '0504' AND UPPER(nom_dist) = 'PUTIS'"
+    );
   });
 
   it('filtra proyectos por código SNIP para mostrarlos en los resultados de búsqueda', () => {

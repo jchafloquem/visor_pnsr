@@ -8,6 +8,7 @@ export interface PnsrProject {
   depa?: string;
   prov?: string;
   dist?: string;
+  ubigeo?: string | number | null;
   ccpp?: string;
   anio?: number | string;
   poblacionSnip?: number | string;
@@ -33,4 +34,5 @@ export interface PnsrPositionedProject {
   lon: number;
   lat: number;
   corrected: boolean;
+  locationSource?: 'district-centroid';
 }

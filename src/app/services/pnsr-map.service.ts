@@ -1,11 +1,46 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { extend, getWidth } from 'ol/extent';
 import type { FeatureLike } from 'ol/Feature';
+import EsriJSON from 'ol/format/EsriJSON';
+import MultiPolygon from 'ol/geom/MultiPolygon';
+import Polygon from 'ol/geom/Polygon';
+import { firstValueFrom } from 'rxjs';
 import * as OpenLayers from '@app/modules/openlayers.module';
+import { ARCGIS_REST_SERVICES, GEOSERVER_WMS_SERVICES } from '../config/cartographic-services.config';
+import { PERU_ADMINISTRATIVE_LAYER_IDS } from '../interfaces/controlCapasConfig';
+import { ArcGISRestService, type ArcGISFeatureSet } from './arcgis-rest.service';
 import { PnsrApiService } from './pnsr-api.service';
 import { PnsrCoordinateService } from './pnsr-coordinate.service';
 import type { PnsrPositionedProject, PnsrProject } from './pnsr.models';
 import { ZINDEX_PROYECTOS_MONITOREO } from '../interfaces/mapas.config';
+
+type DistrictAttributes = Record<string, unknown> & {
+  id_dist?: string | number;
+  id_prov?: string | number;
+  nom_dist?: string;
+};
+
+type DistrictFeature = NonNullable<ArcGISFeatureSet<DistrictAttributes>['features']>[number];
+
+type DistrictAlias = {
+  provinceCode: string;
+  name: string;
+};
+
+type WmsDistrictFeature = {
+  properties?: {
+    ubigeo?: string | number;
+    nombdist?: string;
+  };
+  geometry?:
+    | { type: 'Polygon'; coordinates: number[][][] }
+    | { type: 'MultiPolygon'; coordinates: number[][][][] };
+};
+
+type WmsDistrictFeatureCollection = {
+  features?: WmsDistrictFeature[];
+};
 
 export interface PnsrFilters {
   depa: string;
@@ -18,8 +53,12 @@ export interface PnsrFilters {
 
 @Injectable({ providedIn: 'root' })
 export class PnsrMapService {
+  private readonly http = inject(HttpClient);
   private readonly api = inject(PnsrApiService);
   private readonly coordinate = inject(PnsrCoordinateService);
+  private readonly arcgis = inject(ArcGISRestService);
+  private readonly esriJson = new EsriJSON();
+  private readonly districtWmsRings = new Map<string, number[][][]>();
   private map: OpenLayers.OlMap | null = null;
   private vectorSource = new OpenLayers.VectorSource();
   private clusterSource: OpenLayers.Cluster | null = null;
@@ -30,7 +69,11 @@ export class PnsrMapService {
 
   readonly projects = signal<PnsrPositionedProject[]>([]);
   readonly hasLoaded = signal(false);
+  readonly loading = signal(false);
+  readonly loadingMessage = signal('');
   readonly invalidCount = signal(0);
+  readonly estimatedCount = signal(0);
+  readonly geocodingError = signal<string | null>(null);
   readonly filters = signal<PnsrFilters>({
     depa: '',
     prov: '',
@@ -131,20 +174,77 @@ export class PnsrMapService {
   }
 
   async load(): Promise<void> {
-    const raw = await this.api.getMonitoreo(1);
-    this.cancelScheduledFilterApplication();
-    const positioned: PnsrPositionedProject[] = [];
-    let invalid = 0;
-    for (const project of raw) {
-      const converted = this.coordinate.convert(project);
-      if (converted) positioned.push(converted);
-      else invalid++;
+    if (this.loading()) return;
+
+    this.loading.set(true);
+    this.loadingMessage.set('Consultando proyectos PNSR…');
+    try {
+      const raw = await this.api.getMonitoreo(1);
+      this.cancelScheduledFilterApplication();
+      this.geocodingError.set(null);
+      this.estimatedCount.set(0);
+
+      const projectsWithoutCoordinates = raw.filter((project) =>
+        !this.coordinate.convert(project) && !this.coordinate.hasCoordinatePair(project)
+      );
+      let districtCentroids = new Map<PnsrProject, { lon: number; lat: number }>();
+      if (projectsWithoutCoordinates.length) {
+        this.loadingMessage.set(
+          `Consultando centroides distritales para ${projectsWithoutCoordinates.length} proyectos…`
+        );
+        try {
+          const resolution = await this.resolveDistrictCentroids(projectsWithoutCoordinates);
+          districtCentroids = resolution.centroids;
+          if (resolution.unavailableDistrictCount > 0) {
+            this.geocodingError.set(
+              `${resolution.unavailableDistrictCount} polígonos distritales no se pudieron consultar o validar en el WMS.`
+            );
+          }
+        } catch (error) {
+          const details = error instanceof Error ? ` ${error.message}` : '';
+          this.geocodingError.set(`No se pudieron resolver los polígonos distritales.${details}`);
+        }
+      }
+
+      this.loadingMessage.set('Actualizando mapa…');
+      const positioned: PnsrPositionedProject[] = [];
+      let invalid = 0;
+      let estimated = 0;
+      for (const project of raw) {
+        const converted = this.coordinate.convert(project);
+        if (converted) {
+          positioned.push(converted);
+          continue;
+        }
+
+        const centroid = districtCentroids.get(project);
+        if (centroid) {
+          positioned.push({
+            project,
+            ...centroid,
+            corrected: false,
+            locationSource: 'district-centroid',
+          });
+          estimated++;
+        } else {
+          invalid++;
+        }
+      }
+      this.projects.set(positioned);
+      this.invalidCount.set(invalid);
+      this.estimatedCount.set(estimated);
+      if (invalid > 0 && projectsWithoutCoordinates.length && !this.geocodingError()) {
+        this.geocodingError.set(
+          `${invalid} registros no pudieron asociarse a un polígono distrital y permanecen sin ubicar.`
+        );
+      }
+      this.featuresByProject.clear();
+      this.applyFilters();
+      this.hasLoaded.set(true);
+    } finally {
+      this.loading.set(false);
+      this.loadingMessage.set('');
     }
-    this.projects.set(positioned);
-    this.invalidCount.set(invalid);
-    this.featuresByProject.clear();
-    this.applyFilters();
-    this.hasLoaded.set(true);
   }
 
   setFilters(next: Partial<PnsrFilters>): void {
@@ -173,6 +273,8 @@ export class PnsrMapService {
     this.projects.set([]);
     this.hasLoaded.set(false);
     this.invalidCount.set(0);
+    this.estimatedCount.set(0);
+    this.geocodingError.set(null);
     this.filters.set({ depa: '', prov: '', dist: '', anio: '', nomProyecto: '', search: '' });
     this.closePopup();
   }
@@ -220,6 +322,9 @@ export class PnsrMapService {
     if (!this.popupElement || !this.popup) return;
     const p = positioned.project;
     const name = this.escape(String(p.nomProyecto ?? 'Proyecto sin nombre'));
+    const locationSource = positioned.locationSource === 'district-centroid'
+      ? '<dt>Georreferenciación</dt><dd>Centroide distrital (referencial)</dd>'
+      : '';
     this.popupElement.innerHTML = `
       <div class="pnsr-popup-card">
         <button type="button" class="pnsr-popup-close" aria-label="Cerrar">×</button>
@@ -230,6 +335,7 @@ export class PnsrMapService {
           <dt>Año</dt><dd>${this.escape(String(p.anio ?? 'No disponible'))}</dd>
           <dt>Población SNIP</dt><dd>${this.escape(String(p.poblacionSnip ?? 'No disponible'))}</dd>
           <dt>Tipo / ámbito</dt><dd>${this.escape([p.tipoProyecto, p.ambito].filter(Boolean).join(' / ') || 'No disponible')}</dd>
+          ${locationSource}
         </dl>
       </div>`;
     this.popupElement.querySelector('.pnsr-popup-close')?.addEventListener('click', () => this.closePopup(), { once: true });
@@ -268,5 +374,206 @@ export class PnsrMapService {
     return value.replace(/[&<>"']/g, (character) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
     }[character] ?? character));
+  }
+
+  private async resolveDistrictCentroids(
+    projects: PnsrProject[]
+  ): Promise<{
+    centroids: Map<PnsrProject, { lon: number; lat: number }>;
+    unavailableDistrictCount: number;
+  }> {
+    const codesByProject = new Map(projects.map((project) => [
+      project,
+      this.getDistrictCodes(project.ubigeo),
+    ]));
+    const districtCodes = [...new Set([...codesByProject.values()].flat())];
+    if (!districtCodes.length) {
+      return { centroids: new Map(), unavailableDistrictCount: 0 };
+    }
+
+    const query = (where: string) => firstValueFrom(
+      this.arcgis.queryFeatures<DistrictAttributes>(
+        ARCGIS_REST_SERVICES.peruAdministrativeLookupMapServer,
+        PERU_ADMINISTRATIVE_LAYER_IDS.districts,
+        {
+          where,
+          outFields: ['id_dist', 'id_prov', 'nom_dist'],
+          returnGeometry: true,
+          outSR: 4326,
+          resultRecordCount: 2000,
+        }
+      )
+    );
+
+    const directResponse = await query(
+      `id_dist IN (${districtCodes.map((code) => this.sqlString(code)).join(',')})`
+    );
+    const featuresByCode = new Map<string, DistrictFeature>();
+    const addFeature = (feature: DistrictFeature): void => {
+      const code = String(feature.attributes.id_dist ?? '');
+      if (code && this.getPolygonRings(feature)) featuresByCode.set(code, feature);
+    };
+    (directResponse.features ?? []).forEach(addFeature);
+
+    const aliasesByCode = new Map<string, DistrictAlias | null>();
+    for (const [project, codes] of codesByProject) {
+      const names = this.getDistrictNames(project.dist);
+      codes.forEach((code, index) => {
+        if (featuresByCode.has(code)) return;
+        const name = names.length === 1 ? names[0] : names.length === codes.length ? names[index] : null;
+        if (!name) return;
+
+        const alias = { provinceCode: code.slice(0, 4), name };
+        const previous = aliasesByCode.get(code);
+        if (previous && (
+          previous.provinceCode !== alias.provinceCode
+          || this.normalizeName(previous.name) !== this.normalizeName(alias.name)
+        )) {
+          aliasesByCode.set(code, null);
+        } else if (!aliasesByCode.has(code)) {
+          aliasesByCode.set(code, alias);
+        }
+      });
+    }
+
+    const aliases = [...aliasesByCode.entries()]
+      .filter((entry): entry is [string, DistrictAlias] => entry[1] !== null && entry[1] !== undefined);
+    if (aliases.length) {
+      const where = aliases.map(([, alias]) =>
+        `(id_prov = ${this.sqlString(alias.provinceCode)} AND UPPER(nom_dist) = ${this.sqlString(alias.name.toLocaleUpperCase('es'))})`
+      ).join(' OR ');
+      const aliasResponse = await query(where);
+      const aliasFeatures = aliasResponse.features ?? [];
+      for (const [code, alias] of aliases) {
+        const matches = aliasFeatures.filter((feature) =>
+          String(feature.attributes.id_prov ?? '') === alias.provinceCode
+          && this.normalizeName(String(feature.attributes.nom_dist ?? '')) === this.normalizeName(alias.name)
+          && this.getPolygonRings(feature)
+        );
+        if (matches.length === 1) featuresByCode.set(code, matches[0]);
+      }
+    }
+
+    const districtsByCode = new Map<string, DistrictFeature>();
+    for (const feature of featuresByCode.values()) {
+      const code = String(feature.attributes.id_dist ?? '');
+      if (code && this.getPolygonRings(feature)) districtsByCode.set(code, feature);
+    }
+    const pendingDistricts = [...districtsByCode.entries()]
+      .filter(([code]) => !this.districtWmsRings.has(code));
+    let nextDistrict = 0;
+    const workers = Array.from({ length: Math.min(6, pendingDistricts.length) }, async () => {
+      while (nextDistrict < pendingDistricts.length) {
+        const [code, feature] = pendingDistricts[nextDistrict++];
+        try {
+          const rings = await this.getWmsDistrictRings(feature);
+          if (rings) this.districtWmsRings.set(code, rings);
+        } catch {
+          continue;
+        }
+      }
+    });
+    await Promise.all(workers);
+
+    const centroids = new Map<PnsrProject, { lon: number; lat: number }>();
+    for (const [project, codes] of codesByProject) {
+      if (!codes.length) continue;
+      const districtCodesByProject = new Set<string>();
+      for (const code of codes) {
+        const feature = featuresByCode.get(code);
+        if (!feature) break;
+        districtCodesByProject.add(String(feature.attributes.id_dist ?? code));
+      }
+      if (!districtCodesByProject.size || [...codes].some((code) => !featuresByCode.has(code))) continue;
+
+      const rings = [...districtCodesByProject]
+        .flatMap((code) => this.districtWmsRings.get(code) ?? []);
+      const centroid = this.coordinate.centroidFromRings(rings);
+      if (centroid) centroids.set(project, centroid);
+    }
+    const unavailableDistrictCount = [...districtsByCode.keys()]
+      .filter((code) => !this.districtWmsRings.has(code)).length;
+    return { centroids, unavailableDistrictCount };
+  }
+
+  private async getWmsDistrictRings(feature: DistrictFeature): Promise<number[][][] | null> {
+    const arcgisRings = this.getPolygonRings(feature);
+    const arcgisGeometry = feature.geometry;
+    if (!arcgisRings || !arcgisGeometry) return null;
+    const geometry = this.esriJson.readGeometry(arcgisGeometry, {
+      dataProjection: 'EPSG:4326',
+      featureProjection: 'EPSG:4326',
+    });
+    const seed = geometry instanceof Polygon
+      ? geometry.getInteriorPoint().getCoordinates()
+      : geometry instanceof MultiPolygon
+        ? geometry.getInteriorPoints().getCoordinates()[0]
+        : null;
+    if (!seed) return null;
+
+    const [lon, lat] = seed;
+    const delta = 0.005;
+    const params = new HttpParams()
+      .set('SERVICE', 'WMS')
+      .set('VERSION', '1.1.1')
+      .set('REQUEST', 'GetFeatureInfo')
+      .set('LAYERS', GEOSERVER_WMS_SERVICES.geoperuDistricts.layerName)
+      .set('QUERY_LAYERS', GEOSERVER_WMS_SERVICES.geoperuDistricts.layerName)
+      .set('SRS', 'EPSG:4326')
+      .set('BBOX', `${lon - delta},${lat - delta},${lon + delta},${lat + delta}`)
+      .set('WIDTH', '256')
+      .set('HEIGHT', '256')
+      .set('X', '128')
+      .set('Y', '128')
+      .set('INFO_FORMAT', 'application/json')
+      .set('FEATURE_COUNT', '1');
+    const response = await firstValueFrom(this.http.get<WmsDistrictFeatureCollection>(
+      GEOSERVER_WMS_SERVICES.geoperuDistricts.serviceUrl,
+      { params }
+    ));
+    const districtCode = String(feature.attributes.id_dist ?? '');
+    const provinceCode = String(feature.attributes.id_prov ?? '');
+    const districtName = this.normalizeName(String(feature.attributes.nom_dist ?? ''));
+    const matches = (response.features ?? []).filter((candidate) =>
+      String(candidate.properties?.ubigeo ?? '').slice(0, 6) === districtCode
+      && String(candidate.properties?.ubigeo ?? '').slice(0, 4) === provinceCode
+      && this.normalizeName(String(candidate.properties?.nombdist ?? '')) === districtName
+      && this.getGeoJsonRings(candidate.geometry)
+    );
+    return matches.length === 1 ? this.getGeoJsonRings(matches[0].geometry) : null;
+  }
+
+  private getGeoJsonRings(geometry: WmsDistrictFeature['geometry']): number[][][] | null {
+    if (geometry?.type === 'Polygon') return geometry.coordinates;
+    if (geometry?.type === 'MultiPolygon') return geometry.coordinates.flat();
+    return null;
+  }
+
+  private getDistrictCodes(value: unknown): string[] {
+    if (typeof value !== 'string' && typeof value !== 'number') return [];
+    return [...new Set(String(value).split(/[,;|]/)
+      .map((part) => part.replace(/\D/g, '').slice(0, 6))
+      .filter((code) => /^\d{6}$/.test(code)))];
+  }
+
+  private getDistrictNames(value: unknown): string[] {
+    if (typeof value !== 'string') return [];
+    return value.split(',').map((name) => name.trim()).filter(Boolean);
+  }
+
+  private getPolygonRings(feature: DistrictFeature): number[][][] | null {
+    const geometry = feature.geometry;
+    if (!geometry || !('rings' in geometry) || !Array.isArray(geometry.rings) || !geometry.rings.length) {
+      return null;
+    }
+    return geometry.rings;
+  }
+
+  private normalizeName(value: string): string {
+    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleUpperCase('es');
+  }
+
+  private sqlString(value: string): string {
+    return `'${value.replace(/'/g, "''")}'`;
   }
 }
