@@ -15,8 +15,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ARCGIS_REST_SERVICES } from '@app/config/cartographic-services.config';
 import {
-  ARCGIS_WORLD_TOPO_TILES_URL,
   GOOGLE_SATELLITE_URL,
   INITIAL_CENTER,
 } from '../../../../../../interfaces/mapas.config';
@@ -161,7 +161,7 @@ export class MapaComponent implements AfterViewInit {
         tileUrlFunction: (tileCoord) => {
           if (!tileCoord) return undefined;
           const [z, x, y] = tileCoord;
-          return ARCGIS_WORLD_TOPO_TILES_URL
+          return ARCGIS_REST_SERVICES.worldTopographicTiles
             .replace('{z}', String(z))
             .replace('{x}', String(x))
             .replace('{y}', String(y));

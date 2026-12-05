@@ -3,9 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
+import { ARCGIS_REST_SERVICES } from '@app/config/cartographic-services.config';
 import {
   ArcGISRestService,
-  PERU_LIMITS_MAPSERVER_URL,
   PeruAdministrativeCatalog,
   PeruAdministrativeOption,
 } from '../../../../../../../../services/arcgis-rest.service';
@@ -102,7 +102,7 @@ export class Busquedas implements OnInit {
     const solicitud = ++this.solicitudBusqueda;
     this.buscando.set(true);
     this.arcgisRestService.queryFeatures<AtributosLimite>(
-      PERU_LIMITS_MAPSERVER_URL,
+      ARCGIS_REST_SERVICES.peruAdministrativeLookupMapServer,
       seleccion.capaId,
       {
         where: `${seleccion.campoCodigo} = ${this.valorSql(seleccion.codigo)}`,

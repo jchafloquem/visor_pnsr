@@ -2,15 +2,16 @@ import {
   Component,
   effect,
   inject,
-  NgZone,
   OnDestroy,
   ChangeDetectionStrategy,
+  signal,
 } from '@angular/core';
 import { EventsKey } from 'ol/events';
 import { CommonModule } from '@angular/common';
 import { MapService } from '@app/services/map.service';
 import { unByKey } from 'ol/Observable';
-import { toLonLat, transform } from 'ol/proj';
+import { toLonLat } from 'ol/proj';
+import { PnsrCoordinateService } from '@app/services/pnsr-coordinate.service';
 
 @Component({
   selector: 'app-coordinate-info',
@@ -22,14 +23,16 @@ import { toLonLat, transform } from 'ol/proj';
 })
 export class CoordinateInfo implements OnDestroy {
   private readonly mapService = inject(MapService);
-  private readonly ngZone = inject(NgZone);
+  private readonly coordinateService = inject(PnsrCoordinateService);
 
-  public lat: number = -12.0459403;
-  public lon: number = -77.0305623;
-  public este: number = 278950.35;
-  public norte: number = 8667546.05;
-  public zona: string = '18S';
-  public hemisferio: 'N' | 'S' = 'S';
+  public readonly lat = signal(-12.0459403);
+  public readonly lon = signal(-77.0305623);
+  public readonly este = signal<number | null>(278950.35);
+  public readonly norte = signal<number | null>(8667546.05);
+  public readonly zona = signal('18 L');
+  public readonly hemisferio = signal<'N' | 'S'>('S');
+  public readonly isCollapsed = signal(false);
+  public readonly copyStatus = signal('');
   public sistemaCoord: 'GEOGRAFICA' | 'UTM' = 'UTM';
 
   private pointerMoveKey: EventsKey | undefined;
@@ -53,27 +56,55 @@ export class CoordinateInfo implements OnDestroy {
     const [lon, lat] = toLonLat(evt.coordinate);
     const { zona, hemisferio } = this.calcularZonaUTM(lon, lat);
 
-    this.updateUTMCoordinates(evt.coordinate, zona, hemisferio);
+    this.updateUTMCoordinates(lon, lat, zona, hemisferio);
     this.updateCoordinates(lon, lat, zona, hemisferio);
   }
 
-  private updateUTMCoordinates(coordinate: number[], zona: string, hemisferio: 'N' | 'S'): void {
-    const proyeccionUTM = this.obtenerProyeccionUTM(zona, hemisferio);
-    const [este, norte] = transform(coordinate, 'EPSG:3857', proyeccionUTM);
+  private updateUTMCoordinates(
+    lon: number,
+    lat: number,
+    zona: string,
+    hemisferio: 'N' | 'S'
+  ): void {
+    const utm = this.coordinateService.convertGeographicToUtm(
+      lon,
+      lat,
+      Number(zona),
+      hemisferio
+    );
 
-    this.ngZone.run(() => {
-      this.este = este;
-      this.norte = norte;
-    });
+    this.este.set(utm?.east ?? null);
+    this.norte.set(utm?.north ?? null);
   }
 
   private updateCoordinates(lon: number, lat: number, zona: string, hemisferio: 'N' | 'S'): void {
-    this.ngZone.run(() => {
-      this.lon = lon;
-      this.lat = lat;
-      this.zona = zona;
-      this.hemisferio = hemisferio;
-    });
+    this.lon.set(lon);
+    this.lat.set(lat);
+    this.zona.set(`${zona} ${this.calcularBandaUTM(lat)}`);
+    this.hemisferio.set(hemisferio);
+  }
+
+  private calcularBandaUTM(latitud: number): string {
+    if (!Number.isFinite(latitud) || latitud < -80 || latitud > 84) return '--';
+
+    const bandas = 'CDEFGHJKLMNPQRSTUVWXX';
+    const indice = Math.min(20, Math.floor((latitud + 80) / 8));
+    return bandas[indice];
+  }
+
+  toggleCoordinates(): void {
+    this.isCollapsed.update((collapsed) => !collapsed);
+  }
+
+  async copyCoordinates(): Promise<void> {
+    const coordinates = `${this.lat().toFixed(5)}, ${this.lon().toFixed(5)}`;
+    try {
+      await navigator.clipboard.writeText(coordinates);
+      this.copyStatus.set('Coordenadas copiadas.');
+    } catch (error) {
+      console.error('No se pudieron copiar las coordenadas.', error);
+      this.copyStatus.set('No se pudieron copiar las coordenadas.');
+    }
   }
 
   ngOnDestroy(): void {
@@ -98,13 +129,4 @@ export class CoordinateInfo implements OnDestroy {
     return { zona: String(zona), hemisferio };
   }
 
-  obtenerProyeccionUTM(zona: string, hemisferio: string): string {
-    let epsg;
-    if (hemisferio === 'N') {
-      epsg = 32600 + Number.parseInt(zona);
-    } else {
-      epsg = 32700 + Number.parseInt(zona);
-    }
-    return `EPSG:${epsg}`;
-  }
 }

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import proj4 from 'proj4';
 import { PnsrCoordinateService } from './pnsr-coordinate.service';
 
 describe('PnsrCoordinateService', () => {
@@ -34,5 +35,45 @@ describe('PnsrCoordinateService', () => {
 
     expect(result).not.toBeNull();
     expect(result!.corrected).toBe(true);
+  });
+
+  it.each([
+    { zone: 17 as const, lon: -80, lat: -5 },
+    { zone: 18 as const, lon: -75, lat: -12 },
+    { zone: 19 as const, lon: -70, lat: -15 },
+  ])('convierte coordenadas UTM de la zona $zone Sur', ({ zone, lon, lat }) => {
+    const [east, north] = proj4('EPSG:4326', `EPSG:${32700 + zone}`, [lon, lat]);
+
+    expect(service.convertUtmToGeographic(east, north, zone)).toEqual(
+      expect.objectContaining({
+        lon: expect.closeTo(lon, 6),
+        lat: expect.closeTo(lat, 6),
+      })
+    );
+  });
+
+  it.each([
+    { zone: 17, lon: -80, lat: -5 },
+    { zone: 18, lon: -75, lat: -12 },
+    { zone: 19, lon: -70, lat: -15 },
+  ])('converts geographic coordinates to UTM zone $zone', ({ zone, lon, lat }) => {
+    const utm = service.convertGeographicToUtm(lon, lat, zone, 'S');
+
+    expect(utm).not.toBeNull();
+    expect(service.convertUtmToGeographic(utm!.east, utm!.north, zone as 17 | 18 | 19))
+      .toEqual(expect.objectContaining({
+        lon: expect.closeTo(lon, 6),
+        lat: expect.closeTo(lat, 6),
+      }));
+  });
+
+  it('returns no UTM coordinates outside the valid latitude range', () => {
+    expect(service.convertGeographicToUtm(-77, -85, 18, 'S')).toBeNull();
+  });
+
+  it('rechaza coordenadas que quedan fuera del territorio peruano', () => {
+    const [east, north] = proj4('EPSG:4326', 'EPSG:32717', [-85, -5]);
+
+    expect(service.convertUtmToGeographic(east, north, 17)).toBeNull();
   });
 });

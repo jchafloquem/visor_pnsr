@@ -66,6 +66,64 @@
       >
     </label>
 
+    <label for="pnsr-nom-proyecto">Buscar por nombre del proyecto
+      <input
+        id="pnsr-nom-proyecto"
+        type="search"
+        autocomplete="off"
+        [ngModel]="pnsrMap.filters().nomProyecto"
+        (ngModelChange)="setProjectName($event)"
+        [attr.aria-expanded]="nameSuggestions().length > 0"
+        aria-controls="pnsr-name-suggestions"
+        placeholder="Escribe al menos 3 caracteres"
+      >
+    </label>
+
+    @if (nameSuggestions().length) {
+      <ul id="pnsr-name-suggestions" class="pnsr-autocomplete">
+        @for (item of nameSuggestions(); track item.project.idProyecto) {
+          <li>
+            <button type="button" (click)="selectProjectName(item.project.nomProyecto || '')">
+              <strong>{{ item.project.nomProyecto || 'Proyecto sin nombre' }}</strong>
+              <span>SNIP {{ item.project.codSnip || item.project.codigoUnificado || 'No disponible' }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else if (pnsrMap.filters().nomProyecto.trim().length >= 3 && !selectedProjectName()) {
+      <span class="pnsr-no-results">No hay sugerencias para ese nombre.</span>
+    }
+
+    @if (pnsrMap.filters().search.trim() || selectedProjectName()) {
+      <div class="pnsr-results">
+        <strong class="pnsr-results-count" role="status" aria-live="polite">
+          {{ pnsrMap.visibleCount() }} {{ pnsrMap.visibleCount() === 1 ? 'resultado' : 'resultados' }}
+        </strong>
+        @if (searchResults().length) {
+          <ul class="pnsr-results-list">
+            @for (item of searchResults(); track item.project.idProyecto) {
+              <li class="pnsr-result">
+                <div class="pnsr-result-info">
+                  <strong>{{ item.project.nomProyecto || 'Proyecto sin nombre' }}</strong>
+                  <span>SNIP {{ item.project.codSnip || item.project.codigoUnificado || 'No disponible' }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="pnsr-locate"
+                  [attr.aria-label]="'Ubicar ' + (item.project.nomProyecto || 'proyecto') + ' en el mapa'"
+                  (click)="locateProject(item)"
+                >
+                  Ubicar
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <span class="pnsr-no-results">No se encontraron proyectos con esos filtros.</span>
+        }
+      </div>
+    }
+
     <label>Departamento
       <select [ngModel]="pnsrMap.filters().depa" (ngModelChange)="setFilter('depa', $event)">
         <option value="">Todos</option>

@@ -14,16 +14,9 @@ import { Circle as CircleStyle, Fill, Stroke, Style } from 'ol/style';
 import VectorSource from 'ol/source/Vector';
 import XYZ, { type Options as XYZOptions } from 'ol/source/XYZ';
 import { Observable, catchError, firstValueFrom, forkJoin, map, shareReplay, throwError } from 'rxjs';
+import { ARCGIS_REST_SERVICES } from '../config/cartographic-services.config';
 import { PERU_ADMINISTRATIVE_LAYER_IDS } from '../interfaces/controlCapasConfig';
 
-export const VIVIENDAS_RURALES_FEATURE_SERVER_URL =
-  'https://portalgis.vivienda.gob.pe/servergis/rest/services/OGEI/Viviendas_Rurales/FeatureServer';
-export const PERU_LIMITS_MAPSERVER_URL =
-  'https://portalgis.vivienda.gob.pe/servergis/rest/services/Limites_Peru/MapServer';
-export const COEN_FEN_2027_MAPSERVER_URL =
-  'https://sigrid.cenepred.gob.pe/arcgis/rest/services/sectores/COEN_FEN_2027/MapServer';
-export const IDEP_IMAGENES_MAPSERVER_URL =
-  'https://www.idep.gob.pe/geoportal/rest/services/IMAGENES';
 export const DEFAULT_ARCGIS_FEATURE_COARSE_RESOLUTION = 1200;
 
 export type ArcGISRestError = {
@@ -145,7 +138,7 @@ export class ArcGISRestService {
 
     const catalog$ = forkJoin({
       departments: this.queryFeatures<Record<string, unknown>>(
-        PERU_LIMITS_MAPSERVER_URL,
+        ARCGIS_REST_SERVICES.peruAdministrativeLookupMapServer,
         PERU_ADMINISTRATIVE_LAYER_IDS.departments,
         {
           outFields: ['id_dpto', 'nom_dep'],
@@ -155,7 +148,7 @@ export class ArcGISRestService {
         }
       ),
       provinces: this.queryFeatures<Record<string, unknown>>(
-        PERU_LIMITS_MAPSERVER_URL,
+        ARCGIS_REST_SERVICES.peruAdministrativeLookupMapServer,
         PERU_ADMINISTRATIVE_LAYER_IDS.provinces,
         {
           outFields: ['id_prov', 'nom_prov', 'id_dep'],
@@ -165,7 +158,7 @@ export class ArcGISRestService {
         }
       ),
       districts: this.queryFeatures<Record<string, unknown>>(
-        PERU_LIMITS_MAPSERVER_URL,
+        ARCGIS_REST_SERVICES.peruAdministrativeLookupMapServer,
         PERU_ADMINISTRATIVE_LAYER_IDS.districts,
         {
           outFields: ['id_dist', 'nom_dist', 'id_prov'],

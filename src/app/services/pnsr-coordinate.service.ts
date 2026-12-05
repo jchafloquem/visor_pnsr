@@ -2,14 +2,13 @@ import { Injectable } from '@angular/core';
 import proj4 from 'proj4';
 import type { PnsrPositionedProject, PnsrProject } from './pnsr.models';
 
+export const PERU_UTM_SOUTH_ZONES = [17, 18, 19] as const;
+export type PeruUtmSouthZone = typeof PERU_UTM_SOUTH_ZONES[number];
+
 @Injectable({ providedIn: 'root' })
 export class PnsrCoordinateService {
   constructor() {
-    proj4.defs([
-      ['EPSG:32717', '+proj=utm +zone=17 +south +datum=WGS84 +units=m +no_defs +type=crs'],
-      ['EPSG:32718', '+proj=utm +zone=18 +south +datum=WGS84 +units=m +no_defs +type=crs'],
-      ['EPSG:32719', '+proj=utm +zone=19 +south +datum=WGS84 +units=m +no_defs +type=crs'],
-    ]);
+    for (const zone of PERU_UTM_SOUTH_ZONES) this.ensureUtmProjection(zone, 'S');
   }
 
   convert(project: PnsrProject): PnsrPositionedProject | null {
@@ -31,20 +30,19 @@ export class PnsrCoordinateService {
         corrected = true;
       }
     } else {
-      const zone = Number(project.vCuadrante);
-      if (![17, 18, 19].includes(zone)) return null;
+      const zoneValue = Number(project.vCuadrante);
+      if (zoneValue !== 17 && zoneValue !== 18 && zoneValue !== 19) return null;
+      const zone: PeruUtmSouthZone = zoneValue;
       const candidates = [
         { east: raw1, north: raw2 },
         { east: raw2, north: raw1 },
       ];
 
       for (const candidate of candidates) {
-        const result = proj4(`EPSG:${32700 + zone}`, 'EPSG:4326', [candidate.east, candidate.north]);
-        const candidateLon = result[0];
-        const candidateLat = result[1];
-        if (this.isInPeru(candidateLon, candidateLat)) {
-          lon = candidateLon;
-          lat = candidateLat;
+        const geographic = this.convertUtmToGeographic(candidate.east, candidate.north, zone);
+        if (geographic) {
+          lon = geographic.lon;
+          lat = geographic.lat;
           corrected = candidate !== candidates[0];
           return { project, lon, lat, corrected };
         }
@@ -53,6 +51,56 @@ export class PnsrCoordinateService {
     }
 
     return this.isInPeru(lon, lat) ? { project, lon, lat, corrected } : null;
+  }
+
+  convertUtmToGeographic(
+    east: number,
+    north: number,
+    zone: PeruUtmSouthZone
+  ): { lon: number; lat: number } | null {
+    if (!Number.isFinite(east) || !Number.isFinite(north)) return null;
+    const [lon, lat] = proj4(this.ensureUtmProjection(zone, 'S'), 'EPSG:4326', [east, north]);
+    return this.isInPeru(lon, lat) ? { lon, lat } : null;
+  }
+
+  convertGeographicToUtm(
+    lon: number,
+    lat: number,
+    zone: number,
+    hemisphere: 'N' | 'S'
+  ): { east: number; north: number } | null {
+    if (
+      !Number.isFinite(lon) ||
+      !Number.isFinite(lat) ||
+      lon < -180 ||
+      lon > 180 ||
+      lat < -80 ||
+      lat > 84 ||
+      !Number.isInteger(zone) ||
+      zone < 1 ||
+      zone > 60
+    ) {
+      return null;
+    }
+
+    const [east, north] = proj4(
+      'EPSG:4326',
+      this.ensureUtmProjection(zone, hemisphere),
+      [lon, lat]
+    );
+    return Number.isFinite(east) && Number.isFinite(north) ? { east, north } : null;
+  }
+
+  private ensureUtmProjection(zone: number, hemisphere: 'N' | 'S'): string {
+    const epsg = `EPSG:${(hemisphere === 'N' ? 32600 : 32700) + zone}`;
+    if (!proj4.defs(epsg)) {
+      const south = hemisphere === 'S' ? ' +south' : '';
+      proj4.defs(
+        epsg,
+        `+proj=utm +zone=${zone}${south} +datum=WGS84 +units=m +no_defs +type=crs`
+      );
+    }
+    return epsg;
   }
 
   private toNumber(value: unknown): number | null {

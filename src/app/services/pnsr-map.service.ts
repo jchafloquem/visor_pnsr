@@ -1,16 +1,18 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { extend, getWidth } from 'ol/extent';
 import type { FeatureLike } from 'ol/Feature';
 import * as OpenLayers from '@app/modules/openlayers.module';
 import { PnsrApiService } from './pnsr-api.service';
 import { PnsrCoordinateService } from './pnsr-coordinate.service';
 import type { PnsrPositionedProject } from './pnsr.models';
+import { ZINDEX_PROYECTOS_MONITOREO } from '../interfaces/mapas.config';
 
 export interface PnsrFilters {
   depa: string;
   prov: string;
   dist: string;
   anio: string;
+  nomProyecto: string;
   search: string;
 }
 
@@ -23,17 +25,38 @@ export class PnsrMapService {
   private clusterSource: OpenLayers.Cluster | null = null;
   private popup: OpenLayers.Overlay | null = null;
   private popupElement: HTMLDivElement | null = null;
+  private readonly featuresByProject = new Map<PnsrPositionedProject, OpenLayers.Feature>();
+  private filterUpdateTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly projects = signal<PnsrPositionedProject[]>([]);
+  readonly hasLoaded = signal(false);
   readonly invalidCount = signal(0);
-  readonly visibleCount = signal(0);
   readonly filters = signal<PnsrFilters>({
     depa: '',
     prov: '',
     dist: '',
     anio: '',
+    nomProyecto: '',
     search: '',
   });
+  readonly filteredProjects = computed(() => {
+    const filters = this.filters();
+    const search = filters.search.trim().toLowerCase();
+    const depa = filters.depa.toLowerCase();
+    const prov = filters.prov.toLowerCase();
+    const dist = filters.dist.toLowerCase();
+    const nameQuery = filters.nomProyecto.trim().toLowerCase();
+    return this.projects().filter(({ project }) => {
+      const matchesDepa = !depa || String(project.depa ?? '').toLowerCase() === depa;
+      const matchesProv = !prov || String(project.prov ?? '').toLowerCase() === prov;
+      const matchesDist = !dist || String(project.dist ?? '').toLowerCase() === dist;
+      const matchesAnio = !filters.anio || String(project.anio ?? '') === filters.anio;
+      const matchesName = !nameQuery || String(project.nomProyecto ?? '').toLowerCase().includes(nameQuery);
+      const haystack = `${project.nomProyecto ?? ''} ${project.codSnip ?? ''} ${project.codigoUnificado ?? ''}`.toLowerCase();
+      return matchesDepa && matchesProv && matchesDist && matchesAnio && matchesName && (!search || haystack.includes(search));
+    });
+  });
+  readonly visibleCount = computed(() => this.filteredProjects().length);
 
   init(map: OpenLayers.OlMap): void {
     this.map = map;
@@ -43,7 +66,7 @@ export class PnsrMapService {
     });
     const layer = new OpenLayers.VectorLayer({
       source: this.clusterSource,
-      zIndex: 12,
+      zIndex: ZINDEX_PROYECTOS_MONITOREO,
       style: (feature) => this.clusterStyle(feature),
     });
     map.addLayer(layer);
@@ -81,6 +104,7 @@ export class PnsrMapService {
 
   async load(): Promise<void> {
     const raw = await this.api.getMonitoreo(1, 500);
+    this.cancelScheduledFilterApplication();
     const positioned: PnsrPositionedProject[] = [];
     let invalid = 0;
     for (const project of raw) {
@@ -90,52 +114,78 @@ export class PnsrMapService {
     }
     this.projects.set(positioned);
     this.invalidCount.set(invalid);
-    this.applyFilters(this.filters());
+    this.featuresByProject.clear();
+    this.applyFilters();
+    this.hasLoaded.set(true);
   }
 
   setFilters(next: Partial<PnsrFilters>): void {
-    this.applyFilters({ ...this.filters(), ...next });
+    this.filters.update((filters) => ({ ...filters, ...next }));
+    this.scheduleFilterApplication();
   }
 
   closePopup(): void {
     this.popup?.setPosition(undefined);
   }
 
+  locateProject(positioned: PnsrPositionedProject): void {
+    if (!this.map) return;
+
+    this.cancelScheduledFilterApplication();
+    this.applyFilters(false);
+    const coordinate = OpenLayers.fromLonLat([positioned.lon, positioned.lat]);
+    this.map.getView().animate({ center: coordinate, duration: 500 });
+    this.openPopup(positioned, coordinate);
+  }
+
   clear(): void {
+    this.cancelScheduledFilterApplication();
     this.vectorSource.clear();
+    this.featuresByProject.clear();
     this.projects.set([]);
+    this.hasLoaded.set(false);
     this.invalidCount.set(0);
-    this.visibleCount.set(0);
+    this.filters.set({ depa: '', prov: '', dist: '', anio: '', nomProyecto: '', search: '' });
     this.closePopup();
   }
 
-  private applyFilters(filters: PnsrFilters): void {
-    this.filters.set(filters);
-    const search = filters.search.trim().toLowerCase();
-    const filtered = this.projects().filter(({ project }) => {
-      const matchesDepa = !filters.depa || String(project.depa ?? '').toLowerCase() === filters.depa.toLowerCase();
-      const matchesProv = !filters.prov || String(project.prov ?? '').toLowerCase() === filters.prov.toLowerCase();
-      const matchesDist = !filters.dist || String(project.dist ?? '').toLowerCase() === filters.dist.toLowerCase();
-      const matchesAnio = !filters.anio || String(project.anio ?? '') === filters.anio;
-      const haystack = `${project.nomProyecto ?? ''} ${project.codSnip ?? ''} ${project.codigoUnificado ?? ''}`.toLowerCase();
-      return matchesDepa && matchesProv && matchesDist && matchesAnio && (!search || haystack.includes(search));
-    });
+  private scheduleFilterApplication(): void {
+    this.cancelScheduledFilterApplication();
+    this.filterUpdateTimer = setTimeout(() => {
+      this.filterUpdateTimer = null;
+      this.applyFilters();
+    }, 250);
+  }
+
+  private cancelScheduledFilterApplication(): void {
+    if (this.filterUpdateTimer === null) return;
+    clearTimeout(this.filterUpdateTimer);
+    this.filterUpdateTimer = null;
+  }
+
+  private applyFilters(fitMap = true): void {
+    const filtered = this.filteredProjects();
 
     this.vectorSource.clear();
-    for (const positioned of filtered) {
-      const feature = new OpenLayers.Feature({
-        geometry: new OpenLayers.Point(OpenLayers.fromLonLat([positioned.lon, positioned.lat])),
-        project: positioned,
-      });
-      this.vectorSource.addFeature(feature);
-    }
-    this.visibleCount.set(filtered.length);
-    if (filtered.length > 0 && this.map) {
+    if (filtered.length) this.vectorSource.addFeatures(filtered.map((project) => this.getFeature(project)));
+    if (fitMap && filtered.length > 0 && this.map) {
       const extent = this.vectorSource.getExtent();
       if (extent && !OpenLayers.isEmpty(extent) && extent.every(Number.isFinite) && getWidth(extent) > 0) {
         this.map.getView().fit(extent, { duration: 500, padding: [80, 80, 80, 80], maxZoom: 12 });
       }
     }
+  }
+
+  private getFeature(positioned: PnsrPositionedProject): OpenLayers.Feature {
+    let feature = this.featuresByProject.get(positioned);
+    if (!feature) {
+      feature = new OpenLayers.Feature({
+        geometry: new OpenLayers.Point(OpenLayers.fromLonLat([positioned.lon, positioned.lat])),
+        project: positioned,
+      });
+      this.featuresByProject.set(positioned, feature);
+    }
+    return feature;
   }
 
   private openPopup(positioned: PnsrPositionedProject, coordinate: number[]): void {

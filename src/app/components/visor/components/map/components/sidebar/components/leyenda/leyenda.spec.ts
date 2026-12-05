@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
+import { vi } from 'vitest';
 
 import { MapService } from '@app/services/map.service';
 import type { LayerItem, Section } from '@interfaces/geoLayers';
@@ -24,6 +25,34 @@ describe('Leyenda', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('positions the legend 20px below the navbar on the right', async () => {
+    const navbar = document.createElement('app-navbar');
+    const navbarShell = document.createElement('div');
+    navbarShell.className = 'navbar-shell';
+    navbar.appendChild(navbarShell);
+    document.body.appendChild(navbar);
+
+    const panel = fixture.nativeElement.querySelector('.panel-flotante') as HTMLElement;
+    const navbarBounds = new DOMRect(16, 14, window.innerWidth - 32, 68);
+    vi.spyOn(navbarShell, 'getBoundingClientRect').mockReturnValue(navbarBounds);
+    Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 320 });
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      window.setTimeout(() => callback(0), 0);
+      return 0;
+    });
+
+    try {
+      component.handleViewportResize();
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+
+      expect(component.x()).toBe(window.innerWidth - 336);
+      expect(component.y()).toBe(navbarBounds.bottom + 20);
+    } finally {
+      navbar.remove();
+      vi.restoreAllMocks();
+    }
   });
 });
 
@@ -180,6 +209,24 @@ describe('Leyenda · capas compuestas', () => {
         url: 'data:image/png;base64,abc',
       },
     ]);
-    expect(fixture.nativeElement.querySelector('img')?.getAttribute('alt')).toBe('Departamentos');
+    expect(fixture.nativeElement.querySelector('img')?.getAttribute('alt')).toBe('Simbología: Departamentos');
+  });
+
+  it('muestra la opacidad aplicada a una capa en la leyenda', async () => {
+    const fixture = await montarConPanel(panelConZonificacion({ opacity: 0.5 }));
+
+    expect(fixture.nativeElement.querySelector('.legend-opacity')?.textContent).toContain('50%');
+    expect(fixture.componentInstance.activeLegends()[0].opacity).toBe(0.5);
+  });
+
+  it('muestra un aviso cuando no carga la imagen de simbología', async () => {
+    const fixture = await montarConPanel(panelConZonificacion({ legendUrls: [URL_POLIGONOS] }));
+    const legend = fixture.componentInstance.activeLegends()[0];
+
+    fixture.componentInstance.handleLegendImageError(legend.key);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No se pudo cargar la simbología.');
   });
 });

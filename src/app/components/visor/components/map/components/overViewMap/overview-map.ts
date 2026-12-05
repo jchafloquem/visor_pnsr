@@ -8,7 +8,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { OlMap, OverviewMap, TileLayer, View } from '../../../../../../modules/openlayers.module';
-import { ARCGIS_WORLD_TOPO_TILES_URL } from '../../../../../../interfaces/mapas.config';
+import { ARCGIS_REST_SERVICES } from '@app/config/cartographic-services.config';
 import { ArcGISRestService } from '../../../../../../services/arcgis-rest.service';
 import type { ObjectEvent } from 'ol/Object';
 
@@ -28,6 +28,7 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
   @Input({ required: true }) mainMap!: OlMap;
 
   private overviewMapControl?: OverviewMap;
+  private overviewElement?: HTMLElement;
   private toggleButton?: HTMLButtonElement;
   private resizeFrame?: number;
   private syncFrame?: number;
@@ -49,7 +50,7 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
   private initOverviewMap(): void {
     const mainView = this.mainMap.getView();
     const overviewTileLayer = new TileLayer({
-      source: this.arcgisRestService.createTileSource(ARCGIS_WORLD_TOPO_TILES_URL, {
+      source: this.arcgisRestService.createTileSource(ARCGIS_REST_SERVICES.worldTopographicTiles, {
         maxZoom: 19,
       }),
     });
@@ -74,10 +75,18 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
     mainView.on('change:resolution', this.onMainViewPropertyChange);
     this.mainMap.addControl(control);
 
-    this.toggleButton =
-      this.mainMap
-        .getTargetElement()
-        ?.querySelector<HTMLButtonElement>('.custom-overview button') ?? undefined;
+    this.overviewElement =
+      this.mainMap.getTargetElement()?.querySelector<HTMLElement>('.custom-overview') ?? undefined;
+    if (!this.overviewElement) {
+      this.mainMap.removeControl(control);
+      mainView.un('change:center', this.onMainViewPropertyChange);
+      mainView.un('change:resolution', this.onMainViewPropertyChange);
+      this.overviewMapControl = undefined;
+      throw new Error('No se pudo crear el contenedor del mapa de contexto.');
+    }
+
+    this.configureOverviewAppearance(this.overviewElement);
+    this.toggleButton = this.overviewElement.querySelector<HTMLButtonElement>('button') ?? undefined;
     if (!this.toggleButton) {
       this.mainMap.removeControl(control);
       mainView.un('change:center', this.onMainViewPropertyChange);
@@ -90,6 +99,37 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
     this.updateToggleButton();
     this.scheduleOverviewMapResize();
     this.syncOverviewView();
+  }
+
+  private configureOverviewAppearance(element: HTMLElement): void {
+    element.classList.add('geo-overview');
+    element.setAttribute('role', 'complementary');
+    element.setAttribute(
+      'aria-label',
+      'Mapa de referencia: vista general con recuadro de la zona visible'
+    );
+
+    const header = document.createElement('div');
+    header.className = 'geo-overview__header';
+    const dot = document.createElement('span');
+    dot.className = 'geo-overview__dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const title = document.createElement('span');
+    title.textContent = 'Vista general';
+    header.append(dot, title);
+    element.prepend(header);
+
+    const overviewMap = element.querySelector<HTMLElement>('.ol-overviewmap-map');
+    overviewMap?.classList.add('geo-overview__map');
+    overviewMap?.setAttribute('aria-hidden', 'true');
+
+    const hint = document.createElement('div');
+    hint.className = 'geo-overview__hint';
+    hint.textContent = 'Arrastra el recuadro para mover el mapa';
+    element.append(hint);
+
+    this.toggleButton = element.querySelector<HTMLButtonElement>('button') ?? undefined;
+    this.toggleButton?.classList.add('geo-overview__toggle');
   }
 
   private syncOverviewView(): void {
@@ -124,6 +164,7 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
     this.toggleButton.setAttribute('aria-label', label);
     this.toggleButton.setAttribute('aria-expanded', String(!collapsed));
     this.toggleButton.title = label;
+    this.overviewElement?.setAttribute('data-expanded', String(!collapsed));
   }
 
   private scheduleOverviewMapResize(): void {
@@ -157,5 +198,6 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
     mainView.un('change:resolution', this.onMainViewPropertyChange);
     this.mainMap.removeControl(this.overviewMapControl);
     this.overviewMapControl = undefined;
+    this.overviewElement = undefined;
   }
 }

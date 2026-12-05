@@ -11,8 +11,6 @@ export const INITIAL_ZOOM = 6;
 export const MAP_MAX_ZOOM = 30;
 /** URL del servicio de mapas satelitales de Google */
 export const GOOGLE_SATELLITE_URL = 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}';
-/** URL de teselas del ArcGIS REST World Topographic Map */
-export const ARCGIS_WORLD_TOPO_TILES_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';
 /** Duración de las animaciones del mapa en milisegundos */
 export const ANIMATION_DURATION = 1000;
 /** Nivel de zoom al que se acerca el mapa al obtener la ubicación del usuario */
@@ -23,5 +21,7 @@ export const ZOOM_LEVEL_LOCATION = 14;
  * - `998`: cuadrícula UTM-18S de la captura de planos.
  * - `1000 – 1001`: resaltados y selecciones.
  * - `1002`: geometrías creadas por herramientas y marcadores del usuario.
+ * - `Number.MAX_SAFE_INTEGER`: proyectos del API de monitoreo, siempre por encima de las capas.
  */
 export const ZINDEX_GEOMETRIAS_USUARIO = 1002;
+export const ZINDEX_PROYECTOS_MONITOREO = Number.MAX_SAFE_INTEGER;

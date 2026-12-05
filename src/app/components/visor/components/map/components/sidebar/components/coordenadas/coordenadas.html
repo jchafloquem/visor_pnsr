@@ -32,6 +32,15 @@
     @if(coordSystem === 'UTM') {
     <div class="space-y-3 mb-3">
       <div>
+        <label for="zonaUtm" class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1">Zona UTM (Sur)</label>
+        <select id="zonaUtm" [(ngModel)]="utmZone"
+          class="w-full px-3 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all">
+          @for (zone of utmZones; track zone) {
+            <option [ngValue]="zone">{{ zone }}S</option>
+          }
+        </select>
+      </div>
+      <div>
         <label for="este" class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1">Este (X)</label>
         <input id="este" type="number" [(ngModel)]="este"
           class="w-full px-3 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
@@ -43,7 +52,7 @@
           class="w-full px-3 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
           placeholder="Ej: 8659795" />
       </div>
-      <p class="-mt-2 text-[10px] text-gray-400 text-center italic">UTM WGS 84 · Zona 18S.</p>
+      <p class="-mt-2 text-[10px] text-gray-400 text-center italic">UTM WGS 84 · Zona {{ utmZone }}S.</p>
     </div>
     }
     @if(errorMensaje) {

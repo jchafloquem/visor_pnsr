@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
+import { ARCGIS_REST_SERVICES } from '@app/config/cartographic-services.config';
 import {
   ArcGISRestService,
-  PERU_LIMITS_MAPSERVER_URL,
   PeruAdministrativeCatalog,
 } from '../../../../../../../../services/arcgis-rest.service';
 import { MapService } from '../../../../../../../../services/map.service';
@@ -17,6 +17,7 @@ describe('Busquedas', () => {
     districts: [{ code: '150101', name: 'LIMA', parentCode: '1501' }],
   };
   const getPeruAdministrativeCatalog = vi.fn(() => of(catalog));
+  const PERU_LIMITS_MAPSERVER_URL = ARCGIS_REST_SERVICES.peruAdministrativeLookupMapServer;
   const geometry = {
     rings: [[[1, 2], [3, 2], [3, 4], [1, 4], [1, 2]]],
     spatialReference: { wkid: 3857 },

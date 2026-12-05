@@ -41,18 +41,25 @@ src/environments/
 
 | Archivo | Ambiente | Servicios cartográficos |
 |---|---|---|
-| `environment.ts` | **Desarrollo** | ArcGIS REST y mapas base |
-| `environment.qa.ts` | **QA** | ArcGIS REST y mapas base |
-| `environment.prod.ts` | **Producción** | ArcGIS REST y mapas base |
+| `environment.ts` | **Desarrollo** | ArcGIS REST, GeoServer WMS y mapas base |
+| `environment.qa.ts` | **QA** | ArcGIS REST, GeoServer WMS y mapas base |
+| `environment.prod.ts` | **Producción** | ArcGIS REST, GeoServer WMS y mapas base |
 
 Los tres archivos se generan con la fábrica `crearEnvironment()` de
-`src/environments/environment.model.ts`, que centraliza toda la configuración
-por ambiente. El mapa consume ArcGIS REST y servicios de mapas base; GeoServer
-ya no forma parte del visor.
+`src/environments/environment.model.ts`, que centraliza la configuración por
+ambiente. Las URLs de ArcGIS REST, ArcGIS WMS y GeoServer WMS están centralizadas
+en `src/app/config/cartographic-services.config.ts`; las capas WMS se construyen
+con `WmsLayerService` y se registran en el control desde
+`controlCapasConfig.ts`. La capa GeoPerú «Regiones naturales» se encuentra en
+su propia sección y está apagada al inicio.
 El panel de capas incorpora el servicio COEN FEN 2027 de CENEPRED respetando su
 jerarquía publicada: FEN 2027, grupos temáticos y subcapas individuales.
-El servicio de límites del Perú expone sus 12 subcapas, organizadas en vías,
-hidrografía, límites administrativos y centros poblados.
+Los límites políticos visibles en el mapa se sirven desde GeoServer WMS:
+departamentos, provincias y distritos. ArcGIS REST se conserva para cargar los
+catálogos y consultar geometrías usados por los filtros y las búsquedas
+administrativas.
+La cartografía IDEP de Perú 1:100 000 y 1:500 000 se organiza por escala, con
+cada subcapa WMS independiente, apagada al inicio y controlable desde el panel.
 También incluye las ortofotos publicadas por IDEP en `IMAGENES`, agrupadas en el
 árbol `ORTOFOTOS`.
 ### Publicación de prueba en Netlify
@@ -228,6 +235,7 @@ graph TB
 
   subgraph "Servicios cartográficos"
     ARCGIS[ArcGIS REST]
+    GEOSERVER[GeoServer WMS]
   end
 
   subgraph "Interoperatibilidad"
@@ -245,6 +253,7 @@ graph TB
   FRONT --> MAPA
   AUTH --> SEGURIDAD
   MAPA --> ARCGIS
+  MAPA --> GEOSERVER
   MAPA --> INTER
 
   %% =========================
@@ -256,7 +265,7 @@ graph TB
   classDef external fill:#fafafa,stroke:#a1a1aa,stroke-width:1px,color:#3f3f46;
 
   class FRONT front;
-  class AUTH,MAPA,ARCGIS,SEGURIDAD service;
+  class AUTH,MAPA,ARCGIS,GEOSERVER,SEGURIDAD service;
   class INTER external;
   class DB1 db;
   class DB2 db;
@@ -268,4 +277,4 @@ graph TB
 [Local](http://localhost:4200/)
 
 Producción: URL institucional configurada para el PNVR. Las capas del mapa se
-consumen desde ArcGIS REST y los servicios de mapas base.
+consumen desde ArcGIS REST, GeoServer WMS y los servicios de mapas base.

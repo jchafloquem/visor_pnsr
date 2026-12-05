@@ -36,48 +36,50 @@ export class Leyenda {
 
   @Input()
   set sidebarOpen(_: boolean) {
-    this.schedulePositionAboveScaleBar();
+    this.schedulePositionBelowNavbar();
   }
 
   /** Posición de la ventana flotante (px desde la esquina superior izquierda) */
   x = signal(16);
-  y = signal(76);
+  y = signal(102);
   /** Estado interno del arrastre de la ventana */
   private dragState: { startX: number; startY: number; originX: number; originY: number } | null =
     null;
+  private readonly failedLegendImages = signal(new Set<string>());
 
   constructor() {
-    // Posición inicial: anclada al borde derecho, bajo la barra superior (w-80 = 320px + 16px de margen)
-    this.x.set(Math.max(16, window.innerWidth - 336));
-    this.y.set(76);
+    this.schedulePositionBelowNavbar();
     effect(() => {
       if (this.mapService.isReady()) {
         this.mapService.leyendaVisible();
         this.activeLegends();
         this.isMinimized();
-        this.schedulePositionAboveScaleBar();
+        this.schedulePositionBelowNavbar();
       }
     });
   }
 
   @HostListener('window:resize')
   handleViewportResize(): void {
-    this.schedulePositionAboveScaleBar();
+    this.schedulePositionBelowNavbar();
   }
 
-  private schedulePositionAboveScaleBar(): void {
+  private schedulePositionBelowNavbar(): void {
     requestAnimationFrame(() => {
-      const scaleBar = document.querySelector<HTMLElement>('#mapContainer .ol-scale-bar');
+      const navbar = document.querySelector<HTMLElement>('app-navbar .navbar-shell');
       const panel = this.legendPanel?.nativeElement;
-      if (!scaleBar || !panel) return;
+      if (!navbar || !panel) return;
 
-      const scaleBounds = scaleBar.getBoundingClientRect();
+      const navbarBounds = navbar.getBoundingClientRect();
       const margin = 8;
-      const gap = 28;
+      const gap = 20;
+      const panelWidth = panel.offsetWidth;
       const maxLeft = window.innerWidth - panel.offsetWidth - margin;
 
-      this.x.set(Math.max(margin, Math.min(scaleBounds.left, maxLeft)));
-      this.y.set(Math.max(margin, scaleBounds.top - panel.offsetHeight - gap));
+      this.x.set(
+        Math.max(margin, Math.min(navbarBounds.right - panelWidth, maxLeft))
+      );
+      this.y.set(navbarBounds.bottom + gap);
     });
   }
 
@@ -104,8 +106,12 @@ export class Leyenda {
     if (!this.dragState) return;
     const nx = this.dragState.originX + (event.clientX - this.dragState.startX);
     const ny = this.dragState.originY + (event.clientY - this.dragState.startY);
-    this.x.set(Math.max(0, Math.min(nx, window.innerWidth - 80)));
-    this.y.set(Math.max(0, Math.min(ny, window.innerHeight - 60)));
+    const panel = this.legendPanel?.nativeElement;
+    const margin = 8;
+    const maxX = Math.max(margin, window.innerWidth - (panel?.offsetWidth ?? 80) - margin);
+    const maxY = Math.max(margin, window.innerHeight - (panel?.offsetHeight ?? 60) - margin);
+    this.x.set(Math.max(margin, Math.min(nx, maxX)));
+    this.y.set(Math.max(margin, Math.min(ny, maxY)));
   }
 
   /** Finaliza el arrastre de la ventana. */
@@ -117,6 +123,15 @@ export class Leyenda {
   toggleMinimize() {
     this.isMinimized.update((v) => !v);
   }
+
+  isLegendImageFailed(key: string): boolean {
+    return this.failedLegendImages().has(key);
+  }
+
+  handleLegendImageError(key: string): void {
+    this.failedLegendImages.update(failed => new Set(failed).add(key));
+  }
+
   /**
    * Simbologías que se muestran en la ventana. El filtro de qué capas cuentan
    * (visible + `showInLegend` + con imagen generada) vive en
@@ -128,15 +143,17 @@ export class Leyenda {
   activeLegends = computed(() => {
     const uniqueLegends = new Map<
       string,
-      { key: string; label: string; url?: string; color?: string }
+      { key: string; label: string; url?: string; color?: string; opacity?: number }
     >();
     for (const layer of capasConSimbologiaVisible(this.mapService.panelSections())) {
+      const opacity = layer.opacity < 1 ? layer.opacity : undefined;
       for (const entry of layer.legendEntries ?? []) {
         if (!uniqueLegends.has(entry.url)) {
           uniqueLegends.set(entry.url, {
             key: `image:${entry.url}`,
             label: entry.label,
             url: entry.url,
+            ...(opacity !== undefined ? { opacity } : {}),
           });
         }
       }
@@ -151,12 +168,22 @@ export class Leyenda {
         // Se usa la URL como clave: evita repetir la misma imagen si varias
         // capas comparten simbología.
         if (!uniqueLegends.has(url)) {
-          uniqueLegends.set(url, { key: `image:${url}`, label: layer.label, url });
+          uniqueLegends.set(url, {
+            key: `image:${url}`,
+            label: layer.label,
+            url,
+            ...(opacity !== undefined ? { opacity } : {}),
+          });
         }
       }
       if (urls.length === 0 && layer.legendColor) {
         const key = `symbol:${layer.id}`;
-        uniqueLegends.set(key, { key, label: layer.label, color: layer.legendColor });
+        uniqueLegends.set(key, {
+          key,
+          label: layer.label,
+          color: layer.legendColor,
+          ...(opacity !== undefined ? { opacity } : {}),
+        });
       }
     }
     return Array.from(uniqueLegends.values());

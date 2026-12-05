@@ -74,6 +74,11 @@ export class Sidebar {
     this.isOpen = !this.isOpen;
     this.onToggle.emit(this.isOpen);
   }
+  closeAfterLocate() {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.onToggle.emit(false);
+  }
   toggleTool(toolId: string) {
     console.log('Sidebar: Recibida orden de toggle para', toolId);
     const item = this.menuItems.find((i) => i.id === toolId);

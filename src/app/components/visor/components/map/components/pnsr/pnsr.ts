@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, EventEmitter, inject, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PnsrApiService } from '../../../../../../services/pnsr-api.service';
 import { PnsrAuthService } from '../../../../../../services/pnsr-auth.service';
@@ -17,17 +17,24 @@ export class PnsrComponent {
   readonly pnsrMap = inject(PnsrMapService);
   readonly api = inject(PnsrApiService);
   readonly auth = inject(PnsrAuthService);
-  readonly loaded = signal(false);
+  readonly loaded = this.pnsrMap.hasLoaded;
+  @Output() located = new EventEmitter<void>();
+  readonly selectedProjectName = signal<string | null>(null);
 
   readonly departments = computed(() => this.uniqueValues((item) => item.project.depa));
   readonly provinces = computed(() => this.uniqueValues((item) => item.project.prov));
   readonly districts = computed(() => this.uniqueValues((item) => item.project.dist));
   readonly years = computed(() => this.uniqueValues((item) => item.project.anio));
+  readonly searchResults = computed(() => this.pnsrMap.filteredProjects().slice(0, 8));
+  readonly nameSuggestions = computed(() => {
+    const query = this.pnsrMap.filters().nomProyecto.trim();
+    if (query.length < 3 || this.selectedProjectName() === query) return [];
+    return this.pnsrMap.filteredProjects().slice(0, 8);
+  });
 
   async loadProjects(): Promise<void> {
     try {
       await this.pnsrMap.load();
-      this.loaded.set(true);
     } catch {
       return;
     }
@@ -48,20 +55,38 @@ export class PnsrComponent {
   usuario = '';
   clave = '';
 
-  setFilter(field: 'depa' | 'prov' | 'dist' | 'anio' | 'search', value: string): void {
+  setFilter(field: 'depa' | 'prov' | 'dist' | 'anio' | 'nomProyecto' | 'search', value: string): void {
+    if (!value.trim()) this.pnsrMap.closePopup();
     this.pnsrMap.setFilters({ [field]: value });
   }
 
+  setProjectName(value: string): void {
+    this.selectedProjectName.set(null);
+    this.setFilter('nomProyecto', value);
+  }
+
+  selectProjectName(name: string): void {
+    this.pnsrMap.setFilters({ nomProyecto: name });
+    this.selectedProjectName.set(name);
+  }
+
   clearFilters(): void {
-    this.pnsrMap.setFilters({ depa: '', prov: '', dist: '', anio: '', search: '' });
+    this.selectedProjectName.set(null);
+    this.pnsrMap.closePopup();
+    this.pnsrMap.setFilters({ depa: '', prov: '', dist: '', anio: '', nomProyecto: '', search: '' });
+  }
+
+  locateProject(project: PnsrPositionedProject): void {
+    this.pnsrMap.locateProject(project);
+    this.located.emit();
   }
 
   logout(): void {
     this.auth.logout();
     this.api.clearCache();
     this.api.error.set(null);
+    this.selectedProjectName.set(null);
     this.pnsrMap.clear();
-    this.loaded.set(false);
   }
 
   private uniqueValues(getValue: (item: PnsrPositionedProject) => unknown): string[] {
