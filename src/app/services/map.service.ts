@@ -112,9 +112,7 @@ export class MapService {
     olMap.getViewport().style.cursor = 'pointer';
     this.setupPeruAdministrativeCatalog();
     this.setupWmsLayers();
-    this.setupCoenFen2027Layers();
     this.setupOrtofotosLayers();
-    this.setupViviendasRuralesLayers();
     this.handleMapResizing(olMap);
     this.setupHighlightLayer();
     this.pnsrMapService.init(olMap);
@@ -243,7 +241,6 @@ export class MapService {
         ...config,
         title: label,
       })),
-      ...ControlCapasConfig.IDEP_WMS_LAYER_CONFIGS,
     ];
     for (const config of configs) {
       const layer = this.wmsLayerService.createLayer(config);
@@ -251,54 +248,6 @@ export class MapService {
       map.addLayer(layer);
       this.updateLayerInSectionsSignal(config.itemId, layer, config.serviceUrl);
     }
-  }
-  /** Agrega las subcapas publicadas en el grupo FEN2027 de CENEPRED. */
-  private setupCoenFen2027Layers(): void {
-    const map = this._map();
-    if (!map) return;
-
-    const itemIdByArcgisLayerId = new Map<number, string>();
-    for (const group of ControlCapasConfig.COEN_FEN_2027_LAYER_GROUPS) {
-      for (const config of group.layers) {
-        itemIdByArcgisLayerId.set(config.arcgisLayerId, config.itemId);
-        const layerUrl = `${ARCGIS_REST_SERVICES.coenFen2027MapServer}/${config.arcgisLayerId}`;
-        const layer = this.arcgisRestService.createMapServerLayer(layerUrl, {
-          title: config.label,
-          zIndex: 30,
-          visible: false,
-        });
-        layer.set('id', config.itemId);
-        map.addLayer(layer);
-        this.updateLayerInSectionsSignal(
-          config.itemId,
-          layer,
-          layerUrl
-        );
-      }
-    }
-
-    this.arcgisRestService.getMapServerLegend(ARCGIS_REST_SERVICES.coenFen2027MapServer).subscribe({
-      next: response => {
-        for (const serviceLayer of response.layers ?? []) {
-          if (serviceLayer.layerId === undefined) continue;
-          const itemId = itemIdByArcgisLayerId.get(serviceLayer.layerId);
-          if (!itemId) continue;
-
-          const legendEntries = (serviceLayer.legend ?? [])
-            .filter(entry => Boolean(entry.imageData && entry.contentType?.startsWith('image/')))
-            .map(entry => ({
-              label: entry.label?.trim() || serviceLayer.layerName,
-              url: `data:${entry.contentType};base64,${entry.imageData}`,
-            }));
-          if (legendEntries.length === 0) continue;
-
-          const simbologiaAntes = GeoLayers.capasConSimbologiaVisible(this.panelSections()).length;
-          this.updateLayerProperties(itemId, { legendEntries });
-          this.sincronizarLeyendaConCapas(simbologiaAntes);
-        }
-      },
-      error: error => console.error('No se pudo cargar la leyenda del servicio COEN FEN 2027.', error),
-    });
   }
   /** Agrega las ortofotos publicadas por IDEP en su carpeta IMAGENES. */
   private setupOrtofotosLayers(): void {
@@ -321,45 +270,6 @@ export class MapService {
         layerUrl
       );
     }
-  }
-  /** Agrega las capas de viviendas rurales, consultando solo el área visible. */
-  private setupViviendasRuralesLayers(): void {
-    const map = this._map();
-    if (!map) return;
-
-    const layers = ControlCapasConfig.VIVIENDAS_RURALES_LAYER_CONFIGS.map(config => ({
-      layerId: config.itemId,
-      serviceUrl: `${ARCGIS_REST_SERVICES.ruralHousingFeatureServer}/${config.arcgisLayerId}`,
-      layer: this.arcgisRestService.createFeatureServerLayer(
-        ARCGIS_REST_SERVICES.ruralHousingFeatureServer,
-        config.arcgisLayerId,
-        {
-          title: config.title,
-          color: config.color,
-          zIndex: config.zIndex,
-        }
-      ),
-    }));
-    layers.forEach(({ layerId, layer, serviceUrl }) => {
-      layer.set('id', layerId);
-      map.addLayer(layer);
-      this.updateLayerInSectionsSignal(layerId, layer, serviceUrl);
-    });
-
-    // El loader cambia su consulta en este umbral; al desplazar, la estrategia bbox carga solo extensiones nuevas.
-    const coarseScale = (resolution: number) => resolution >= ArcGISRest.DEFAULT_ARCGIS_FEATURE_COARSE_RESOLUTION;
-    let previousCoarseScale = coarseScale(map.getView().getResolution() ?? Infinity);
-    map.on('moveend', () => {
-      const currentResolution = map.getView().getResolution();
-      if (currentResolution === undefined) return;
-
-      const currentCoarseScale = coarseScale(currentResolution);
-      if (currentCoarseScale === previousCoarseScale) return;
-
-      previousCoarseScale = currentCoarseScale;
-      layers.forEach(({ layer }) => layer.getSource()?.refresh());
-    });
-
   }
   /**
    * Actualiza el `signal` `sections` para asociar una capa de OpenLayers (olLayer)

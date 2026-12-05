@@ -150,14 +150,14 @@ describe('Leyenda · capas compuestas', () => {
   it('muestra el símbolo de color de una capa vectorial', async () => {
     const secciones: Section[] = [
       {
-        id: 'viviendasRurales',
-        title: 'VIVIENDAS RURALES',
+        id: 'testLayers',
+        title: 'CAPAS DE PRUEBA',
         expanded: true,
         items: [
           {
             type: 'layer',
-            id: 'viviendas-rurales-agua-con-acceso',
-            label: 'Con acceso a agua',
+            id: 'test-layer-one',
+            label: 'Capa de prueba',
             visible: true,
             opacity: 1,
             showInLegend: true,
@@ -170,8 +170,8 @@ describe('Leyenda · capas compuestas', () => {
 
     expect(fixture.componentInstance.activeLegends()).toEqual([
       {
-        key: 'symbol:viviendas-rurales-agua-con-acceso',
-        label: 'Con acceso a agua',
+        key: 'symbol:test-layer-one',
+        label: 'Capa de prueba',
         color: '#16803c',
       },
     ]);

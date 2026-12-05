@@ -8,7 +8,7 @@ import { ARCGIS_REST_SERVICES } from '../config/cartographic-services.config';
 import { ArcGISRestService } from './arcgis-rest.service';
 
 const PERU_LIMITS_MAPSERVER_URL = ARCGIS_REST_SERVICES.peruAdministrativeLookupMapServer;
-const VIVIENDAS_RURALES_FEATURE_SERVER_URL = ARCGIS_REST_SERVICES.ruralHousingFeatureServer;
+const FEATURE_SERVER_URL = 'https://gis.example.test/FeatureServer';
 
 describe('ArcGISRestService', () => {
   let service: ArcGISRestService;
@@ -157,8 +157,8 @@ describe('ArcGISRestService', () => {
   });
 
   it('creates a FeatureServer layer that requests features by visible extent', async () => {
-    const layer = service.createFeatureServerLayer(VIVIENDAS_RURALES_FEATURE_SERVER_URL, 1, {
-      title: 'Viviendas con acceso a agua',
+    const layer = service.createFeatureServerLayer(FEATURE_SERVER_URL, 1, {
+      title: 'Sample features',
       color: '#16803c',
       zIndex: 20,
     });
@@ -169,7 +169,7 @@ describe('ArcGISRestService', () => {
     source.loadFeatures([100, 200, 300, 400], 10, projection);
 
     const countRequest = httpMock.expectOne(req =>
-      req.url === `${VIVIENDAS_RURALES_FEATURE_SERVER_URL}/1/query`
+      req.url === `${FEATURE_SERVER_URL}/1/query`
     );
     expect(countRequest.request.params.get('returnCountOnly')).toBe('true');
     expect(countRequest.request.params.get('resultRecordCount')).toBeNull();
@@ -188,7 +188,7 @@ describe('ArcGISRestService', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
 
     const pages = [0, 250, 501].map(offset => httpMock.expectOne(req =>
-      req.url === `${VIVIENDAS_RURALES_FEATURE_SERVER_URL}/1/query` &&
+      req.url === `${FEATURE_SERVER_URL}/1/query` &&
       req.params.get('resultOffset') === String(offset)
     ));
     pages.forEach((request, index) => {
@@ -210,8 +210,8 @@ describe('ArcGISRestService', () => {
   });
 
   it('distributes coarse-scale FeatureServer requests across the visible extent', async () => {
-    const layer = service.createFeatureServerLayer(VIVIENDAS_RURALES_FEATURE_SERVER_URL, 1, {
-      title: 'Viviendas con acceso a agua',
+    const layer = service.createFeatureServerLayer(FEATURE_SERVER_URL, 1, {
+      title: 'Sample features',
       color: '#16803c',
       zIndex: 20,
     });
@@ -221,7 +221,7 @@ describe('ArcGISRestService', () => {
     source.loadFeatures([100, 200, 300, 400], 2445, projection);
 
     const requests = httpMock.match(req =>
-      req.url === `${VIVIENDAS_RURALES_FEATURE_SERVER_URL}/1/query`
+      req.url === `${FEATURE_SERVER_URL}/1/query`
     );
     expect(requests).toHaveLength(4);
     const expectedExtents = [
@@ -249,22 +249,22 @@ describe('ArcGISRestService', () => {
   });
 
   it('uses the generic metadata and query methods for a FeatureServer', async () => {
-    const metadata = firstValueFrom(service.getServiceMetadata(VIVIENDAS_RURALES_FEATURE_SERVER_URL));
+    const metadata = firstValueFrom(service.getServiceMetadata(FEATURE_SERVER_URL));
     const metadataRequest = httpMock.expectOne(req =>
-      req.url === VIVIENDAS_RURALES_FEATURE_SERVER_URL && req.params.get('f') === 'json'
+      req.url === FEATURE_SERVER_URL && req.params.get('f') === 'json'
     );
-    metadataRequest.flush({ layers: [{ id: 1, name: 'Con Acceso' }] });
+    metadataRequest.flush({ layers: [{ id: 1, name: 'Sample layer' }] });
     await expect(metadata).resolves.toMatchObject({
-      layers: [{ id: 1, name: 'Con Acceso' }],
+      layers: [{ id: 1, name: 'Sample layer' }],
     });
 
     const features = firstValueFrom(service.queryFeatures<{ OBJECTID: number }>(
-      VIVIENDAS_RURALES_FEATURE_SERVER_URL,
+      FEATURE_SERVER_URL,
       1,
       { resultRecordCount: 100 }
     ));
     const queryRequest = httpMock.expectOne(req =>
-      req.url === `${VIVIENDAS_RURALES_FEATURE_SERVER_URL}/1/query`
+      req.url === `${FEATURE_SERVER_URL}/1/query`
     );
     expect(queryRequest.request.params.get('resultRecordCount')).toBe('100');
     expect(queryRequest.request.params.get('where')).toBe('1=1');

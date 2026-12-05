@@ -1,25 +1,10 @@
 export const ARCGIS_REST_SERVICES = {
-  ruralHousingFeatureServer:
-    'https://portalgis.vivienda.gob.pe/servergis/rest/services/OGEI/Viviendas_Rurales/FeatureServer',  
   peruAdministrativeLookupMapServer:
     'https://portalgis.vivienda.gob.pe/servergis/rest/services/Limites_Peru/MapServer',
-  coenFen2027MapServer:
-    'https://sigrid.cenepred.gob.pe/arcgis/rest/services/sectores/COEN_FEN_2027/MapServer',
   idepImagesMapServer:
     'https://www.idep.gob.pe/geoportal/rest/services/IMAGENES',
   worldTopographicTiles:
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
-} as const;
-
-export const ARCGIS_WMS_SERVICES = {
-  peru100k: {
-    serviceUrl:
-      'https://www.idep.gob.pe/geoportal/services/DATOS_GEOESPACIALES/PERU_100K/MapServer/WMSServer',
-  },
-  peru500k: {
-    serviceUrl:
-      'https://www.idep.gob.pe/geoportal/services/DATOS_GEOESPACIALES/PER%C3%9A_500K/MapServer/WMSServer',
-  },
 } as const;
 
 export const GEOSERVER_WMS_SERVICES = {
