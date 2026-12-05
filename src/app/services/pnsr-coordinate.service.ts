@@ -21,7 +21,11 @@ export class PnsrCoordinateService {
     let lat: number;
     let corrected = false;
 
-    if (locationType.includes('geo') || (Math.abs(raw1) <= 81.5 && Math.abs(raw2) <= 18.5)) {
+    if (
+      locationType.includes('geo')
+      || locationType.includes('grado')
+      || (Math.abs(raw1) <= 81.5 && Math.abs(raw2) <= 18.5)
+    ) {
       lon = raw1;
       lat = raw2;
       if (!this.isInPeru(lon, lat)) {

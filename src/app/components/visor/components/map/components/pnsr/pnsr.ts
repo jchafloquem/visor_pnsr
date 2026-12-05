@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, EventEmitter, inject, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PnsrApiService } from '../../../../../../services/pnsr-api.service';
-import { PnsrAuthService } from '../../../../../../services/pnsr-auth.service';
 import { PnsrMapService } from '../../../../../../services/pnsr-map.service';
 import type { PnsrPositionedProject } from '../../../../../../services/pnsr.models';
 
@@ -16,7 +15,6 @@ import type { PnsrPositionedProject } from '../../../../../../services/pnsr.mode
 export class PnsrComponent {
   readonly pnsrMap = inject(PnsrMapService);
   readonly api = inject(PnsrApiService);
-  readonly auth = inject(PnsrAuthService);
   readonly loaded = this.pnsrMap.hasLoaded;
   @Output() located = new EventEmitter<void>();
   readonly selectedProjectName = signal<string | null>(null);
@@ -33,27 +31,13 @@ export class PnsrComponent {
   });
 
   async loadProjects(): Promise<void> {
+    if (this.loaded()) this.api.clearCache();
     try {
       await this.pnsrMap.load();
     } catch {
       return;
     }
   }
-
-  async authenticateAndLoad(): Promise<void> {
-    this.api.error.set(null);
-    try {
-      await this.auth.login(this.usuario, this.clave);
-      this.usuario = '';
-      this.clave = '';
-      await this.loadProjects();
-    } catch {
-      return;
-    }
-  }
-
-  usuario = '';
-  clave = '';
 
   setFilter(field: 'depa' | 'prov' | 'dist' | 'anio' | 'nomProyecto' | 'search', value: string): void {
     if (!value.trim()) this.pnsrMap.closePopup();
@@ -79,14 +63,6 @@ export class PnsrComponent {
   locateProject(project: PnsrPositionedProject): void {
     this.pnsrMap.locateProject(project);
     this.located.emit();
-  }
-
-  logout(): void {
-    this.auth.logout();
-    this.api.clearCache();
-    this.api.error.set(null);
-    this.selectedProjectName.set(null);
-    this.pnsrMap.clear();
   }
 
   private uniqueValues(getValue: (item: PnsrPositionedProject) => unknown): string[] {

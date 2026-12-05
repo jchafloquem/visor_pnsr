@@ -2,40 +2,30 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { PnsrAuthService } from './pnsr-auth.service';
 import type { PnsrApiResponse, PnsrProject } from './pnsr.models';
 
 @Injectable({ providedIn: 'root' })
 export class PnsrApiService {
   private readonly http = inject(HttpClient);
-  private readonly auth = inject(PnsrAuthService);
   private readonly baseUrl = environment.pnsrApiUrl;
   private readonly cache = new Map<string, PnsrProject[] | PnsrProject>();
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
-  async getMonitoreo(tipo = 1, pageSize = 500): Promise<PnsrProject[]> {
-    const cacheKey = `monitoreo:${tipo}:${pageSize}`;
+  async getMonitoreo(tipo = 1): Promise<PnsrProject[]> {
+    const cacheKey = `monitoreo:${tipo}`;
     const cached = this.cache.get(cacheKey);
     if (cached instanceof Array) return cached;
 
     this.loading.set(true);
     this.error.set(null);
     try {
-      const all: PnsrProject[] = [];
-      for (let pageNumber = 1; ; pageNumber++) {
-        const page = await this.request<PnsrApiResponse>(
-          '/pnsr/monitoreo',
-          { tipo, pageNumber, pageSize },
-        );
-        if (!page.success) throw new Error(page.errors?.[0] || 'La API PNSR respondió con un error.');
-        const records = Array.isArray(page.data) ? page.data : [];
-        all.push(...records);
-        if (records.length === 0 || records.length < pageSize) break;
-      }
-      this.cache.set(cacheKey, all);
-      return all;
+      const response = await this.request<PnsrApiResponse>('/pnsr/monitoreo', { tipo });
+      if (!response.success) throw new Error(response.errors?.[0] || 'La API PNSR respondió con un error.');
+      const projects = Array.isArray(response.data) ? response.data : [];
+      this.cache.set(cacheKey, projects);
+      return projects;
     } catch (error) {
       this.error.set(this.readError(error));
       throw error;
@@ -71,25 +61,15 @@ export class PnsrApiService {
     this.cache.clear();
   }
 
-  private async request<T>(path: string, params: Record<string, unknown>, retried = false): Promise<T> {
-    const token = await this.auth.ensureToken();
+  private async request<T>(path: string, params: Record<string, unknown>): Promise<T> {
     const search = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null) search.set(key, String(value));
     });
 
-    try {
-      return await firstValueFrom(this.http.get<T>(
-        `${this.baseUrl}${path}?${search.toString()}`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      ));
-    } catch (error) {
-      if (!retried && this.auth.isUnauthorized(error)) {
-        await this.auth.login();
-        return this.request<T>(path, params, true);
-      }
-      throw error;
-    }
+    return firstValueFrom(this.http.get<T>(
+      `${this.baseUrl}${path}?${search.toString()}`,
+    ));
   }
 
   private readError(error: unknown): string {
@@ -97,7 +77,6 @@ export class PnsrApiService {
       const body = error.error as { errors?: string[] } | null;
       if (body?.errors?.[0]) return body.errors[0];
       if (error.status === 0) return 'No se pudo conectar con la API PNSR o el proxy no está disponible.';
-      if (error.status === 401) return 'La sesión SSP expiró. Vuelva a ingresar sus credenciales.';
       if (error.status === 404) {
         return `La ruta PNSR no existe (HTTP 404): ${error.url ?? '/api/pnsr/pnsr/monitoreo'}.`;
       }

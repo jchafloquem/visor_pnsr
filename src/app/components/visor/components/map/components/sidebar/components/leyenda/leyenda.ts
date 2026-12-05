@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MapService } from '@app/services/map.service';
+import { PnsrMapService } from '@app/services/pnsr-map.service';
 import { capasConSimbologiaVisible } from '@interfaces/geoLayers';
 
 /**
@@ -32,6 +33,7 @@ import { capasConSimbologiaVisible } from '@interfaces/geoLayers';
 })
 export class Leyenda {
   public readonly mapService = inject(MapService);
+  private readonly pnsrMapService = inject(PnsrMapService);
   @ViewChild('legendPanel') private legendPanel?: ElementRef<HTMLElement>;
 
   @Input()
@@ -143,7 +145,7 @@ export class Leyenda {
   activeLegends = computed(() => {
     const uniqueLegends = new Map<
       string,
-      { key: string; label: string; url?: string; color?: string; opacity?: number }
+      { key: string; label: string; url?: string; color?: string; opacity?: number; count?: number }
     >();
     for (const layer of capasConSimbologiaVisible(this.mapService.panelSections())) {
       const opacity = layer.opacity < 1 ? layer.opacity : undefined;
@@ -185,6 +187,9 @@ export class Leyenda {
           ...(opacity !== undefined ? { opacity } : {}),
         });
       }
+    }
+    for (const entry of this.pnsrMapService.projectLegendEntries()) {
+      uniqueLegends.set(entry.key, entry);
     }
     return Array.from(uniqueLegends.values());
   });

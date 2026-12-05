@@ -1,6 +1,5 @@
 .pnsr-panel { display: grid; gap: 12px; color: #263746; }
 .pnsr-actions { display: flex; }
-.pnsr-credentials { display: grid; gap: 12px; }
 .pnsr-load, .pnsr-clear {
   width: 100%;
   border: 0;

@@ -54,9 +54,19 @@
           <div class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden transition-all">
             <div class="bg-gray-50/50 px-4 py-2.5 border-b border-gray-50 flex items-center justify-between gap-2">
               <span class="font-bold text-gray-700 text-[11px] uppercase tracking-wider leading-tight">{{ item.label }}</span>
-              @if (item.opacity !== undefined) {
-                <span class="legend-opacity shrink-0 rounded-full bg-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-600">
-                  Opacidad {{ item.opacity | percent:'1.0-0' }}
+              @if (item.count !== undefined || item.opacity !== undefined) {
+                <span class="flex shrink-0 items-center gap-1">
+                  @if (item.count !== undefined) {
+                    <span class="legend-count rounded-full bg-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-600"
+                          [attr.aria-label]="item.count + ' proyectos'">
+                      {{ item.count }}
+                    </span>
+                  }
+                  @if (item.opacity !== undefined) {
+                    <span class="legend-opacity rounded-full bg-gray-200 px-2 py-1 text-[10px] font-semibold text-gray-600">
+                      Opacidad {{ item.opacity | percent:'1.0-0' }}
+                    </span>
+                  }
                 </span>
               }
             </div>

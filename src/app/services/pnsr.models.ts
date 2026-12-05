@@ -1,17 +1,7 @@
-export interface PnsrLoginResponse {
-  success: boolean;
-  data: {
-    token: string;
-    expiresAt: string;
-    nombre?: string;
-    cargo?: string;
-  };
-  errors?: string[];
-}
-
 export interface PnsrProject {
   idProyecto: number | string;
   nomProyecto?: string;
+  colorHex?: string;
   codSnip?: string;
   codigoUnificado?: string;
   unidadEjecutora?: string;
@@ -23,6 +13,7 @@ export interface PnsrProject {
   poblacionSnip?: number | string;
   tipoProyecto?: string;
   ambito?: string;
+  riesgo?: { colorHex?: string | null; nivelRiesgo?: string | null } | null;
   modalidadFinanciamiento?: string;
   vTipoUbicacion?: string;
   dCoordenada1?: number | string | null;

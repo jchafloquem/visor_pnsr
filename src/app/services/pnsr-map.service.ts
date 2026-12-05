@@ -4,7 +4,7 @@ import type { FeatureLike } from 'ol/Feature';
 import * as OpenLayers from '@app/modules/openlayers.module';
 import { PnsrApiService } from './pnsr-api.service';
 import { PnsrCoordinateService } from './pnsr-coordinate.service';
-import type { PnsrPositionedProject } from './pnsr.models';
+import type { PnsrPositionedProject, PnsrProject } from './pnsr.models';
 import { ZINDEX_PROYECTOS_MONITOREO } from '../interfaces/mapas.config';
 
 export interface PnsrFilters {
@@ -57,6 +57,34 @@ export class PnsrMapService {
     });
   });
   readonly visibleCount = computed(() => this.filteredProjects().length);
+  readonly projectLegendEntries = computed(() => {
+    const entries = new Map<string, { key: string; label: string; color: string; count: number }>();
+    for (const { project } of this.filteredProjects()) {
+      const riskLevel = project.riesgo?.nivelRiesgo?.trim() || 'SIN_CLASIFICAR';
+      const normalizedLevel = riskLevel.toLocaleUpperCase('es');
+      const labelLevel = normalizedLevel
+        .replaceAll('_', ' ')
+        .toLocaleLowerCase('es');
+      const label = labelLevel.charAt(0).toLocaleUpperCase('es') + labelLevel.slice(1);
+      const color = this.getProjectColor(project);
+      const key = `pnsr-risk:${normalizedLevel}:${color}`;
+      const entry = entries.get(key);
+      if (entry) {
+        entry.count++;
+      } else {
+        entries.set(key, { key, label: `Proyectos PNSR · ${label}`, color, count: 1 });
+      }
+    }
+    return Array.from(entries.values());
+  });
+
+  getProjectColor(project: PnsrProject): string {
+    const colorHex = project.riesgo?.colorHex;
+    if (typeof colorHex === 'string' && /^#[\da-f]{6}$/i.test(colorHex)) return colorHex;
+
+    const ambit = String(project.ambito ?? '').toLowerCase();
+    return ambit.includes('urb') ? '#f59e0b' : ambit.includes('rural') ? '#22a06b' : '#48ade5';
+  }
 
   init(map: OpenLayers.OlMap): void {
     this.map = map;
@@ -103,7 +131,7 @@ export class PnsrMapService {
   }
 
   async load(): Promise<void> {
-    const raw = await this.api.getMonitoreo(1, 500);
+    const raw = await this.api.getMonitoreo(1);
     this.cancelScheduledFilterApplication();
     const positioned: PnsrPositionedProject[] = [];
     let invalid = 0;
@@ -226,8 +254,7 @@ export class PnsrMapService {
       });
     }
     const positioned = clustered?.[0]?.get('project') as PnsrPositionedProject | undefined;
-    const ambit = String(positioned?.project.ambito ?? '').toLowerCase();
-    const color = ambit.includes('urb') ? '#f59e0b' : ambit.includes('rural') ? '#22a06b' : '#48ade5';
+    const color = positioned ? this.getProjectColor(positioned.project) : '#48ade5';
     return new OpenLayers.Style({
       image: new OpenLayers.Circle({
         radius: 7,

@@ -9,16 +9,6 @@ const envFile = path.join(root, '.env');
 const appPort = Number(process.env.PNSR_DEV_PORT || 4200);
 const angularPort = 4300;
 
-function readRequestBody(request) {
-  return new Promise((resolve, reject) => {
-    let body = '';
-    request.setEncoding('utf8');
-    request.on('data', (chunk) => { body += chunk; });
-    request.on('end', () => resolve(body));
-    request.on('error', reject);
-  });
-}
-
 if (fs.existsSync(envFile)) {
   for (const line of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
     const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*?)\s*$/);
@@ -50,13 +40,11 @@ const appServer = http.createServer(async (request, response) => {
   }
 
   try {
-    const body = request.method === 'POST' ? await readRequestBody(request) : undefined;
     const result = await handler({
       path: url.pathname,
       httpMethod: request.method,
       headers: request.headers,
       queryStringParameters: Object.fromEntries(url.searchParams.entries()),
-      body,
     });
     response.writeHead(result.statusCode, result.headers);
     response.end(result.body);

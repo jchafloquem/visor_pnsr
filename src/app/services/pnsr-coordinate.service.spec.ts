@@ -37,6 +37,22 @@ describe('PnsrCoordinateService', () => {
     expect(result!.corrected).toBe(true);
   });
 
+  it('interpreta Grados Dec. como coordenadas geográficas sin consultar el cuadrante', () => {
+    const result = service.convert({
+      idProyecto: 32030,
+      dCoordenada1: -8.2028,
+      dCoordenada2: -78.4227,
+      vTipoUbicacion: 'Grados Dec.',
+      vCuadrante: 0,
+    });
+
+    expect(result).toEqual(expect.objectContaining({
+      lon: -78.4227,
+      lat: -8.2028,
+      corrected: true,
+    }));
+  });
+
   it.each([
     { zone: 17 as const, lon: -80, lat: -5 },
     { zone: 18 as const, lon: -75, lat: -12 },

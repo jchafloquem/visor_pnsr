@@ -5,6 +5,7 @@ import { signal } from '@angular/core';
 import { vi } from 'vitest';
 
 import { MapService } from '@app/services/map.service';
+import { PnsrMapService } from '@app/services/pnsr-map.service';
 import type { LayerItem, Section } from '@interfaces/geoLayers';
 import { Leyenda } from './leyenda';
 
@@ -106,6 +107,10 @@ describe('Leyenda · capas compuestas', () => {
             leyendaVisible: signal(true),
             closeLeyenda: () => {},
           },
+        },
+        {
+          provide: PnsrMapService,
+          useValue: { projectLegendEntries: signal([]) },
         },
       ],
     }).compileComponents();
@@ -228,5 +233,42 @@ describe('Leyenda · capas compuestas', () => {
 
     expect(fixture.nativeElement.querySelector('img')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('No se pudo cargar la simbología.');
+  });
+
+  it('muestra las entradas de leyenda de los proyectos PNSR', async () => {
+    const projectLegends = [
+      { key: 'pnsr-risk:SIN_RIESGO:#7F8FA6', label: 'Proyectos PNSR · Sin riesgo', color: '#7F8FA6', count: 509 },
+      { key: 'pnsr-risk:BAJA:#2E9B62', label: 'Proyectos PNSR · Baja', color: '#2E9B62', count: 1 },
+    ];
+    await TestBed.configureTestingModule({
+      imports: [Leyenda],
+      providers: [
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        {
+          provide: MapService,
+          useValue: {
+            panelSections: signal([]),
+            isReady: signal(false),
+            leyendaVisible: signal(true),
+            closeLeyenda: () => {},
+          },
+        },
+        {
+          provide: PnsrMapService,
+          useValue: { projectLegendEntries: signal(projectLegends) },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(Leyenda);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeLegends()).toEqual(projectLegends);
+    expect(fixture.nativeElement.textContent).toContain('Proyectos PNSR · Sin riesgo');
+    expect(fixture.nativeElement.textContent).toContain('Proyectos PNSR · Baja');
+    const countBadges = fixture.nativeElement.querySelectorAll('.legend-count') as NodeListOf<HTMLElement>;
+    expect(countBadges.length).toBe(2);
+    expect(countBadges.item(0).textContent?.trim()).toBe('509');
+    expect(countBadges.item(1).textContent?.trim()).toBe('1');
   });
 });

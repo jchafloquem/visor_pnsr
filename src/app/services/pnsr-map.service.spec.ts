@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import Feature from 'ol/Feature';
 import Map from 'ol/Map';
 import View from 'ol/View';
 import VectorLayer from 'ol/layer/Vector';
+import Circle from 'ol/style/Circle';
 import { expect, vi } from 'vitest';
 
 import { ZINDEX_PROYECTOS_MONITOREO } from '../interfaces/mapas.config';
@@ -50,6 +52,71 @@ describe('PnsrMapService', () => {
     );
     expect(projectsLayer?.getZIndex()).toBe(ZINDEX_PROYECTOS_MONITOREO);
     expect(projectsLayer?.getZIndex()).toBeGreaterThan(naturalRegionsLayer.getZIndex() ?? 0);
+  });
+
+  it('usa el colorHex de riesgo del API para cada marcador de proyecto', () => {
+    const activeMap = map!;
+    service.init(activeMap);
+
+    const projectsLayer = activeMap.getLayers().getArray().find(
+      (layer): layer is VectorLayer => layer instanceof VectorLayer
+        && layer.getZIndex() === ZINDEX_PROYECTOS_MONITOREO
+    );
+    const markerStyle = projectsLayer?.getStyleFunction()?.(
+      new Feature({
+        features: [new Feature({
+          project: {
+            project: { idProyecto: 1, riesgo: { colorHex: '#7F8FA6' } },
+            lon: -75,
+            lat: -12,
+            corrected: false,
+          },
+        })],
+      }),
+      1,
+    );
+    const style = Array.isArray(markerStyle) ? markerStyle[0] : markerStyle;
+    const image = style?.getImage();
+
+    expect(image).toBeInstanceOf(Circle);
+    expect(image instanceof Circle ? image.getFill()?.getColor() : undefined).toBe('#7F8FA6');
+  });
+
+  it('agrupa la leyenda de proyectos por nivel de riesgo y color', () => {
+    service.projects.set([
+      {
+        project: {
+          idProyecto: 1,
+          riesgo: { nivelRiesgo: 'SIN_RIESGO', colorHex: '#7F8FA6' },
+        },
+        lon: -75,
+        lat: -12,
+        corrected: false,
+      },
+      {
+        project: {
+          idProyecto: 2,
+          riesgo: { nivelRiesgo: 'BAJA', colorHex: '#2E9B62' },
+        },
+        lon: -74,
+        lat: -13,
+        corrected: false,
+      },
+      {
+        project: {
+          idProyecto: 3,
+          riesgo: { nivelRiesgo: 'SIN_RIESGO', colorHex: '#7F8FA6' },
+        },
+        lon: -73,
+        lat: -14,
+        corrected: false,
+      },
+    ]);
+
+    expect(service.projectLegendEntries()).toEqual([
+      { key: 'pnsr-risk:SIN_RIESGO:#7F8FA6', label: 'Proyectos PNSR · Sin riesgo', color: '#7F8FA6', count: 2 },
+      { key: 'pnsr-risk:BAJA:#2E9B62', label: 'Proyectos PNSR · Baja', color: '#2E9B62', count: 1 },
+    ]);
   });
 
   it('conserva el estado cargado aunque no haya proyectos válidos y lo reinicia al limpiar', async () => {

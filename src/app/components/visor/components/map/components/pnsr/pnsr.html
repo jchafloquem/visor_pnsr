@@ -1,51 +1,15 @@
 <div class="pnsr-panel">
-  @if (!auth.token()) {
-    <form class="pnsr-credentials" (ngSubmit)="authenticateAndLoad()">
-      <label for="pnsr-usuario">Usuario
-        <input
-          id="pnsr-usuario"
-          name="pnsrUsuario"
-          type="text"
-          [(ngModel)]="usuario"
-          autocomplete="username"
-          required
-        >
-      </label>
-      <label for="pnsr-clave">Contraseña
-        <input
-          id="pnsr-clave"
-          name="pnsrClave"
-          type="password"
-          [(ngModel)]="clave"
-          autocomplete="current-password"
-          required
-        >
-      </label>
-      <button
-        type="submit"
-        class="pnsr-load"
-        [disabled]="auth.loading() || api.loading() || !usuario.trim() || !clave"
-      >
-        {{ auth.loading() ? 'Autenticando…' : api.loading() ? 'Cargando proyectos…' : 'Iniciar sesión y cargar proyectos' }}
-      </button>
-    </form>
-  } @else {
-    <div class="pnsr-actions">
-      <button type="button" class="pnsr-load" (click)="loadProjects()" [disabled]="api.loading()">
-        {{ api.loading() ? 'Cargando proyectos…' : loaded() ? 'Actualizar proyectos' : 'Cargar proyectos PNSR' }}
-      </button>
-    </div>
-    <button type="button" class="pnsr-clear" (click)="logout()">Cerrar sesión</button>
-  }
+  <div class="pnsr-actions">
+    <button type="button" class="pnsr-load" (click)="loadProjects()" [disabled]="api.loading()">
+      {{ api.loading() ? 'Cargando proyectos…' : loaded() ? 'Actualizar proyectos' : 'Cargar proyectos PNSR' }}
+    </button>
+  </div>
 
   @if (api.loading()) {
     <div class="pnsr-status" role="status">
       <span class="pnsr-spinner"></span>
-      Recorriendo páginas de monitoreo…
+      Consultando monitoreo…
     </div>
-  }
-  @if (auth.error(); as message) {
-    <div class="pnsr-error" role="alert">{{ message }}</div>
   }
   @if (api.error(); as message) {
     <div class="pnsr-error" role="alert">{{ message }}</div>
