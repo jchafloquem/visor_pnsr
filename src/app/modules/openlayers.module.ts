@@ -36,3 +36,4 @@ export { default as WKT } from 'ol/format/WKT';
 export { getCenter, extend, isEmpty } from 'ol/extent';
 export { getDistance } from 'ol/sphere';
 export { createXYZ } from 'ol/tilegrid';
+export { getVectorContext } from 'ol/render';

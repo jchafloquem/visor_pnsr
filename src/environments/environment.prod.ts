@@ -8,4 +8,5 @@ import { crearEnvironment } from './environment.model';
 export const environment = crearEnvironment({
   production: true,
   ambiente: 'Producción',
+  sscpiApiUrl: 'https://192.168.74.19/api/v1',
 });

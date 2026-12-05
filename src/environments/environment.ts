@@ -6,5 +6,5 @@
 export const environment = crearEnvironment({
   production: false,
   ambiente: 'Desarrollo',
-  sscpiApiUrl: 'https://localhost:44300/api/v1',
+  sscpiApiUrl: 'https://192.168.74.19/api/v1',
 });
