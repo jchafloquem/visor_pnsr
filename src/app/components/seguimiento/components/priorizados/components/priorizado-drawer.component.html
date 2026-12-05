@@ -60,19 +60,7 @@
   @if (modo() !== 'out') {
     <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
-        Tipo
-        <select
-          class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
-          [value]="tipo()"
-          (change)="onTipoChange($event)"
-        >
-          <option value="Compromiso">Compromiso 2026</option>
-          <option value="Contingencia">Contingencia</option>
-        </select>
-      </label>
-
-      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
-        Meta comprometida
+        Meta priorizada
         <select
           class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           [value]="meta()"
@@ -154,6 +142,7 @@
         Adjuntar documento de sustento
         <input
           type="file"
+          accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.zip,.txt"
           class="hidden"
           (change)="onFileSelected($event)"
         />
@@ -169,11 +158,12 @@
   <span></span>
   <button
     type="button"
-    class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer text-white border-0"
+    [disabled]="saving()"
+    class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer text-white border-0 disabled:opacity-60"
     [class.bg-rojo-nacional]="modo() === 'out'"
     [class.bg-azul-institucional]="modo() !== 'out'"
     (click)="savePriorizado()"
   >
-    {{ modo() === 'out' ? 'Retirar' : 'Guardar' }}
+    {{ saving() ? 'Guardando...' : (modo() === 'out' ? 'Retirar' : 'Guardar') }}
   </button>
 </div>

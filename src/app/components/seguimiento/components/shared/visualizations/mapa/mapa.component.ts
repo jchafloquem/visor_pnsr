@@ -9,6 +9,7 @@ import {
   inject,
   input,
   model,
+  NgZone,
   output,
   signal,
   viewChild,
@@ -34,6 +35,7 @@ import {
   View,
   XYZ,
   defaultControls,
+  getVectorContext,
 } from '../../../../../../modules/openlayers.module';
 
 export type MapaRiskLevel = 'CRÍTICO' | 'ALTA' | 'MODERADA' | 'BAJA' | null;
@@ -46,8 +48,8 @@ export interface MapaProjectPoint {
   dist: string;
   dep: string;
   uoLabel: string;
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
   riskLevel: MapaRiskLevel;
   activeRiskCount: number;
 }
@@ -75,6 +77,7 @@ const PERU_DEFAULT_ZOOM = 5.4;
 })
 export class MapaComponent implements AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly ngZone = inject(NgZone);
 
   readonly projects = input.required<readonly MapaProjectPoint[]>();
   readonly severityFilter = model<MapaSeverityFilter>('todos');
@@ -100,6 +103,9 @@ export class MapaComponent implements AfterViewInit {
   private resizeObserver: ResizeObserver | null = null;
   private vectorSource = new VectorSource();
   private styleCache = new Map<string, Style[]>();
+  private hasAlertMarkers = false;
+  private animFrameId: number | null = null;
+  private pulseStart = 0;
 
   readonly filteredProjects = computed<readonly MapaProjectPoint[]>(() => {
     const sev = this.severityFilter();
@@ -132,6 +138,7 @@ export class MapaComponent implements AfterViewInit {
     });
 
     this.destroyRef.onDestroy(() => {
+      this.stopPulseAnimation();
       if (this.resizeObserver) {
         this.resizeObserver.disconnect();
         this.resizeObserver = null;
@@ -179,6 +186,43 @@ export class MapaComponent implements AfterViewInit {
         return this.getMarkerStyle(pt?.riskLevel ?? null);
       },
       zIndex: 10,
+    });
+
+    markersLayer.on('postrender', (evt) => {
+      if (!this.hasAlertMarkers || this.prefersReducedMotion()) return;
+      const vectorContext = getVectorContext(evt);
+      const elapsed = (performance.now() - this.pulseStart) % 1800;
+      const t = elapsed / 1800;
+
+      for (const feature of this.vectorSource.getFeatures()) {
+        const pt = feature.get('project') as MapaProjectPoint | undefined;
+        if (!pt || (pt.riskLevel !== 'CRÍTICO' && pt.riskLevel !== 'ALTA')) continue;
+        const geom = feature.getGeometry();
+        if (!geom) continue;
+
+        const isCrit = pt.riskLevel === 'CRÍTICO';
+        const phases = isCrit ? [t, (t + 0.5) % 1] : [t];
+        for (const phase of phases) {
+          const easeOut = 1 - Math.pow(1 - phase, 3);
+          const radius = 7 + easeOut * 18;
+          const alpha = (1 - easeOut) * (isCrit ? 0.85 : 0.75);
+          const rgb = isCrit ? '122, 7, 18' : '223, 16, 33';
+
+          vectorContext.setStyle(
+            new Style({
+              image: new OlCircleStyle({
+                radius,
+                fill: new Fill({ color: `rgba(${rgb}, ${(alpha * 0.28).toFixed(3)})` }),
+                stroke: new Stroke({
+                  color: `rgba(${rgb}, ${alpha.toFixed(3)})`,
+                  width: 2.2,
+                }),
+              }),
+            })
+          );
+          vectorContext.drawGeometry(geom);
+        }
+      }
     });
 
     this.olMap = new OlMap({
@@ -262,21 +306,32 @@ export class MapaComponent implements AfterViewInit {
     this.hoveredProject.set(null);
   }
 
-  private isValidPeruCoord(lat: number, lng: number): boolean {
+  private isValidPeruPoint(
+    p: MapaProjectPoint
+  ): p is MapaProjectPoint & { lat: number; lng: number } {
     return (
-      Number.isFinite(lat) &&
-      Number.isFinite(lng) &&
-      lat >= -20 &&
-      lat <= 1 &&
-      lng >= -83 &&
-      lng <= -67
+      p.lat != null &&
+      p.lng != null &&
+      Number.isFinite(p.lat) &&
+      Number.isFinite(p.lng) &&
+      p.lat >= -20 &&
+      p.lat <= 1 &&
+      p.lng >= -83 &&
+      p.lng <= -67
     );
   }
 
   private syncMarkers(points: readonly MapaProjectPoint[]): void {
     this.vectorSource.clear(true);
-    const valid = points.filter((p) => this.isValidPeruCoord(p.lat, p.lng));
-    if (!valid.length) return;
+    const valid = points.filter((p) => this.isValidPeruPoint(p));
+    this.hasAlertMarkers = valid.some(
+      (p) => p.riskLevel === 'CRÍTICO' || p.riskLevel === 'ALTA'
+    );
+
+    if (!valid.length) {
+      this.stopPulseAnimation();
+      return;
+    }
 
     // Render lower-severity markers first so CRÍTICO / ALTA always stay on top
     const order = (lvl: MapaRiskLevel): number => {
@@ -297,6 +352,12 @@ export class MapaComponent implements AfterViewInit {
     });
     this.vectorSource.addFeatures(features);
 
+    if (this.hasAlertMarkers && this.olMap && !this.prefersReducedMotion()) {
+      this.startPulseAnimation();
+    } else {
+      this.stopPulseAnimation();
+    }
+
     // Si el usuario filtra por Alto/Crítico, encuadrar automáticamente los puntos con riesgo
     if (this.severityFilter() !== 'todos' && this.olMap) {
       const extent = this.vectorSource.getExtent();
@@ -307,6 +368,39 @@ export class MapaComponent implements AfterViewInit {
           duration: 300,
         });
       }
+    }
+  }
+
+  private prefersReducedMotion(): boolean {
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
+  private startPulseAnimation(): void {
+    if (this.animFrameId !== null || typeof window === 'undefined') return;
+    this.pulseStart = performance.now();
+    this.ngZone.runOutsideAngular(() => {
+      const tick = (): void => {
+        if (!this.hasAlertMarkers || !this.olMap) {
+          this.animFrameId = null;
+          return;
+        }
+        if (typeof document === 'undefined' || !document.hidden) {
+          this.olMap.render();
+        }
+        this.animFrameId = requestAnimationFrame(tick);
+      };
+      this.animFrameId = requestAnimationFrame(tick);
+    });
+  }
+
+  private stopPulseAnimation(): void {
+    if (this.animFrameId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.animFrameId);
+      this.animFrameId = null;
     }
   }
 

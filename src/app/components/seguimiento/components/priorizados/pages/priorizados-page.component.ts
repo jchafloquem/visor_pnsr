@@ -1,9 +1,9 @@
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { finalize, forkJoin } from 'rxjs';
 import { SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
@@ -34,6 +34,14 @@ export class PriorizadosPageComponent {
 
   readonly unidades = UNIDADES_OPERATIVAS;
 
+  get anioFiscal(): string {
+    return (this.auth.fechaCorte() || '').slice(0, 4) || String(new Date().getFullYear());
+  }
+
+  private defaultFechaMeta(): string {
+    return `${this.anioFiscal}-12-31`;
+  }
+
   onEscape(): void {
     if (this.multiOpen()) {
       this.closeMultiModal();
@@ -54,9 +62,10 @@ export class PriorizadosPageComponent {
   readonly multiSelected = signal<string[]>([]);
   readonly multiTipo = signal<PriorizadoTipo>('Compromiso');
   readonly multiMeta = signal<string>('Culminar la obra');
-  readonly multiFm = signal<string>('2026-12-31');
+  readonly multiFm = signal<string>(this.defaultFechaMeta());
   readonly multiSust = signal<string>('');
   readonly multiMot = signal<string>('');
+  readonly savingMulti = signal<boolean>(false);
 
   readonly multiCandidates = computed(() => {
     const q = this.multiQuery().trim().toLowerCase();
@@ -74,7 +83,7 @@ export class PriorizadosPageComponent {
     this.multiSelected.set([]);
     this.multiTipo.set('Compromiso');
     this.multiMeta.set('Culminar la obra');
-    this.multiFm.set('2026-12-31');
+    this.multiFm.set(this.defaultFechaMeta());
     this.multiSust.set('');
     this.multiMot.set('');
     this.multiOpen.set(true);
@@ -100,21 +109,22 @@ export class PriorizadosPageComponent {
   }
 
   saveMultiPriorizados(): void {
+    if (this.savingMulti()) return;
     const cuis = this.multiSelected();
     if (!cuis.length) {
-      this.layout.showToast('Marca al menos un proyecto');
+      this.layout.showToast('Marca al menos un proyecto', 'warning');
       return;
     }
     if (!this.multiSust().trim()) {
-      this.layout.showToast('Indica el sustento');
+      this.layout.showToast('Indica el sustento', 'warning');
       return;
     }
     if (!this.multiMot().trim()) {
-      this.layout.showToast('Escribe el motivo');
+      this.layout.showToast('Escribe el motivo', 'warning');
       return;
     }
 
-    for (const cui of cuis) {
+    const reqs = cuis.map((cui) =>
       this.store.savePriorizado({
         modo: 'nuevo',
         cui,
@@ -123,16 +133,37 @@ export class PriorizadosPageComponent {
         fm: this.multiFm(),
         sust: this.multiSust().trim(),
         mot: this.multiMot().trim(),
-      });
-    }
-    this.v12.recordAudit(
-      'Priorización',
-      'Inclusión múltiple en compromisos 2026',
-      `${cuis.length} proyecto(s) incluidos como ${this.multiTipo()}`,
-      { mot: this.multiMot().trim() },
+      })
     );
-    this.closeMultiModal();
-    this.layout.showToast(`${cuis.length} proyecto(s) incluidos en compromisos 2026`);
+
+    this.savingMulti.set(true);
+    forkJoin(reqs)
+      .pipe(finalize(() => this.savingMulti.set(false)))
+      .subscribe((results) => {
+        const savedCount = results.filter(Boolean).length;
+        if (savedCount === 0) {
+          this.layout.showToast('No se pudieron incluir los proyectos en el servidor', 'error');
+          return;
+        }
+        this.v12.recordAudit(
+          'Priorización',
+          `Inclusión múltiple en compromisos ${this.anioFiscal}`,
+          `${savedCount} proyecto(s) incluidos como ${this.multiTipo()}`,
+          { mot: this.multiMot().trim() },
+        );
+        this.closeMultiModal();
+        if (savedCount < cuis.length) {
+          this.layout.showToast(
+            `Se incluyeron ${savedCount} de ${cuis.length} proyecto(s)`,
+            'warning',
+          );
+          return;
+        }
+        this.layout.showToast(
+          `${savedCount} proyecto(s) incluidos en compromisos ${this.anioFiscal}`,
+          'success',
+        );
+      });
   }
 
   private checkLlega(p: ProyectoSsp): { llega: boolean | null; fecha: string | null } {
@@ -140,7 +171,7 @@ export class PriorizadosPageComponent {
       return { llega: null, fecha: null };
     }
     if (!p.ritmo) return { llega: false, fecha: null };
-    const o = computeProyeccion(p, CORTE_FECHA);
+    const o = computeProyeccion(p, this.auth.fechaCorte());
     return {
       llega: o.fecha ? o.fecha <= p.priX.fm : null,
       fecha: o.fecha,

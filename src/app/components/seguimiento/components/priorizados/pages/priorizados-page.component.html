@@ -6,13 +6,12 @@
       / Cartera priorizada
     </div>
     <h1 class="m-0 text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-rojo-nacional">
-      Compromisos 2026 y contingencias
+      Cartera priorizada {{ anioFiscal }}
     </h1>
     <div class="w-14 h-1 rounded-xs bg-azul-institucional my-2"></div>
     <p class="m-0 text-[13.5px] text-ink-muted max-w-195">
-      Los proyectos que la Alta Dirección comprometió ante el Viceministerio para 2026. La
-      Dirección Ejecutiva decide y UPP lo registra; cualquiera de los dos puede incluir, retirar
-      o cambiar el tipo. Todo cambio queda en el historial con su motivo.
+      Proyectos priorizados estratégicamente por la Alta Dirección para {{ anioFiscal }}. Todo cambio
+      (inclusión, actualización de meta o retiro) queda registrado en el historial con su sustento.
     </p>
   </div>
   @if (auth.canPrioritize()) {
@@ -35,33 +34,33 @@
   }
 </div>
 
-<!-- 4 KPI Cards -->
+<!-- KPI Cards -->
 <div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
   <div
     class="bg-surface-card border border-border-base rounded-[14px] p-4 flex flex-col gap-1 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
   >
-    <span class="text-[12px] text-ink-muted font-semibold">Compromisos 2026</span>
-    <span class="text-[30px] font-bold leading-[1.1] text-risk-mid-text">
-      {{ kpis().compromisosCount }}
+    <span class="text-[12px] text-ink-muted font-semibold">Proyectos priorizados</span>
+    <span class="text-[30px] font-bold leading-[1.1] text-azul-institucional">
+      {{ prioritizedRows().length }}
     </span>
-    <span class="text-[12px] text-ink-muted">meta del año</span>
+    <span class="text-[12px] text-ink-muted">en cartera prioritaria {{ anioFiscal }}</span>
   </div>
 
   <div
     class="bg-surface-card border border-border-base rounded-[14px] p-4 flex flex-col gap-1 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
   >
-    <span class="text-[12.5px] text-ink-muted font-semibold">Contingencias</span>
-    <span class="text-[28px] font-bold leading-[1.05] text-risk-mid-text">
-      {{ kpis().contingenciasCount }}
+    <span class="text-[12.5px] text-ink-muted font-semibold">No priorizados</span>
+    <span class="text-[28px] font-bold leading-[1.05] text-ink-muted">
+      {{ nonPrioritizedProjects().length }}
     </span>
-    <span class="text-[12px] text-ink-muted">reemplazan si un compromiso cae</span>
+    <span class="text-[12px] text-ink-muted">disponibles en cartera</span>
   </div>
 
   <div
     class="bg-surface-card border border-border-base rounded-lg p-3.5 flex flex-col gap-1 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
   >
     <span class="text-[12.5px] text-ink-muted font-semibold">
-      Ejecución de los compromisos
+      Ejecución de priorizados
     </span>
     <span class="text-[28px] font-bold leading-[1.05] text-risk-low-text">
       {{ kpis().execPct }} %
@@ -103,12 +102,7 @@
           <th
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
-            Tipo
-          </th>
-          <th
-            class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
-          >
-            Meta comprometida
+            Meta priorizada
           </th>
           <th
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
@@ -151,21 +145,6 @@
               <div class="text-[12px] text-ink-muted">
                 {{ auth.formatAreaLabel(row.p.uo) }} · CUI {{ row.p.cui }}
               </div>
-            </td>
-            <td class="py-2.75 px-3 border-b border-border-base align-top">
-              @if (row.p.pri === 'Compromiso') {
-                <span
-                  class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
-                >
-                  <app-icon name="star" [size]="12" /> PRIORIZADO
-                </span>
-              } @else {
-                <span
-                  class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-risk-mid-bg text-risk-mid-text"
-                >
-                  <app-icon name="star-outline" [size]="12" /> CONTINGENCIA
-                </span>
-              }
             </td>
             <td class="py-2.75 px-3 border-b border-border-base align-top">
               {{ row.priX.meta }}
@@ -313,13 +292,13 @@
     [cdkTrapFocusAutoCapture]="true"
     role="dialog"
     aria-modal="true"
-    aria-label="Incluir varios proyectos en compromisos 2026"
+    [attr.aria-label]="'Incluir varios proyectos en compromisos ' + anioFiscal"
     class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(880px,95vw)] max-h-[90vh] bg-surface-card rounded-2xl shadow-[0_24px_60px_rgba(8,25,48,0.32)] z-100 flex flex-col overflow-hidden"
   >
     <div class="flex items-start justify-between gap-3 py-4 px-6 border-b border-border-base">
       <div>
         <h2 class="m-0 text-[18px] font-bold text-gris-estructura">
-          Incluir varios proyectos en compromisos 2026
+          Incluir varios proyectos en cartera priorizada {{ anioFiscal }}
         </h2>
         <p class="m-0 mt-0.5 text-[12.5px] text-ink-muted">
           Márcalos en la lista y registra un solo sustento para todos.
@@ -383,20 +362,9 @@
         }
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
-          Tipo
-          <select
-            [value]="multiTipo()"
-            class="border border-border-strong rounded-lg py-2 px-2.5 text-[13.5px] bg-surface-card text-gris-estructura"
-            (change)="onMultiTipoChange($event)"
-          >
-            <option value="Compromiso">Compromiso 2026</option>
-            <option value="Contingencia">Contingencia</option>
-          </select>
-        </label>
-        <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
-          Meta comprometida
+          Meta priorizada
           <select
             [value]="multiMeta()"
             class="border border-border-strong rounded-lg py-2 px-2.5 text-[13.5px] bg-surface-card text-gris-estructura"
@@ -434,7 +402,7 @@
         <input
           type="text"
           [value]="multiMot()"
-          placeholder="Ej.: Nuevos compromisos 2026 encargados por la Alta Dirección"
+          [placeholder]="'Ej.: Nuevos compromisos ' + anioFiscal + ' encargados por la Alta Dirección'"
           class="border border-border-strong rounded-lg py-2 px-3 text-[13.5px] bg-surface-card text-gris-estructura"
           (input)="onMultiInput(multiMot, $event)"
         />
@@ -451,10 +419,11 @@
       </button>
       <button
         type="button"
-        class="py-2 px-4 rounded-lg font-semibold text-[13px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        [disabled]="savingMulti()"
+        class="py-2 px-4 rounded-lg font-semibold text-[13px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60"
         (click)="saveMultiPriorizados()"
       >
-        Incluir seleccionados
+        {{ savingMulti() ? 'Guardando...' : 'Incluir seleccionados' }}
       </button>
     </div>
   </div>

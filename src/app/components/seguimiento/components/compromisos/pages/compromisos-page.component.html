@@ -25,8 +25,32 @@
   }
 </div>
 
-<!-- 4 Status KPI Cards -->
-<div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+<!-- KPI Cards (Tipo + Estado) -->
+<div class="grid grid-cols-[repeat(auto-fit,minmax(165px,1fr))] gap-3.5">
+  <button
+    type="button"
+    class="text-left bg-surface-card border rounded-[14px] p-4 flex flex-col gap-1 shadow-[0_1px_2px_rgba(15,35,60,0.05)] cursor-pointer transition-colors"
+    [class.border-azul-institucional]="tipoFilter() === 'Compromiso'"
+    [class.border-border-base]="tipoFilter() !== 'Compromiso'"
+    (click)="tipoFilter.set(tipoFilter() === 'Compromiso' ? 'TODOS' : 'Compromiso')"
+  >
+    <span class="text-[12px] text-ink-muted font-semibold">Tipo Compromiso</span>
+    <span class="text-[28px] font-bold leading-[1.1] text-azul-institucional">
+      {{ stats().compromisos }}
+    </span>
+  </button>
+  <button
+    type="button"
+    class="text-left bg-surface-card border rounded-[14px] p-4 flex flex-col gap-1 shadow-[0_1px_2px_rgba(15,35,60,0.05)] cursor-pointer transition-colors"
+    [class.border-azul-institucional]="tipoFilter() === 'Contingencia'"
+    [class.border-border-base]="tipoFilter() !== 'Contingencia'"
+    (click)="tipoFilter.set(tipoFilter() === 'Contingencia' ? 'TODOS' : 'Contingencia')"
+  >
+    <span class="text-[12px] text-ink-muted font-semibold">Tipo Contingencia</span>
+    <span class="text-[28px] font-bold leading-[1.1] text-risk-mid-text">
+      {{ stats().contingencias }}
+    </span>
+  </button>
   <div
     class="bg-surface-card border border-border-base rounded-[14px] p-4 flex flex-col gap-1 shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
   >
@@ -77,6 +101,11 @@
           <th
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
+            Tipo
+          </th>
+          <th
+            class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
+          >
             Problema
           </th>
           <th
@@ -115,6 +144,14 @@
             <td class="py-2.75 px-3 border-b border-border-base align-top">
               <b>{{ row.projectCorto }}</b>
               <div class="text-[12px] text-ink-muted">{{ row.c.id }}</div>
+            </td>
+            <td class="py-2.75 px-3 border-b border-border-base align-top">
+              <span
+                class="inline-flex items-center py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
+                [class]="row.tipoBadgeClass"
+              >
+                {{ row.tipo.toUpperCase() }}
+              </span>
             </td>
             <td
               class="py-2.75 px-3 border-b border-border-base align-top text-[12px] max-w-55"

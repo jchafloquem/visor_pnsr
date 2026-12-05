@@ -27,57 +27,6 @@ export interface NavSectionConfig {
   items: readonly NavItemConfig[];
 }
 
-const FALLBACK_DEMO_SECTIONS: readonly NavSectionConfig[] = [
-  {
-    title: 'SEGUIMIENTO',
-    items: [
-      { path: '/seguimiento/dashboard', label: 'Inicio', icon: 'home' },
-      { path: '/seguimiento/cartera', label: 'Proyectos', icon: 'drop' },
-      {
-        path: '/seguimiento/avance-semanal',
-        label: 'Registro semanal',
-        icon: 'check-square',
-        badgeType: 'seg',
-      },
-      {
-        path: '/seguimiento/priorizados',
-        label: 'Cartera priorizada',
-        icon: 'star',
-        iconColorClass: 'text-risk-mid-text',
-      },
-    ],
-  },
-  {
-    title: 'GESTIÓN',
-    items: [
-      { path: '/seguimiento/riesgos', label: 'Riesgos', icon: 'alert-triangle' },
-      {
-        path: '/seguimiento/alertas',
-        label: 'Alertas',
-        icon: 'bell',
-        badgeType: 'alertas',
-      },
-      {
-        path: '/seguimiento/compromisos',
-        label: 'Compromisos',
-        icon: 'clipboard-check',
-      },
-    ],
-  },
-  {
-    title: 'INFORMACIÓN',
-    items: [
-      { path: '/seguimiento/reportes', label: 'Reportes', icon: 'file-text' },
-      {
-        path: '/seguimiento/parametros',
-        label: 'Parámetros',
-        icon: 'sliders',
-        uppOnly: true,
-      },
-    ],
-  },
-];
-
 @Component({
   selector: 'app-ssp-sidebar',
   standalone: true,
@@ -161,12 +110,12 @@ export class SspSidebarComponent {
 
   /**
    * Menú dinámico alimentado desde GET /api/v1/auth/me (Sección 8.2).
-   * Agrupa los ítems ordenados por `seccion`; usa respaldo solo en modo demo local sin JWT.
+   * Agrupa los ítems ordenados por `seccion`.
    */
   readonly sections = computed<readonly NavSectionConfig[]>(() => {
     const apiMenus = this.auth.menu();
     if (!apiMenus || apiMenus.length === 0) {
-      return FALLBACK_DEMO_SECTIONS;
+      return [];
     }
 
     const grouped = new Map<string, NavItemConfig[]>();

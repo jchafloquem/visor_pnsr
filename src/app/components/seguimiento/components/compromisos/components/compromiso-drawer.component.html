@@ -65,6 +65,20 @@
       </label>
 
       <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
+        Tipo
+        <select
+          class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
+          [value]="c.tipo || 'Compromiso'"
+          [disabled]="readOnly()"
+          (change)="updateFieldFromEvent('tipo', $event)"
+        >
+          @for (tp of tiposList; track tp) {
+            <option [value]="tp">{{ tp }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold text-ink-muted">
         Responsable
         <input
           type="text"
@@ -163,6 +177,7 @@
           Adjuntar evidencia y marcar cumplido
           <input
             type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.zip,.txt"
             class="hidden"
             (change)="onFileSelected($event)"
           />
@@ -186,10 +201,11 @@
     @if (!readOnly()) {
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        [disabled]="saving()"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60"
         (click)="saveCompromiso()"
       >
-        Guardar
+        {{ saving() ? 'Guardando...' : 'Guardar' }}
       </button>
     }
   </div>

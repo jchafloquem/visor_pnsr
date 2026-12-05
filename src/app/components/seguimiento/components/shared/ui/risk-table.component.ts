@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { SspAuthService } from '../../../core/auth/auth.service';
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
 import {
@@ -27,6 +26,7 @@ export class RiskTableComponent {
 
   readonly enrichedRows = computed(() => {
     const byCui = this.store.projectByCui();
+    const corte = this.auth.fechaCorte();
     return this.risks().map((r) => {
       const p = byCui[r.cui];
       const level = this.store.getRiskLevel(r);
@@ -46,7 +46,7 @@ export class RiskTableComponent {
         uoLabel: p ? this.auth.formatAreaLabel(p.uo) : '',
         flimFormatted: formatDateShort(r.flim),
         isActive: isActiveRisk(r),
-        isExpired: diffDays(r.flim, CORTE_FECHA) < 0,
+        isExpired: diffDays(r.flim, corte) < 0,
       };
     });
   });

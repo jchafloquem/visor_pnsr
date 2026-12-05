@@ -1,3 +1,23 @@
+@if (store.loadError()) {
+  <div
+    role="alert"
+    class="bg-risk-high-bg border border-risk-high/40 text-risk-high-text rounded-xl px-4 py-3 flex items-center justify-between gap-3 flex-wrap text-[13px]"
+  >
+    <span><b>No se pudo cargar la cartera del servidor:</b> {{ store.loadError() }}</span>
+    <button
+      type="button"
+      class="py-1.5 px-3 rounded-lg bg-risk-high text-white font-semibold border-0 cursor-pointer hover:opacity-90"
+      (click)="store.refreshFromBackend()"
+    >
+      Reintentar
+    </button>
+  </div>
+} @else if (store.loading()) {
+  <div class="bg-azul-soft border border-azul-institucional/25 text-azul-institucional-dark rounded-xl px-4 py-2.5 text-[13px] font-medium">
+    Cargando cartera de proyectos actualizada…
+  </div>
+}
+
 <!-- Hero (.hero) -->
 <section
   class="bg-azul-soft border border-border-base rounded-2xl overflow-hidden flex flex-wrap items-stretch shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
@@ -123,7 +143,7 @@
       <app-count-up [value]="kpiSummary().prCount" />
     </span>
     <span class="text-[12px] text-ink-muted">
-      compromisos 2026 · {{ kpiSummary().pcgCount }} de contingencia ·
+      compromisos {{ anioFiscal }} · {{ kpiSummary().pcgCount }} de contingencia ·
       {{ kpiSummary().prExecPct }} % ejecutado
     </span>
     <span class="text-[12px] text-risk-mid-text font-bold mt-auto pt-1.5">

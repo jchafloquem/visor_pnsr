@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { finalize } from 'rxjs';
 import { CatalogosStore } from '../../../core/api/catalogos.store';
 import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
@@ -69,6 +70,7 @@ export class RiesgoDrawerComponent {
   readonly originalI = signal<ImpactoLabel>('Moderado');
   readonly rejectReason = signal<string>('');
   readonly observeComment = signal<string>('');
+  readonly saving = signal<boolean>(false);
 
   readonly previousDrawer = this.layout.previousDrawer;
   readonly probabilidadLabels = PROBABILIDAD_LABELS;
@@ -103,7 +105,14 @@ export class RiesgoDrawerComponent {
       const id = this.riskId();
       if (id && this.auth.hasBackendSession() && this.lastLoadedRiskId !== id) {
         this.lastLoadedRiskId = id;
-        this.store.loadRiesgoDetalle(id);
+        this.store.loadRiesgoDetalle(id).subscribe((detalle) => {
+          if (detalle && this.riskId() === id) {
+            const clone = JSON.parse(JSON.stringify(detalle)) as RiesgoSsp;
+            this.draft.set(clone);
+            this.originalP.set(clone.p);
+            this.originalI.set(clone.i);
+          }
+        });
       } else if (!id) {
         this.lastLoadedRiskId = null;
       }
@@ -472,15 +481,29 @@ export class RiesgoDrawerComponent {
   }
 
   onActionEvidenceSelected(index: number, event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const inputEl = event.target as HTMLInputElement;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
-    const currentCui = Number(this.draft()?.cui) || 0;
+    const validationError = this.archivoService.validateFile(file);
+    if (validationError) {
+      inputEl.value = '';
+      this.layout.showToast(validationError, 'warning');
+      return;
+    }
+
+    const currentCui = Number(this.draft()?.cui);
+    if (!currentCui || Number.isNaN(currentCui)) {
+      inputEl.value = '';
+      this.layout.showToast('Selecciona un proyecto válido antes de adjuntar evidencia', 'warning');
+      return;
+    }
+
     this.archivoService
       .upload(file, 'PLAN_ACCION', currentCui, 'OFICIO')
       .subscribe((meta) => {
         if (!meta) {
-          this.layout.showToast('No se pudo subir la evidencia al servidor');
+          this.layout.showToast('No se pudo subir la evidencia al servidor', 'error');
           return;
         }
         this.draft.update((curr) => {
@@ -498,78 +521,108 @@ export class RiesgoDrawerComponent {
           );
           return { ...curr, acc };
         });
-        this.layout.showToast('Evidencia cargada: acción atendida');
+        this.layout.showToast('Evidencia cargada: acción atendida', 'success');
       });
   }
 
   acceptProposed(): void {
+    const r = this.draft();
     const p = this.project();
-    const me = this.auth.currentUser();
-    if (!p) return;
-    this.draft.update((curr) => {
-      if (!curr) return curr;
-      return {
-        ...curr,
-        estado: 'Identificado',
-        estrategia: curr.estrategia || 'Mitigar',
-        hist: [
-          ...curr.hist,
-          {
-            f: this.auth.fechaCorte(),
-            p: curr.p,
-            i: curr.i,
-            n: `Aceptado por ${this.auth.formatAreaLabel(p.uo)} (${me.nombre})`,
-            u: me.id,
-          },
-        ],
-      };
-    });
-    this.activeStep.set(3);
-    this.layout.showToast('Aceptado: completa el plan de acción y guarda');
+    if (!r || !p || this.saving()) return;
+
+    this.saving.set(true);
+    this.store
+      .acceptProposedRisk(r)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe((accepted) => {
+        if (!accepted) {
+          this.layout.showToast('No se pudo aceptar la notificación en el servidor', 'error');
+          return;
+        }
+        this.draft.set(JSON.parse(JSON.stringify(accepted)) as RiesgoSsp);
+        this.activeStep.set(3);
+        this.layout.showToast('Aceptado: completa el plan de acción y guarda', 'success');
+      });
   }
 
   rejectProposed(): void {
     const r = this.draft();
-    if (!r) return;
+    if (!r || this.saving()) return;
     const mot = this.rejectReason().trim();
     if (!mot) {
-      this.layout.showToast('Escribe el motivo del rechazo');
+      this.layout.showToast('Escribe el motivo del rechazo', 'warning');
       return;
     }
-    this.store.rejectProposedRisk(r, mot);
-    this.layout.completeCurrentDrawer();
-    this.layout.showToast('Notificación rechazada. La UPP verá el motivo');
+    this.saving.set(true);
+    this.store
+      .rejectProposedRisk(r, mot)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe((saved) => {
+        if (!saved) {
+          this.layout.showToast('No se pudo rechazar la notificación en el servidor', 'error');
+          return;
+        }
+        this.layout.completeCurrentDrawer();
+        this.layout.showToast('Notificación rechazada. La UPP verá el motivo', 'success');
+      });
   }
 
   validateCurrentRisk(): void {
     const r = this.draft();
-    if (!r) return;
-    const saved = this.store.validateRisk(r);
-    this.layout.completeCurrentDrawer();
-    this.layout.showToast(`Riesgo ${saved.id} validado por ${this.auth.currentUser().nombre}`);
+    if (!r || this.saving()) return;
+    this.saving.set(true);
+    this.store
+      .validateRisk(r)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe((saved) => {
+        if (!saved) {
+          this.layout.showToast('No se pudo validar el riesgo en el servidor', 'error');
+          return;
+        }
+        this.layout.completeCurrentDrawer();
+        this.layout.showToast(
+          `Riesgo ${saved.codigo || saved.id} validado por ${this.auth.currentUser().nombre}`,
+          'success'
+        );
+      });
   }
 
   observeCurrentRisk(): void {
     const r = this.draft();
-    if (!r) return;
+    if (!r || this.saving()) return;
     const obs = this.observeComment().trim();
     if (!obs) {
-      this.layout.showToast('Escribe la observación');
+      this.layout.showToast('Escribe la observación', 'warning');
       return;
     }
-    const saved = this.store.observeRisk(r, obs);
-    this.layout.completeCurrentDrawer();
-    const targetUser = this.auth.getUserById(saved.act || saved.por).nombre;
-    this.layout.showToast(`Riesgo ${saved.id} devuelto a ${targetUser}`);
+    this.saving.set(true);
+    this.store
+      .observeRisk(r, obs)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe((saved) => {
+        if (!saved) {
+          this.layout.showToast('No se pudo observar el riesgo en el servidor', 'error');
+          return;
+        }
+        this.layout.completeCurrentDrawer();
+        const targetUser = this.auth.getUserById(saved.act || saved.por).nombre;
+        this.layout.showToast(`Riesgo ${saved.codigo || saved.id} devuelto a ${targetUser}`, 'success');
+      });
   }
 
   saveRisk(): void {
     const r = this.draft();
-    if (!r) return;
+    if (!r || this.saving()) return;
+
+    if (!r.cui) {
+      this.activeStep.set(1);
+      this.layout.showToast('Selecciona un proyecto antes de guardar el riesgo', 'warning');
+      return;
+    }
 
     if (!r.cats.length || !r.causa.trim() || !r.evento.trim() || !r.consec.trim()) {
       this.activeStep.set(1);
-      this.layout.showToast('Completa el tipo, la causa, el evento y la consecuencia');
+      this.layout.showToast('Completa el tipo, la causa, el evento y la consecuencia', 'warning');
       return;
     }
 
@@ -580,13 +633,22 @@ export class RiesgoDrawerComponent {
       !r.acc.length
     ) {
       this.activeStep.set(3);
-      this.layout.showToast('Un riesgo alto necesita al menos una acción');
+      this.layout.showToast('Un riesgo alto necesita al menos una acción', 'warning');
       return;
     }
 
-    const { toastMsg } = this.store.saveRiesgo(r, this.originalP(), this.originalI());
-    this.layout.completeCurrentDrawer();
-    this.layout.showToast(toastMsg);
+    this.saving.set(true);
+    this.store
+      .saveRiesgo(r, this.originalP(), this.originalI())
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe((res) => {
+        if (!res) {
+          this.layout.showToast('No se pudo guardar el riesgo en el servidor', 'error');
+          return;
+        }
+        this.layout.completeCurrentDrawer();
+        this.layout.showToast(res.toastMsg, 'success');
+      });
   }
 
   openProjectDrawer(cui: string): void {

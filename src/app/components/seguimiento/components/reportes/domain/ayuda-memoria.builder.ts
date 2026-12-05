@@ -209,9 +209,12 @@ export function buildAmEjecutiva(
   params: ParametrosSsp,
   corte: string = corteFechaSignal()
 ): AmDocument {
+  const anioFiscal = (corte || '').slice(0, 4) || String(new Date().getFullYear());
   const c = p.contrato;
   const devAc = p.dev + p.prev;
   const saldo = p.inv - devAc;
+  const pctPim = (num: number): string => (p.pim ? p1((num / p.pim) * 100) : '0.0');
+  const pctInv = (num: number): string => (p.inv ? p1((num / p.inv) * 100) : '0.0');
   const seg = seguimientos[p.cui];
   const obra = p.fis != null;
   const rs = allRisks
@@ -222,7 +225,7 @@ export function buildAmEjecutiva(
   const ant: string[] = [];
   if (p.priX) {
     ant.push(
-      `- Proyecto priorizado como ${p.priX.tipo.toLowerCase()} 2026 desde el ${formatDateShort(p.priX.desde)} (meta: ${p.priX.meta.toLowerCase()} al ${formatDateShort(p.priX.fm)}). Sustento: ${p.priX.sust}.`
+      `- Proyecto priorizado como ${p.priX.tipo.toLowerCase()} ${anioFiscal} desde el ${formatDateShort(p.priX.desde)} (meta: ${p.priX.meta.toLowerCase()} al ${formatDateShort(p.priX.fm)}). Sustento: ${p.priX.sust}.`
     );
   }
   allCommitments
@@ -246,7 +249,7 @@ export function buildAmEjecutiva(
     obra
       ? `La obra está en ejecución: ${ejec ? 'SÍ' : 'NO'} (${p.estado.toLowerCase()}).`
       : `Etapa actual: ${p.etapa.toLowerCase()} (${p.estado.toLowerCase()}).`,
-    `Asignación presupuestal 2026: SÍ (ejecución financiera del ${p1((p.dev / p.pim) * 100)} % del PIM 2026).`,
+    `Asignación presupuestal ${anioFiscal}: SÍ (ejecución financiera del ${pctPim(p.dev)} % del PIM ${anioFiscal}).`,
     `Cuenta con presupuesto para culminar: ${p.deficit ? 'NO' : 'SÍ'}.`,
   ];
   if (p.deficit) {
@@ -326,11 +329,11 @@ export function buildAmEjecutiva(
       ),
     ],
     [L('Monto de inversión actualizado'), C([sp(S2(p.inv), { b: 1 })])],
-    [L('Presupuesto vigente (PIM)'), C(`PIM 2026: ${S2(p.pim)}`)],
+    [L('Presupuesto vigente (PIM)'), C(`PIM ${anioFiscal}: ${S2(p.pim)}`)],
     [
       L('Devengado acumulado y del año'),
       C(
-        `Devengado acumulado: ${S2(devAc)} (${p1((devAc / p.inv) * 100)} % del monto de inversión).\nDevengado 2026: ${S2(p.dev)} (${p1((p.dev / p.pim) * 100)} % del PIM 2026).\nSaldo de inversión: ${S2(saldo)}.`
+        `Devengado acumulado: ${S2(devAc)} (${pctInv(devAc)} % del monto de inversión).\nDevengado ${anioFiscal}: ${S2(p.dev)} (${pctPim(p.dev)} % del PIM ${anioFiscal}).\nSaldo de inversión: ${S2(saldo)}.`
       ),
     ],
     [
@@ -346,7 +349,7 @@ export function buildAmEjecutiva(
     ],
     [
       L('Avance financiero'),
-      C([sp(`${p1((devAc / p.inv) * 100)} % (respecto al monto de inversión)`, { b: 1 })]),
+      C([sp(`${pctInv(devAc)} % (respecto al monto de inversión)`, { b: 1 })]),
     ],
     [
       L('Avance programado'),
@@ -853,6 +856,7 @@ export function buildExcelReportSpec(
   roleSuffix: string,
   corte: string = corteFechaSignal()
 ): ExcelReportSpec {
+  const anioFiscal = (corte || '').slice(0, 4) || String(new Date().getFullYear());
   if (kind === 'cart') {
     return {
       sheet: 'Cartera',
@@ -875,7 +879,7 @@ export function buildExcelReportSpec(
         'Ejec. %',
         'Nivel de riesgo',
         'Alertas críticas',
-        '¿Culmina 2026?',
+        `¿Culmina ${anioFiscal}?`,
       ],
       rows: roleScopedProjects.map((p) => {
         const critAlerts = computeAlertas([p], allRisks, params, revisiones, corte).filter(
@@ -893,7 +897,7 @@ export function buildExcelReportSpec(
           p.prog,
           p.pim,
           p.dev,
-          +((p.dev / p.pim) * 100).toFixed(1),
+          p.pim ? +((p.dev / p.pim) * 100).toFixed(1) : 0,
           projectRiskLevel(p.cui, allRisks, params) || 'Sin riesgos',
           critAlerts,
           p.culm,

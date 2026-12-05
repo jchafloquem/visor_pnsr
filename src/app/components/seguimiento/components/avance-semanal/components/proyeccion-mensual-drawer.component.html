@@ -159,10 +159,11 @@
     @if (!readOnly()) {
       <button
         type="button"
-        class="py-2 px-4 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        [disabled]="saving()"
+        class="py-2 px-4 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60"
         (click)="save()"
       >
-        Guardar proyección de {{ p.corto }}
+        {{ saving() ? 'Guardando...' : 'Guardar proyección de ' + p.corto }}
       </button>
     }
   </div>

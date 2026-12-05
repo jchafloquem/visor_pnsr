@@ -86,7 +86,7 @@
       </div>
 
       <div role="group" aria-label="Periodo" class="flex flex-wrap gap-1.5">
-        @for (pr of presets; track pr.key) {
+        @for (pr of presets(); track pr.key) {
           <button
             type="button"
             (click)="applyPreset(pr.key)"
@@ -110,7 +110,7 @@
           <span>Desde</span>
           <input
             type="date"
-            min="2026-01-01"
+            [min]="yearStart()"
             [max]="corteFecha()"
             [value]="dateFrom()"
             (change)="onDateChange('d1', $event)"
@@ -121,7 +121,7 @@
           <span>Hasta</span>
           <input
             type="date"
-            min="2026-01-01"
+            [min]="yearStart()"
             [max]="corteFecha()"
             [value]="dateTo()"
             (change)="onDateChange('d2', $event)"
@@ -183,7 +183,7 @@
             text-anchor="middle"
             class="fill-ink-muted text-xs font-semibold"
           >
-            {{ granularity() === 'm' ? 'Mes (2026)' : 'Semana de corte (2026)' }}
+            {{ granularity() === 'm' ? 'Mes (' + anioFiscal() + ')' : 'Semana de corte (' + anioFiscal() + ')' }}
           </text>
 
           <!-- Curvas con animación inicial -->

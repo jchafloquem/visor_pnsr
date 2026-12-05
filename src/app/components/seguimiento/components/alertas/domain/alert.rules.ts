@@ -41,8 +41,9 @@ export function computeAlertas(
   allRisks: readonly RiesgoSsp[],
   params: ParametrosSsp,
   revisiones: Record<string, string>,
-  corte: string = CORTE_FECHA
+  corte: string = new Date().toISOString().slice(0, 10)
 ): AlertaSsp[] {
+  const anio = corte.slice(0, 4) || String(new Date().getFullYear());
   const out: AlertaSsp[] = [];
 
   for (const p of projects) {
@@ -86,7 +87,7 @@ export function computeAlertas(
         k: 'A04',
         rn: 'Podría no culminar y no tiene riesgos',
         p,
-        txt: `¿Culmina en 2026? ${p.culm}`,
+        txt: `¿Culmina en ${anio}? ${p.culm}`,
         f: '',
         sit: 'Sin riesgo registrado',
         rk: null,
@@ -154,7 +155,7 @@ export function computeAlertas(
         k: 'A09',
         rn: 'La proyección no llega a la meta',
         p,
-        txt: `Respondió «Sí» culmina en 2026, pero al ritmo actual cierra el año en ${o.fisFin.toFixed(0)} %`,
+        txt: `Respondió «Sí» culmina en ${anio}, pero al ritmo actual cierra el año en ${o.fisFin.toFixed(0)} %`,
         f: '',
         sit: `Terminaría el ${formatDateShort(o.fecha)}`,
         rk: null,

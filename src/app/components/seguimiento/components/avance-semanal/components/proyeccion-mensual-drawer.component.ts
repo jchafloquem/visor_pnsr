@@ -6,7 +6,9 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
+import { finalize } from 'rxjs';
 import {
   formatDayHour,
   formatDayLong,
@@ -40,6 +42,7 @@ export class ProyeccionMensualDrawerComponent {
   readonly dev = signal<number>(0);
   readonly semanas = signal<ProyeccionMensualSemana[]>([]);
   readonly submitted = signal<boolean>(false);
+  readonly saving = signal<boolean>(false);
 
   readonly project = computed(() => this.store.getProject(this.cui()));
   readonly menWin = this.v12.menWin;
@@ -61,10 +64,16 @@ export class ProyeccionMensualDrawerComponent {
     return formatDayHour(m.dl, m.dlH);
   });
 
+  private lastLoadedCui: string | null = null;
+
   constructor() {
     effect(() => {
       const p = this.project();
       if (!p) return;
+      if (this.auth.hasBackendSession() && this.lastLoadedCui !== p.cui) {
+        this.lastLoadedCui = p.cui;
+        untracked(() => this.v12.loadProyeccionesMensuales(p.cui));
+      }
       const m = this.menWin();
       const prev = this.v12.getProyeccionMensual(p.cui, m.ym);
       const cortes = this.v12.cortesDelMes(m.ym);
@@ -128,36 +137,61 @@ export class ProyeccionMensualDrawerComponent {
 
   save(): void {
     const p = this.project();
-    if (!p) return;
+    if (!p || this.saving()) return;
     this.submitted.set(true);
     if (!this.menAbierto()) {
-      this.layout.showToast(`La proyección de ${this.menWin().mesY} está cerrada`);
+      this.layout.showToast(`La proyección de ${this.menWin().mesY} está cerrada`, 'warning');
       return;
     }
-    if (p.fis != null && (this.fis().trim() === '' || Number.isNaN(Number(this.fis())))) {
-      this.layout.showToast('Indica el avance físico esperado al cierre del mes');
+    const rawFis = this.fis().trim();
+    const numFis = rawFis === '' ? null : Number(rawFis);
+    if (p.fis != null && (numFis === null || Number.isNaN(numFis))) {
+      this.layout.showToast('Indica el avance físico esperado al cierre del mes', 'warning');
+      return;
+    }
+    if (numFis !== null && (numFis < 0 || numFis > 100)) {
+      this.layout.showToast('El avance físico proyectado debe estar entre 0 y 100 %', 'warning');
+      return;
+    }
+    if (Number.isNaN(this.dev()) || this.dev() < 0) {
+      this.layout.showToast('El devengado proyectado no puede ser negativo', 'warning');
+      return;
+    }
+    if (this.semanas().some((s) => s.fis !== null && (Number.isNaN(s.fis) || s.fis < 0 || s.fis > 100))) {
+      this.layout.showToast('El avance semanal proyectado debe estar entre 0 y 100 %', 'warning');
       return;
     }
     if (!this.semanas().some((s) => s.h.trim().length > 0)) {
-      this.layout.showToast('Indica al menos un hito o actividad clave');
+      this.layout.showToast('Indica al menos un hito o actividad clave', 'warning');
       return;
     }
 
-    this.v12.saveProyeccionMensual(
-      p.cui,
-      this.menWin().ym,
-      {
-        fis: this.fis().trim() === '' ? null : Number(this.fis()),
-        dev: this.dev(),
-        sem: this.semanas(),
-        u: this.auth.currentUser().id,
-        f: this.v12.todayIso(),
-      },
-      p.corto,
-    );
-
-    this.layout.completeCurrentDrawer();
-    this.layout.showToast(`Proyección de ${p.corto} guardada por ${this.auth.currentUser().nombre}`);
+    this.saving.set(true);
+    this.v12
+      .saveProyeccionMensual(
+        p.cui,
+        this.menWin().ym,
+        {
+          fis: numFis,
+          dev: this.dev(),
+          sem: this.semanas(),
+          u: this.auth.currentUser().id,
+          f: this.v12.todayIso(),
+        },
+        p.corto,
+      )
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe((ok) => {
+        if (!ok) {
+          this.layout.showToast('No se pudo guardar la proyección mensual en el servidor', 'error');
+          return;
+        }
+        this.layout.completeCurrentDrawer();
+        this.layout.showToast(
+          `Proyección de ${p.corto} guardada por ${this.auth.currentUser().nombre}`,
+          'success',
+        );
+      });
   }
 
   goBack(): void {

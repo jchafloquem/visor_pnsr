@@ -50,7 +50,7 @@ export class ParametrosPageComponent {
   readonly menDaysOptions = [1, 2, 3, 4, 5];
 
   readonly upcomingCalendarRows = computed(() => {
-    const corte = this.auth.fechaCorte() || '2026-11-17';
+    const corte = this.auth.fechaCorte() || new Date().toISOString().slice(0, 10);
     const addDays = (iso: string, n: number) => {
       const d = new Date(`${iso}T12:00:00`);
       d.setDate(d.getDate() + n);
@@ -78,9 +78,16 @@ export class ParametrosPageComponent {
 
   onUpdateAtrPct(event: Event): void {
     const val = Number((event.target as HTMLInputElement).value);
-    if (Number.isNaN(val) || val < 50 || val > 100) return;
-    this.store.updateParametros((pr) => ({ ...pr, atrPct: val }));
-    this.layout.showToast(`Umbral de obra atrasada actualizado a ${val} %`);
+    if (Number.isNaN(val) || val < 50 || val > 100) {
+      this.layout.showToast('El umbral debe estar entre 50 % y 100 %', 'warning');
+      return;
+    }
+    this.store.updateParametros((pr) => ({ ...pr, atrPct: val })).subscribe((ok) => {
+      this.layout.showToast(
+        ok ? `Umbral de obra atrasada actualizado a ${val} %` : 'No se pudo guardar el parámetro en el servidor',
+        ok ? 'success' : 'error',
+      );
+    });
   }
 
   onUpdateCalField(key: 'semA' | 'semAH' | 'semV' | 'semVH' | 'menN' | 'menH', event: Event): void {
@@ -88,8 +95,18 @@ export class ParametrosPageComponent {
     const isNum = key === 'semA' || key === 'semV' || key === 'menN';
     const val = isNum ? Number(el.value) : el.value;
     if (!isNum && !val) return;
-    this.v12.updateCalendario({ [key]: val }, `${key}: ${val}`);
-    this.layout.showToast('Calendario actualizado: rige para los cortes que aún no cierran');
+    if (isNum && Number.isNaN(val)) return;
+    if ((key === 'semA' || key === 'semV') && (Number(val) < 1 || Number(val) > 7)) return;
+    if (key === 'menN' && (Number(val) < 1 || Number(val) > 15)) return;
+
+    this.v12.updateCalendario({ [key]: val }, `${key}: ${val}`).subscribe((ok) => {
+      this.layout.showToast(
+        ok
+          ? 'Calendario actualizado: rige para los cortes que aún no cierran'
+          : 'No se pudo guardar el calendario de cortes en el servidor',
+        ok ? 'success' : 'error',
+      );
+    });
   }
 
   onRelojChange(event: Event): void {
@@ -134,7 +151,18 @@ export class ParametrosPageComponent {
   }
 
   onMefCsvSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    const inputEl = event.target as HTMLInputElement;
+    const file = inputEl.files?.[0] ?? null;
+    if (!file) {
+      this.mefCsvFile.set(null);
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith('.csv') || file.size <= 0 || file.size > 25 * 1024 * 1024) {
+      inputEl.value = '';
+      this.mefCsvFile.set(null);
+      this.layout.showToast('Selecciona un archivo .csv válido (máximo 25 MB)', 'warning');
+      return;
+    }
     this.mefCsvFile.set(file);
   }
 
@@ -206,56 +234,100 @@ export class ParametrosPageComponent {
 
   onUpdateProb(pLab: ProbabilidadLabel, event: Event): void {
     const val = parseFloat((event.target as HTMLInputElement).value);
-    if (isNaN(val)) return;
-    this.store.updateParametros((pr) => ({
-      ...pr,
-      P: { ...pr.P, [pLab]: val },
-    }));
-    this.layout.showToast('Listo: todo el sistema se recalculó');
+    if (isNaN(val) || val <= 0 || val > 1) {
+      this.layout.showToast('El peso de probabilidad debe estar entre 0.01 y 1.00', 'warning');
+      return;
+    }
+    this.store
+      .updateParametros((pr) => ({
+        ...pr,
+        P: { ...pr.P, [pLab]: val },
+      }))
+      .subscribe((ok) => {
+        this.layout.showToast(
+          ok ? 'Listo: todo el sistema se recalculó' : 'No se pudo guardar en el servidor',
+          ok ? 'success' : 'error',
+        );
+      });
   }
 
   onUpdateImp(iLab: ImpactoLabel, event: Event): void {
     const val = parseFloat((event.target as HTMLInputElement).value);
-    if (isNaN(val)) return;
-    this.store.updateParametros((pr) => ({
-      ...pr,
-      I: { ...pr.I, [iLab]: val },
-    }));
-    this.layout.showToast('Listo: todo el sistema se recalculó');
+    if (isNaN(val) || val <= 0 || val > 1) {
+      this.layout.showToast('El peso de impacto debe estar entre 0.01 y 1.00', 'warning');
+      return;
+    }
+    this.store
+      .updateParametros((pr) => ({
+        ...pr,
+        I: { ...pr.I, [iLab]: val },
+      }))
+      .subscribe((ok) => {
+        this.layout.showToast(
+          ok ? 'Listo: todo el sistema se recalculó' : 'No se pudo guardar en el servidor',
+          ok ? 'success' : 'error',
+        );
+      });
   }
 
   onUpdateCutoff(key: 'cBaja' | 'cAlta', event: Event): void {
     const val = parseFloat((event.target as HTMLInputElement).value);
-    if (isNaN(val)) return;
-    this.store.updateParametros((pr) => ({
-      ...pr,
-      [key]: val,
-    }));
-    this.layout.showToast('Listo: todo el sistema se recalculó');
+    if (isNaN(val) || val <= 0 || val >= 1) {
+      this.layout.showToast('El umbral de corte debe ser mayor a 0 y menor a 1', 'warning');
+      return;
+    }
+    const curr = this.params();
+    if (key === 'cBaja' && val >= curr.cAlta) {
+      this.layout.showToast('El corte Baja debe ser menor al corte Alta', 'warning');
+      return;
+    }
+    if (key === 'cAlta' && val <= curr.cBaja) {
+      this.layout.showToast('El corte Alta debe ser mayor al corte Baja', 'warning');
+      return;
+    }
+    this.store
+      .updateParametros((pr) => ({
+        ...pr,
+        [key]: val,
+      }))
+      .subscribe((ok) => {
+        this.layout.showToast(
+          ok ? 'Listo: todo el sistema se recalculó' : 'No se pudo guardar en el servidor',
+          ok ? 'success' : 'error',
+        );
+      });
   }
 
   onUpdateUoDias(u: UnidadOperativa, kind: 'hito' | 'accion', event: Event): void {
     const days = Number((event.target as HTMLSelectElement).value);
     if (Number.isNaN(days)) return;
-    this.store.updateParametros((pr) => ({
-      ...pr,
-      dias: {
-        ...pr.dias,
-        [u]: { ...(pr.dias[u] ?? { hito: 5, accion: 5 }), [kind]: days },
-      },
-    }));
+    this.store
+      .updateParametros((pr) => ({
+        ...pr,
+        dias: {
+          ...pr.dias,
+          [u]: { ...(pr.dias[u] ?? { hito: 5, accion: 5 }), [kind]: days },
+        },
+      }))
+      .subscribe((ok) => {
+        if (!ok) this.layout.showToast('No se pudo actualizar los días en el servidor', 'error');
+      });
   }
 
   onUpdateExcDias(cui: string, kind: 'hito' | 'accion', event: Event): void {
     const days = Number((event.target as HTMLSelectElement).value);
     if (Number.isNaN(days)) return;
-    this.store.updateParametros((pr) => ({
-      ...pr,
-      exc: {
-        ...pr.exc,
-        [cui]: { ...pr.exc[cui], [kind]: days },
-      },
-    }));
+    this.store
+      .updateParametros((pr) => ({
+        ...pr,
+        exc: {
+          ...pr.exc,
+          [cui]: { ...pr.exc[cui], [kind]: days },
+        },
+      }))
+      .subscribe((ok) => {
+        if (!ok) this.layout.showToast('No se pudo actualizar la excepción en el servidor', 'error');
+      });
   }
 
   onExcCuiChange(event: Event): void {
@@ -269,32 +341,51 @@ export class ParametrosPageComponent {
   addException(): void {
     const cui = this.effectiveExcCui();
     if (!cui) return;
-    this.store.updateParametros((pr) => ({
-      ...pr,
-      exc: { ...pr.exc, [cui]: { hito: 5, accion: 5 } },
-    }));
+    this.store
+      .updateParametros((pr) => ({
+        ...pr,
+        exc: { ...pr.exc, [cui]: { hito: 5, accion: 5 } },
+      }))
+      .subscribe((ok) => {
+        if (!ok) this.layout.showToast('No se pudo agregar la excepción en el servidor', 'error');
+      });
   }
 
   removeException(cui: string): void {
-    this.store.updateParametros((pr) => {
-      const nextExc = { ...pr.exc };
-      delete nextExc[cui];
-      return { ...pr, exc: nextExc };
-    });
+    this.store
+      .updateParametros((pr) => {
+        const nextExc = { ...pr.exc };
+        delete nextExc[cui];
+        return { ...pr, exc: nextExc };
+      })
+      .subscribe((ok) => {
+        if (!ok) this.layout.showToast('No se pudo quitar la excepción en el servidor', 'error');
+      });
   }
 
   addCategory(): void {
     const val = this.newCategory().trim();
     if (!val || this.params().cats.includes(val)) return;
-    this.store.updateParametros((pr) => ({
-      ...pr,
-      cats: [...pr.cats, val],
-    }));
-    this.newCategory.set('');
+    this.store
+      .updateParametros((pr) => ({
+        ...pr,
+        cats: [...pr.cats, val],
+      }))
+      .subscribe((ok) => {
+        if (!ok) {
+          this.layout.showToast('No se pudo guardar la categoría en el servidor', 'error');
+          return;
+        }
+        this.newCategory.set('');
+      });
   }
 
   resetOece(): void {
-    this.store.resetParametrosOece();
-    this.layout.showToast('Valores OECE restablecidos');
+    this.store.resetParametrosOece().subscribe((ok) => {
+      this.layout.showToast(
+        ok ? 'Valores OECE restablecidos' : 'No se pudieron restablecer los valores en el servidor',
+        ok ? 'success' : 'error',
+      );
+    });
   }
 }

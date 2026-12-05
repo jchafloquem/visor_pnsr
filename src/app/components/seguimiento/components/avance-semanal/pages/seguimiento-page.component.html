@@ -164,13 +164,18 @@
   </div>
 </section>
 
-@if (scopedProjects().length > 60) {
-  <div class="text-[12px] text-ink-muted">
-    Se muestran 60 de {{ scopedProjects().length }} (primero los pendientes). Para buscar uno en
-    particular, usa
-    <a routerLink="/seguimiento/cartera" class="text-azul-institucional font-semibold hover:underline">
-      Proyectos
-    </a>
-    .
+@if (totalScopedRows() > displayedRows().length) {
+  <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-muted">
+    <span>
+      Mostrando {{ displayedRows().length }} de {{ totalScopedRows() }} proyectos (primero los
+      pendientes).
+    </span>
+    <button
+      type="button"
+      class="py-1.5 px-3 rounded-lg border border-border-strong bg-surface-card text-azul-institucional font-semibold cursor-pointer hover:bg-azul-soft/40"
+      (click)="showMoreRows()"
+    >
+      Mostrar más ({{ totalScopedRows() - displayedRows().length }} restantes)
+    </button>
   </div>
 }

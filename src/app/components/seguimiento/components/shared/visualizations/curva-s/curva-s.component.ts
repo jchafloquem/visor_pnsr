@@ -2,12 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   input,
   signal,
   viewChild,
 } from '@angular/core';
-import { CORTE_FECHA } from '../../../../core/config/institutional.constants';
 import { IconComponent } from '../../icons/icon.component';
 import {
   CURVA_S_SERIES,
@@ -19,6 +19,10 @@ import {
   MESES_CORTOS,
   MESES_LARGOS,
 } from './curva-s.models';
+
+function currentIsoToday(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 @Component({
   selector: 'app-curva-s',
@@ -32,7 +36,7 @@ export class CurvaSComponent {
   readonly projectName = input<string>('');
   readonly etapa = input<string>('Ejecución de obra');
   readonly assignedUserName = input<string>('—');
-  readonly corteFecha = input<string>(CORTE_FECHA);
+  readonly corteFecha = input<string>(currentIsoToday());
   readonly points = input<readonly CurvaSWeeklyPoint[] | null>(null);
 
   readonly svgRef = viewChild<ElementRef<SVGSVGElement>>('svgEl');
@@ -46,13 +50,18 @@ export class CurvaSComponent {
   readonly innerW = this.svgW - this.padL - this.padR;
   readonly innerH = this.svgH - this.padT - this.padB;
 
+  readonly anioFiscal = computed(
+    () => (this.corteFecha() || '').slice(0, 4) || String(new Date().getFullYear())
+  );
+  readonly yearStart = computed(() => `${this.anioFiscal()}-01-01`);
+
   readonly seriesDefs = CURVA_S_SERIES;
-  readonly presets: readonly { key: Exclude<CurvaSPreset, ''>; label: string }[] = [
-    { key: 'anio', label: 'Todo 2026' },
+  readonly presets = computed<readonly { key: Exclude<CurvaSPreset, ''>; label: string }[]>(() => [
+    { key: 'anio', label: `Todo ${this.anioFiscal()}` },
     { key: 'tri', label: 'Último trimestre' },
     { key: 'mes', label: 'Último mes' },
     { key: '4s', label: 'Últimas 4 semanas' },
-  ];
+  ]);
 
   readonly yTicks = [0, 20, 40, 60, 80, 100].map((pct) => ({
     pct,
@@ -61,8 +70,19 @@ export class CurvaSComponent {
 
   readonly granularity = signal<CurvaSGranularity>('m');
   readonly preset = signal<CurvaSPreset>('anio');
-  readonly dateFrom = signal<string>('2026-01-01');
-  readonly dateTo = signal<string>(CORTE_FECHA);
+  readonly dateFrom = signal<string>(`${new Date().getFullYear()}-01-01`);
+  readonly dateTo = signal<string>(currentIsoToday());
+
+  constructor() {
+    effect(() => {
+      const corte = this.corteFecha();
+      const start = this.yearStart();
+      if (this.preset() === 'anio') {
+        this.dateFrom.set(start);
+        this.dateTo.set(corte);
+      }
+    });
+  }
   readonly hiddenSeries = signal<Record<CurvaSSeriesKey, boolean>>({
     prog: false,
     fis: false,
@@ -92,11 +112,12 @@ export class CurvaSComponent {
       const byMonth = new Map<number, CurvaSWeeklyPoint & { lab: string; tt: string; m: number }>();
       for (const x of filtered) {
         const m = Number(x.f.slice(5, 7));
+        const yr = x.f.slice(0, 4) || this.anioFiscal();
         byMonth.set(m, {
           ...x,
           m,
           lab: MESES_CORTOS[m - 1] ?? '',
-          tt: `${MESES_LARGOS[m - 1] ?? ''} 2026 · corte del ${this.formatDate(x.f)}`,
+          tt: `${MESES_LARGOS[m - 1] ?? ''} ${yr} · corte del ${this.formatDate(x.f)}`,
         });
       }
       grouped = Array.from(byMonth.values());
@@ -241,7 +262,7 @@ export class CurvaSComponent {
   applyPreset(key: Exclude<CurvaSPreset, ''>): void {
     const corte = this.corteFecha();
     const map: Record<Exclude<CurvaSPreset, ''>, [string, CurvaSGranularity]> = {
-      anio: ['2026-01-01', 'm'],
+      anio: [this.yearStart(), 'm'],
       tri: [this.addDays(corte, -91), 'm'],
       mes: [this.addDays(corte, -30), 's'],
       '4s': [this.addDays(corte, -27), 's'],
@@ -256,7 +277,7 @@ export class CurvaSComponent {
 
   onDateChange(field: 'd1' | 'd2', event: Event): void {
     const inputEl = event.target as HTMLInputElement;
-    const val = inputEl.value || (field === 'd1' ? '2026-01-01' : this.corteFecha());
+    const val = inputEl.value || (field === 'd1' ? this.yearStart() : this.corteFecha());
     this.preset.set('');
     if (field === 'd1') {
       this.dateFrom.set(val);
@@ -282,15 +303,17 @@ export class CurvaSComponent {
   }
 
   drillIntoMonth(month: number): void {
+    const yrNum = Number(this.anioFiscal());
+    const yr = this.anioFiscal();
     const mm = String(month).padStart(2, '0');
     const nextMonthStart =
       month === 12
-        ? '2027-01-01'
-        : `2026-${String(month + 1).padStart(2, '0')}-01`;
+        ? `${yrNum + 1}-01-01`
+        : `${yr}-${String(month + 1).padStart(2, '0')}-01`;
     const end = this.addDays(nextMonthStart, -1);
     const corte = this.corteFecha();
     this.granularity.set('s');
-    this.dateFrom.set(`2026-${mm}-01`);
+    this.dateFrom.set(`${yr}-${mm}-01`);
     this.dateTo.set(end > corte ? corte : end);
     this.preset.set('');
     this.hoverIndex.set(-1);

@@ -77,7 +77,7 @@ export class AdminPageComponent implements OnInit {
     { codigo: 'DE', label: 'Dirección Ejecutiva' },
   ];
 
-  readonly alcances: readonly string[] = ['GLOBAL', 'UNIDAD', 'PROPIO'];
+  readonly alcances: readonly string[] = ['TODO', 'UNIDAD', 'PROPIO'];
   readonly perfilesFront: readonly { codigo: string; label: string }[] = [
     { codigo: 'admin', label: 'Administrador' },
     { codigo: 'dir', label: 'Dirección Ejecutiva' },
@@ -197,17 +197,33 @@ export class AdminPageComponent implements OnInit {
 
   saveUser(): void {
     const d = this.editingUser();
-    if (!d) return;
+    if (!d || this.saving()) return;
     if (!d.nombreCompleto.trim() || !d.cargo.trim()) {
       this.formError.set('Completa los nombres y el cargo del usuario.');
       return;
     }
-    if (!d.id && !d.correo.trim()) {
-      this.formError.set('El correo institucional es obligatorio para crear un usuario.');
+    const email = d.correo.trim();
+    if (!d.id && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      this.formError.set('Ingresa un correo institucional válido.');
       return;
     }
-    if (!d.id && !d.claveInicial.trim()) {
-      this.formError.set('Ingresa una contraseña inicial cumpliendo la política de seguridad.');
+    const pwd = d.claveInicial.trim();
+    const pwdValid =
+      pwd.length >= 10 &&
+      /[A-Z]/.test(pwd) &&
+      /[a-z]/.test(pwd) &&
+      /\d/.test(pwd) &&
+      /[^A-Za-z0-9]/.test(pwd);
+    if (!d.id && !pwdValid) {
+      this.formError.set(
+        'La contraseña inicial debe tener mínimo 10 caracteres, mayúscula, minúscula, número y símbolo.'
+      );
+      return;
+    }
+    if (d.id && pwd && !pwdValid) {
+      this.formError.set(
+        'La nueva contraseña debe tener mínimo 10 caracteres, mayúscula, minúscula, número y símbolo.'
+      );
       return;
     }
     if (d.roles.length === 0) {
@@ -303,7 +319,7 @@ export class AdminPageComponent implements OnInit {
 
   saveRole(): void {
     const d = this.editingRole();
-    if (!d) return;
+    if (!d || this.saving()) return;
     if (!d.codigo.trim() || !d.nombre.trim()) {
       this.formError.set('El código y el nombre del rol son obligatorios.');
       return;

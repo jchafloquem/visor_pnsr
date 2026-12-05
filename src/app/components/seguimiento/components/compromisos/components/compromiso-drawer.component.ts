@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { finalize } from 'rxjs';
 import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
@@ -15,7 +16,7 @@ import { IconComponent } from '../../shared/icons/icon.component';
 import { ProjectPickerComponent } from '../../shared/ui/project-picker/project-picker.component';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
 import { formatDateShort } from '../../cartera/domain/project-projection.rules';
-import { CompromisoSsp, EstadoCompromiso } from '../../cartera/models/ssp.models';
+import { CompromisoSsp, EstadoCompromiso, TipoCompromiso } from '../../cartera/models/ssp.models';
 
 @Component({
   selector: 'app-compromiso-drawer',
@@ -38,8 +39,10 @@ export class CompromisoDrawerComponent {
   readonly draft = signal<CompromisoSsp | null>(null);
   readonly evidenceArchivoId = signal<number | null>(null);
   readonly submitted = signal<boolean>(false);
+  readonly saving = signal<boolean>(false);
   readonly previousDrawer = this.layout.previousDrawer;
   readonly estadosList: readonly EstadoCompromiso[] = ['Pendiente', 'En curso', 'Cumplido'];
+  readonly tiposList: readonly TipoCompromiso[] = ['Compromiso', 'Contingencia'];
 
   constructor() {
     effect(() => {
@@ -52,7 +55,9 @@ export class CompromisoDrawerComponent {
       if (id) {
         const found = untracked(() => this.store.compromisos().find((c) => c.id === id));
         if (found) {
-          this.draft.set(JSON.parse(JSON.stringify(found)) as CompromisoSsp);
+          const cloned = JSON.parse(JSON.stringify(found)) as CompromisoSsp;
+          cloned.tipo = cloned.tipo === 'Contingencia' ? 'Contingencia' : 'Compromiso';
+          this.draft.set(cloned);
           return;
         }
       }
@@ -60,6 +65,7 @@ export class CompromisoDrawerComponent {
       const defaultCui = cuiArg || untracked(() => this.store.proyectos()[0]?.cui || '');
       this.draft.set({
         id: '',
+        tipo: 'Compromiso',
         cui: defaultCui,
         prob: '',
         dec: '',
@@ -106,36 +112,63 @@ export class CompromisoDrawerComponent {
   }
 
   onFileSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const inputEl = event.target as HTMLInputElement;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
-    const entidadId = Number(this.draft()?.cui) || 0;
+    const validationError = this.archivoService.validateFile(file);
+    if (validationError) {
+      inputEl.value = '';
+      this.layout.showToast(validationError, 'warning');
+      return;
+    }
+
+    const entidadId = Number(this.draft()?.cui);
+    if (!entidadId || Number.isNaN(entidadId)) {
+      inputEl.value = '';
+      this.layout.showToast('Selecciona un proyecto válido antes de adjuntar evidencia', 'warning');
+      return;
+    }
+
     this.archivoService
       .upload(file, 'COMPROMISO', entidadId, 'ACTA')
       .subscribe((meta) => {
         if (!meta) {
-          this.layout.showToast('No se pudo subir la evidencia al servidor');
+          this.layout.showToast('No se pudo subir la evidencia al servidor', 'error');
           return;
         }
         this.evidenceArchivoId.set(meta.id);
         this.draft.update((curr) =>
           curr ? { ...curr, ev: file.name, est: 'Cumplido' } : curr
         );
-        this.layout.showToast('Evidencia adjuntada: compromiso cumplido');
+        this.layout.showToast('Evidencia adjuntada: compromiso cumplido', 'success');
       });
   }
 
   saveCompromiso(): void {
     const c = this.draft();
-    if (!c) return;
+    if (!c || this.saving()) return;
     this.submitted.set(true);
-    if (!c.prob.trim() || !c.dec.trim() || !c.resp.trim() || !c.f) {
-      this.layout.showToast('Completa problema, decisión, responsable y fecha');
+    if (!c.cui) {
+      this.layout.showToast('Selecciona un proyecto válido', 'warning');
       return;
     }
-    const saved = this.store.saveCompromiso(c, this.evidenceArchivoId());
-    this.layout.completeCurrentDrawer();
-    this.layout.showToast(`Compromiso ${saved.id} guardado`);
+    if (!c.prob.trim() || !c.dec.trim() || !c.resp.trim() || !c.f) {
+      this.layout.showToast('Completa problema, decisión, responsable y fecha', 'warning');
+      return;
+    }
+    this.saving.set(true);
+    this.store
+      .saveCompromiso(c, this.evidenceArchivoId())
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe((saved) => {
+        if (!saved) {
+          this.layout.showToast('No se pudo guardar el compromiso en el servidor', 'error');
+          return;
+        }
+        this.layout.completeCurrentDrawer();
+        this.layout.showToast(`Compromiso ${saved.codigo || saved.id} guardado`, 'success');
+      });
   }
 
   openProjectDrawer(cui: string): void {

@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SspAuthService } from '../../../core/auth/auth.service';
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
@@ -24,24 +23,33 @@ export class CompromisosPageComponent {
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
 
+  readonly tipoFilter = signal<'TODOS' | 'Compromiso' | 'Contingencia'>('TODOS');
+
   readonly stats = computed(() => {
     const list = this.store.compromisos();
+    const corte = this.auth.fechaCorte();
     return {
+      compromisos: list.filter((x) => (x.tipo ?? 'Compromiso') === 'Compromiso').length,
+      contingencias: list.filter((x) => x.tipo === 'Contingencia').length,
       pendientes: list.filter((x) => x.est === 'Pendiente').length,
       enCurso: list.filter((x) => x.est === 'En curso').length,
-      vencidos: list.filter((x) => x.est !== 'Cumplido' && diffDays(x.f, CORTE_FECHA) < 0).length,
+      vencidos: list.filter((x) => x.est !== 'Cumplido' && diffDays(x.f, corte) < 0).length,
       cumplidos: list.filter((x) => x.est === 'Cumplido').length,
     };
   });
 
   readonly sortedRows = computed(() => {
     const byCui = this.store.projectByCui();
+    const corte = this.auth.fechaCorte();
+    const tf = this.tipoFilter();
     return this.store
       .compromisos()
+      .filter((c) => tf === 'TODOS' || (c.tipo ?? 'Compromiso') === tf)
       .slice()
       .sort((a, b) => (a.f > b.f ? 1 : -1))
       .map((c) => {
-        const vencido = c.est !== 'Cumplido' && diffDays(c.f, CORTE_FECHA) < 0;
+        const tipo = c.tipo === 'Contingencia' ? 'Contingencia' : 'Compromiso';
+        const vencido = c.est !== 'Cumplido' && diffDays(c.f, corte) < 0;
         const badgeClass =
           c.est === 'Cumplido'
             ? 'bg-risk-low-bg text-risk-low-text'
@@ -50,8 +58,14 @@ export class CompromisosPageComponent {
               : c.est === 'En curso'
                 ? 'bg-azul-soft text-azul-institucional-dark'
                 : 'bg-risk-mid-bg text-risk-mid-text';
+        const tipoBadgeClass =
+          tipo === 'Contingencia'
+            ? 'bg-risk-mid-bg text-risk-mid-text'
+            : 'bg-azul-soft text-azul-institucional-dark';
         return {
           c,
+          tipo,
+          tipoBadgeClass,
           vencido,
           badgeClass,
           projectCorto: byCui[c.cui]?.nombre || c.cui,

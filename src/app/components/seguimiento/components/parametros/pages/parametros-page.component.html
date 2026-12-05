@@ -424,30 +424,25 @@
       </table>
     </div>
 
-    <div class="rounded-xl p-3.5 bg-risk-mid-bg/50 border border-risk-mid/40 flex flex-wrap items-center gap-2.5 text-[13px]">
-      <b>Fecha y hora de prueba:</b>
-      <input
-        type="datetime-local"
-        [value]="v12.nowIso()"
-        aria-label="Fecha y hora de prueba"
-        class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
-        (change)="onRelojChange($event)"
-      />
-      <button
-        type="button"
-        class="py-1.5 px-3 rounded-lg text-[12px] font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
-        (click)="resetReloj('2026-11-18T10:00')"
-      >
-        Volver al 18/11/2026 10:00
-      </button>
-      <button
-        type="button"
-        class="py-1.5 px-3 rounded-lg text-[12px] font-semibold cursor-pointer bg-transparent text-azul-institucional border-0 hover:underline"
-        (click)="resetReloj('real')"
-      >
-        Usar fecha y hora reales
-      </button>
-    </div>
+    @if (!v12.isProduction) {
+      <div class="rounded-xl p-3.5 bg-risk-mid-bg/50 border border-risk-mid/40 flex flex-wrap items-center gap-2.5 text-[13px]">
+        <b>Fecha y hora de prueba (solo desarrollo/QA):</b>
+        <input
+          type="datetime-local"
+          [value]="v12.nowIso()"
+          aria-label="Fecha y hora de prueba"
+          class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
+          (change)="onRelojChange($event)"
+        />
+        <button
+          type="button"
+          class="py-1.5 px-3 rounded-lg text-[12px] font-semibold cursor-pointer bg-transparent text-azul-institucional border-0 hover:underline"
+          (click)="resetReloj('real')"
+        >
+          Usar fecha y hora reales
+        </button>
+      </div>
+    }
   </section>
 
   <!-- External Sources Synchronization (SSP / OGEI-MVCS / SSI-MEF / Invierte.pe) -->
@@ -457,11 +452,11 @@
     <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
       <div>
         <h2 class="m-0 text-[16px] font-bold">
-          Sincronización de fuentes externas (OGEI-MVCS / SSP / MEF)
+          Sincronización de fuentes externas (SSP-MVCS / MEF)
         </h2>
         <p class="m-0 mt-1 text-[12.5px] text-ink-muted">
-          Actualiza bajo demanda la cartera activa del PNSR (~388 proyectos georreferenciados), el
-          presupuesto SIAF y el Formato 12-B del SSI-MEF.
+          Actualiza bajo demanda la cartera activa del PNSR desde SSP-MVCS (proyectos, avance,
+          presupuesto y coordenadas) y el respaldo presupuestal MEF.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">

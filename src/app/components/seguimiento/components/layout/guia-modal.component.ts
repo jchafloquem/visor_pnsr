@@ -55,8 +55,8 @@ export class GuiaModalComponent {
       def: 'La UPP notificó el riesgo a una unidad; la unidad lo acepta o lo rechaza con sustento.',
     },
     {
-      term: 'Compromisos 2026',
-      def: 'Proyectos que la Alta Dirección se comprometió a culminar en el año, con sus contingencias.',
+      term: 'Compromisos priorizados',
+      def: 'Proyectos que la Alta Dirección se comprometió a culminar en el año fiscal, con sus contingencias.',
     },
     {
       term: 'Saldo de obra',
@@ -95,7 +95,7 @@ export class GuiaModalComponent {
       ],
       upp: [
         { text: 'Ver toda la cartera del PNSR y notificar riesgos', allowed: true },
-        { text: 'Gestionar compromisos 2026, parámetros y calendario de cortes', allowed: true },
+        { text: 'Gestionar compromisos priorizados, parámetros y calendario de cortes', allowed: true },
         { text: 'Exportar reportes tabulares y cifras MIRA', allowed: true },
         { text: 'Registrar avances en nombre de una unidad operativa', allowed: false },
       ],

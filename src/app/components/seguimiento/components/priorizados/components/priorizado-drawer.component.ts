@@ -7,6 +7,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { finalize } from 'rxjs';
 import { CatalogosStore } from '../../../core/api/catalogos.store';
 import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
@@ -38,12 +39,18 @@ export class PriorizadoDrawerComponent {
   readonly selectedCui = signal<string>('');
   readonly tipo = signal<PriorizadoTipo>('Compromiso');
   readonly meta = signal<string>('Culminar la obra');
-  readonly fm = signal<string>('2026-12-31');
+  readonly fm = signal<string>(this.defaultFechaMeta());
   readonly sust = signal<string>('');
   readonly mot = signal<string>('');
   readonly ev = signal<string>('');
   readonly archivoSustentoId = signal<number | null>(null);
   readonly submitted = signal<boolean>(false);
+  readonly saving = signal<boolean>(false);
+
+  private defaultFechaMeta(): string {
+    const anio = (this.auth.fechaCorte() || '').slice(0, 4) || String(new Date().getFullYear());
+    return `${anio}-12-31`;
+  }
 
   readonly previousDrawer = this.layout.previousDrawer;
   get metasList(): readonly string[] {
@@ -77,10 +84,11 @@ export class PriorizadoDrawerComponent {
       this.selectedCui.set(targetCui);
       this.tipo.set(existing ? existing.tipo : 'Compromiso');
       this.meta.set(existing ? existing.meta : 'Culminar la obra');
-      this.fm.set(existing ? existing.fm : '2026-12-31');
+      this.fm.set(existing ? existing.fm : this.defaultFechaMeta());
       this.sust.set(existing ? existing.sust : '');
       this.mot.set('');
       this.ev.set('');
+      this.archivoSustentoId.set(null);
       this.submitted.set(false);
     });
   }
@@ -106,47 +114,79 @@ export class PriorizadoDrawerComponent {
   }
 
   onFileSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const inputEl = event.target as HTMLInputElement;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
+    const validationError = this.archivoService.validateFile(file);
+    if (validationError) {
+      inputEl.value = '';
+      this.layout.showToast(validationError, 'warning');
+      return;
+    }
+
+    const entidadId = Number(this.selectedCui());
+    if (!entidadId || Number.isNaN(entidadId)) {
+      inputEl.value = '';
+      this.layout.showToast('Selecciona un proyecto válido antes de adjuntar sustento', 'warning');
+      return;
+    }
+
     this.ev.set(file.name);
-    const entidadId = Number(this.selectedCui()) || 0;
     this.archivoService
       .upload(file, 'PRIORIZACION', entidadId, 'SUSTENTO_PRIORIZACION')
       .subscribe((meta) => {
-        if (meta) {
-          this.archivoSustentoId.set(meta.id);
+        if (!meta) {
+          this.ev.set('');
+          this.layout.showToast('No se pudo subir el sustento al servidor', 'error');
+          return;
         }
+        this.archivoSustentoId.set(meta.id);
+        this.layout.showToast('Sustento adjuntado', 'success');
       });
   }
 
   savePriorizado(): void {
+    if (this.saving()) return;
     const m = this.modo();
     this.submitted.set(true);
+    if (!this.selectedCui()) {
+      this.layout.showToast('Selecciona un proyecto válido', 'warning');
+      return;
+    }
     if (m !== 'nuevo' && !this.mot().trim()) {
-      this.layout.showToast('Escribe el motivo del cambio');
+      this.layout.showToast('Escribe el motivo del cambio', 'warning');
       return;
     }
     if (m !== 'out' && !this.sust().trim() && !this.ev()) {
-      this.layout.showToast('Indica el sustento o adjunta el documento');
+      this.layout.showToast('Indica el sustento o adjunta el documento', 'warning');
       return;
     }
 
-    this.store.savePriorizado({
-      modo: m,
-      cui: this.selectedCui(),
-      tipo: this.tipo(),
-      meta: this.meta(),
-      fm: this.fm(),
-      sust: this.sust().trim() || this.ev(),
-      mot: this.mot().trim(),
-      archivoSustentoId: this.archivoSustentoId(),
-    });
-
-    this.layout.completeCurrentDrawer();
-    this.layout.showToast(
-      `Cartera priorizada actualizada por ${this.auth.currentUser().nombre}`
-    );
+    this.saving.set(true);
+    this.store
+      .savePriorizado({
+        modo: m,
+        cui: this.selectedCui(),
+        tipo: this.tipo(),
+        meta: this.meta(),
+        fm: this.fm(),
+        sust: this.sust().trim() || this.ev(),
+        mot: this.mot().trim(),
+        archivoSustentoId: this.archivoSustentoId(),
+      })
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe((ok) => {
+        if (!ok) {
+          this.layout.showToast('No se pudo actualizar la cartera priorizada en el servidor', 'error');
+          return;
+        }
+        this.layout.completeCurrentDrawer();
+        this.layout.showToast(
+          `Cartera priorizada actualizada por ${this.auth.currentUser().nombre}`,
+          'success'
+        );
+      });
   }
 
   goBack(): void {

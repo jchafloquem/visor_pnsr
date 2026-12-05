@@ -86,8 +86,9 @@
         Detalle situacional (acciones realizadas y evidencias)
         <textarea
           rows="3"
+          maxlength="2000"
           [value]="detValue()"
-          [disabled]="readOnly()"
+          [disabled]="readOnly() || saving()"
           placeholder="Ej.: se presentó la valorización N.º 10 con HT…"
           class="border border-border-strong rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
           (input)="onDetInput($event)"
@@ -176,6 +177,7 @@
           Adjuntar archivo (informe, foto, HT)
           <input
             type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.zip,.txt"
             class="hidden"
             (change)="onFileSelected($event)"
           />
@@ -228,10 +230,11 @@
     @if (!readOnly()) {
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        [disabled]="saving()"
+        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60"
         (click)="saveSeguimiento()"
       >
-        Guardar registro de la semana
+        {{ saving() ? 'Guardando...' : 'Guardar registro de la semana' }}
       </button>
     }
   </div>

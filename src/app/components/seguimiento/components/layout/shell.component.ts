@@ -49,27 +49,35 @@ export class SspShellComponent {
 
   readonly searchCorpus = computed<GlobalSearchItem[]>(() => {
     const byCui = this.store.projectByCui();
-    const cs: GlobalSearchItem[] = this.store.compromisos().map((c) => ({
-      kind: 'comp',
-      id: c.id,
-      title: `${c.id} · ${c.dec}`,
-      subtitle: `Compromiso · ${byCui[c.cui]?.corto || c.cui}`,
-      icon: 'check',
-    }));
-    const ps: GlobalSearchItem[] = this.store.proyectos().map((p) => ({
+    const scopedProjects = this.store.roleScopedProyectos();
+    const allowedCuis = new Set(scopedProjects.map((p) => p.cui));
+    const cs: GlobalSearchItem[] = this.store
+      .compromisos()
+      .filter((c) => allowedCuis.has(c.cui))
+      .map((c) => ({
+        kind: 'comp',
+        id: c.id,
+        title: `${c.id} · ${c.dec}`,
+        subtitle: `Compromiso · ${byCui[c.cui]?.corto || c.cui}`,
+        icon: 'check',
+      }));
+    const ps: GlobalSearchItem[] = scopedProjects.map((p) => ({
       kind: 'proj',
       id: p.cui,
       title: p.corto,
       subtitle: `Proyecto · ${p.dist}, ${p.dep} · CUI ${p.cui}`,
       icon: 'drop',
     }));
-    const rs: GlobalSearchItem[] = this.store.riesgos().map((r) => ({
-      kind: 'risk',
-      id: r.id,
-      title: `${r.id} · ${r.evento}`,
-      subtitle: `Riesgo · ${byCui[r.cui]?.corto || r.cui}`,
-      icon: 'alert-triangle',
-    }));
+    const rs: GlobalSearchItem[] = this.store
+      .riesgos()
+      .filter((r) => allowedCuis.has(r.cui))
+      .map((r) => ({
+        kind: 'risk',
+        id: r.id,
+        title: `${r.id} · ${r.evento}`,
+        subtitle: `Riesgo · ${byCui[r.cui]?.corto || r.cui}`,
+        icon: 'alert-triangle',
+      }));
     return [...cs, ...ps, ...rs];
   });
 

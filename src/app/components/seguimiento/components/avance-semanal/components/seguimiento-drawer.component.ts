@@ -8,10 +8,10 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { finalize, of, switchMap } from 'rxjs';
 import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
 import { formatDayHour, SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
@@ -49,6 +49,7 @@ export class SeguimientoDrawerComponent {
   readonly evidenceFile = signal<string>('');
   readonly evidenceArchivoId = signal<number | null>(null);
   readonly cfDraft = signal<Record<string, string>>({});
+  readonly saving = signal<boolean>(false);
 
   readonly project = computed(() => this.store.getProject(this.cui()));
   readonly segAbierto = this.v12.segAbierto;
@@ -76,7 +77,7 @@ export class SeguimientoDrawerComponent {
       .filter((h) => h.est !== 'Cumplido' && !h.real)
       .map((h) => ({
         ...h,
-        daysLeft: diffDays(h.f, CORTE_FECHA),
+        daysLeft: diffDays(h.f, this.corte),
       }));
   });
 
@@ -91,6 +92,9 @@ export class SeguimientoDrawerComponent {
   constructor() {
     effect(() => {
       const cui = this.cui();
+      if (cui && this.auth.hasBackendSession()) {
+        untracked(() => this.v12.loadCartasFianza(cui));
+      }
       const p = untracked(() => this.store.getProject(cui));
       if (!p) return;
       const existingSeg = untracked(() => this.store.seguimientos()[p.cui]);
@@ -137,18 +141,31 @@ export class SeguimientoDrawerComponent {
     const file = inputEl.files?.[0];
     if (!file) return;
 
+    const validationError = this.archivoService.validateFile(file);
+    if (validationError) {
+      inputEl.value = '';
+      this.layout.showToast(validationError, 'warning');
+      return;
+    }
+
+    const numericCui = Number(this.cui());
+    if (!numericCui || Number.isNaN(numericCui)) {
+      inputEl.value = '';
+      this.layout.showToast('CUI inválido para adjuntar evidencia', 'warning');
+      return;
+    }
+
     this.evidenceFile.set(file.name);
-    const numericCui = Number(this.cui()) || 0;
     this.archivoService
       .upload(file, 'SEGUIMIENTO_SEMANAL', numericCui, 'INFORME_SEMANAL')
       .subscribe((meta) => {
         if (!meta) {
           this.evidenceFile.set('');
-          this.layout.showToast('No se pudo subir la evidencia al servidor');
+          this.layout.showToast('No se pudo subir la evidencia al servidor', 'error');
           return;
         }
         this.evidenceArchivoId.set(meta.id);
-        this.layout.showToast('Evidencia adjuntada');
+        this.layout.showToast('Evidencia adjuntada', 'success');
       });
   }
 
@@ -165,32 +182,50 @@ export class SeguimientoDrawerComponent {
 
   saveSeguimiento(): void {
     const p = this.project();
-    if (!p) return;
+    if (!p || this.saving()) return;
     if (!this.segAbierto()) {
-      this.layout.showToast('El registro de este corte está cerrado: ya no se puede modificar');
+      this.layout.showToast('El registro de este corte está cerrado: ya no se puede modificar', 'warning');
       return;
     }
     if (!this.detValue().trim()) {
-      this.layout.showToast('Escribe qué pasó esta semana');
+      this.layout.showToast('Escribe qué pasó esta semana', 'warning');
+      return;
+    }
+    if (p.fis != null && (Number.isNaN(this.fisValue()) || this.fisValue() < 0 || this.fisValue() > 100)) {
+      this.layout.showToast('El avance físico debe estar entre 0 y 100 %', 'warning');
       return;
     }
 
-    this.v12.updateCartasFianza(p.cui, this.cfDraft(), p.corto);
-
-    this.store.saveSeguimiento({
-      cui: p.cui,
-      fis: p.fis != null ? this.fisValue() : null,
-      det: this.detValue().trim(),
-      completedHitoIds: this.checkedHitos(),
-      reviewedRisks: this.reviewedRisks(),
-      ev: this.evidenceFile(),
-      archivoEvidenciaId: this.evidenceArchivoId(),
-    });
-
-    this.layout.completeCurrentDrawer();
-    this.layout.showToast(
-      `Registro de ${p.corto} guardado por ${this.auth.currentUser().nombre}`
-    );
+    this.saving.set(true);
+    this.v12
+      .updateCartasFianza(p.cui, this.cfDraft(), p.corto)
+      .pipe(
+        switchMap((cfOk) =>
+          cfOk
+            ? this.store.saveSeguimiento({
+                cui: p.cui,
+                fis: p.fis != null ? this.fisValue() : null,
+                det: this.detValue().trim(),
+                completedHitoIds: this.checkedHitos(),
+                reviewedRisks: this.reviewedRisks(),
+                ev: this.evidenceFile(),
+                archivoEvidenciaId: this.evidenceArchivoId(),
+              })
+            : of(null)
+        ),
+        finalize(() => this.saving.set(false))
+      )
+      .subscribe((saved) => {
+        if (!saved) {
+          this.layout.showToast('No se pudo guardar el registro semanal en el servidor', 'error');
+          return;
+        }
+        this.layout.completeCurrentDrawer();
+        this.layout.showToast(
+          `Registro de ${p.corto} guardado por ${this.auth.currentUser().nombre}`,
+          'success'
+        );
+      });
   }
 
   goBack(): void {

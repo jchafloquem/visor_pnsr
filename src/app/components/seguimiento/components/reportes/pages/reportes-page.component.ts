@@ -177,9 +177,14 @@ export class ReportesPageComponent {
         if (res) {
           this.triggerBlobDownload(res.blob, res.fileName);
           this.store.refreshBitacora();
-          this.layout.showToast(`Descargando ${res.fileName}`);
+          this.layout.showToast(`Descargando ${res.fileName}`, 'success');
           return;
         }
+        this.layout.showToast(
+          'El servidor no pudo generar el archivo Excel. Inténtalo nuevamente.',
+          'error'
+        );
+        return;
       }
 
       const spec = this.buildSpec(kind);

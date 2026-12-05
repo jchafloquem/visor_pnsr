@@ -41,25 +41,53 @@ describe('SspSidebarComponent', () => {
     const auth = TestBed.inject(SspAuthService);
     const fixture = TestBed.createComponent(SspSidebarComponent);
 
-    auth.applySessionUser({
-      id: '10',
-      nombre: 'Registrador UTP',
-      cargo: 'Especialista',
-      area: 'UTP',
-      sub: 'Obras',
-      rol: 'reg',
-    });
+    auth.applySessionUser(
+      {
+        id: '10',
+        nombre: 'Registrador UTP',
+        cargo: 'Especialista',
+        area: 'UTP',
+        sub: 'Obras',
+        rol: 'reg',
+      },
+      ['REGISTRADOR'],
+      ['dashboard.ver'],
+      [
+        {
+          codigo: 'menu_inicio',
+          seccion: 'SEGUIMIENTO',
+          etiqueta: 'Inicio',
+          ruta: '/seguimiento/dashboard',
+          icono: 'home',
+          orden: 1,
+        },
+      ],
+    );
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('Parámetros');
 
-    auth.applySessionUser({
-      id: '12',
-      nombre: 'Especialista UPP',
-      cargo: 'Coordinadora UPP',
-      area: 'UPP',
-      sub: 'Planeamiento',
-      rol: 'upp',
-    });
+    auth.applySessionUser(
+      {
+        id: '12',
+        nombre: 'Especialista UPP',
+        cargo: 'Coordinadora UPP',
+        area: 'UPP',
+        sub: 'Planeamiento',
+        rol: 'upp',
+      },
+      ['ANALISTA_UPP'],
+      ['parametros.ver'],
+      [
+        {
+          codigo: 'menu_param',
+          seccion: 'INFORMACIÓN',
+          etiqueta: 'Parámetros',
+          ruta: '/seguimiento/parametros',
+          icono: 'sliders',
+          orden: 10,
+        },
+      ],
+    );
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Parámetros');
   });

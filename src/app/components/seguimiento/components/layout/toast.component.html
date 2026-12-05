@@ -1,7 +1,11 @@
 <div
   role="status"
   aria-live="polite"
-  class="fixed bottom-6 left-1/2 z-120 max-w-[calc(100vw-24px)] -translate-x-1/2 rounded-xl bg-gris-estructura px-4.5 py-3 text-[13px] text-surface-card shadow-xl transition-all duration-200 pointer-events-none"
+  class="fixed bottom-6 left-1/2 z-120 max-w-[calc(100vw-24px)] -translate-x-1/2 rounded-xl px-4.5 py-3 text-[13px] text-surface-card shadow-xl transition-all duration-200 pointer-events-none"
+  [class.bg-rojo-nacional]="layout.toastSeverity() === 'error'"
+  [class.bg-verde-eficiencia]="layout.toastSeverity() === 'success'"
+  [class.bg-risk-mid]="layout.toastSeverity() === 'warning'"
+  [class.bg-gris-estructura]="layout.toastSeverity() === 'info'"
   [class.opacity-100]="layout.toastVisible()"
   [class.translate-y-0]="layout.toastVisible()"
   [class.opacity-0]="!layout.toastVisible()"

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { SspAuthService } from '../../../core/auth/auth.service';
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { IconName } from '../../shared/icons/icon-registry';
@@ -68,7 +67,14 @@ export class InicioPageComponent {
   readonly layout = inject(LayoutStore);
   private readonly router = inject(Router);
 
-  readonly corte = CORTE_FECHA;
+  get corte(): string {
+    return this.auth.fechaCorte();
+  }
+
+  get anioFiscal(): string {
+    return this.corte.slice(0, 4) || String(new Date().getFullYear());
+  }
+
   readonly unidades = UNIDADES_OPERATIVAS;
   readonly estadoLegend = ESTADO_LEGEND;
 
@@ -125,7 +131,7 @@ export class InicioPageComponent {
         .filter((r) => isActiveRisk(r) && byCui[r.cui]?.uo === me.area)
         .forEach((r) =>
           r.acc.forEach((a) => {
-            if (a.est !== 'Atendida' && a.f && diffDays(a.f, CORTE_FECHA) <= 7) {
+            if (a.est !== 'Atendida' && a.f && diffDays(a.f, this.corte) <= 7) {
               pend.push({
                 t: a.t,
                 s: `${byCui[r.cui]?.nombre} · ${r.id}`,
@@ -300,12 +306,13 @@ export class InicioPageComponent {
       (r) => nivelFromScore(scoreRisk(r, params), params) === 'ALTA'
     ).length;
     const crits = act.filter((r) => isCritRisk(r, params)).length;
+    const corte = this.corte;
     const pc = (dmax: number): number =>
       ps.filter(
         (p) =>
           p.finObra &&
-          diffDays(p.finObra, CORTE_FECHA) >= 0 &&
-          diffDays(p.finObra, CORTE_FECHA) <= dmax
+          diffDays(p.finObra, corte) >= 0 &&
+          diffDays(p.finObra, corte) <= dmax
       ).length;
 
     return [
@@ -424,20 +431,21 @@ export class InicioPageComponent {
   });
 
   readonly closingSoonProjects = computed(() => {
+    const corte = this.corte;
     return this.store
       .visibleProyectos()
       .filter(
         (p) =>
           p.finObra &&
-          diffDays(p.finObra, CORTE_FECHA) >= 0 &&
-          diffDays(p.finObra, CORTE_FECHA) <= 90
+          diffDays(p.finObra, corte) >= 0 &&
+          diffDays(p.finObra, corte) <= 90
       )
       .slice()
       .sort((a, b) => (a.finObra > b.finObra ? 1 : -1))
       .slice(0, 8)
       .map((p) => ({
         p,
-        llega: computeProyeccion(p, CORTE_FECHA).llega,
+        llega: computeProyeccion(p, corte).llega,
       }));
   });
 
@@ -468,7 +476,7 @@ export class InicioPageComponent {
   }
 
   isExpired(iso: string): boolean {
-    return !!iso && diffDays(iso, CORTE_FECHA) < 0;
+    return !!iso && diffDays(iso, this.corte) < 0;
   }
 
   navigateTo(route: string): void {

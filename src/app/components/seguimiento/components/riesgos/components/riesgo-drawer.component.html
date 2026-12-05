@@ -143,15 +143,17 @@
             <div class="flex gap-2 items-end flex-wrap mt-2.5">
               <button
                 type="button"
-                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0"
+                [disabled]="saving()"
+                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 disabled:opacity-60"
                 (click)="acceptProposed()"
               >
-                Aceptar y completar el plan
+                {{ saving() ? 'Procesando...' : 'Aceptar y completar el plan' }}
               </button>
               <label class="flex flex-col gap-1.25 text-[12.5px] font-semibold flex-[1_1_260px]">
                 Motivo si lo rechazas
                 <textarea
                   rows="2"
+                  maxlength="500"
                   [value]="rejectReason()"
                   placeholder="¿Por qué no aplica a este proyecto?"
                   class="border border-border-strong rounded-lg py-1.75 px-2.5 font-dm-sans text-[13.5px] text-gris-estructura bg-surface-card"
@@ -160,7 +162,8 @@
               </label>
               <button
                 type="button"
-                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
+                [disabled]="saving()"
+                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong disabled:opacity-60"
                 (click)="rejectProposed()"
               >
                 Rechazar
@@ -192,7 +195,8 @@
             <div class="flex gap-2 items-end flex-wrap mt-2.5">
               <button
                 type="button"
-                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0"
+                [disabled]="saving()"
+                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 disabled:opacity-60"
                 (click)="validateCurrentRisk()"
               >
                 Validar
@@ -201,6 +205,7 @@
                 Observación si lo devuelves
                 <textarea
                   rows="2"
+                  maxlength="500"
                   [value]="observeComment()"
                   placeholder="¿Qué debe corregir?"
                   class="border border-border-strong rounded-lg py-1.75 px-2.5 font-dm-sans text-[13.5px] text-gris-estructura bg-surface-card"
@@ -209,7 +214,8 @@
               </label>
               <button
                 type="button"
-                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
+                [disabled]="saving()"
+                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong disabled:opacity-60"
                 (click)="observeCurrentRisk()"
               >
                 Devolver con observación
@@ -664,6 +670,7 @@
                         Cargar evidencia y marcar atendida
                         <input
                           type="file"
+                          accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.zip,.txt"
                           class="hidden"
                           (change)="onActionEvidenceSelected($index, $event)"
                         />
@@ -774,13 +781,16 @@
         @if (canShowSaveButton()) {
           <button
             type="button"
-            class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+            [disabled]="saving()"
+            class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60"
             (click)="saveRisk()"
           >
             {{
-              isUppNotificationDraft()
-                ? 'Notificar a ' + auth.formatAreaLabel(p.uo)
-                : 'Guardar riesgo'
+              saving()
+                ? 'Guardando...'
+                : isUppNotificationDraft()
+                  ? 'Notificar a ' + auth.formatAreaLabel(p.uo)
+                  : 'Guardar riesgo'
             }}
           </button>
         }

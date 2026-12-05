@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
-import { CORTE_FECHA } from '../../../core/config/institutional.constants';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
 import {
@@ -25,7 +24,15 @@ export class SeguimientoPageComponent {
   readonly layout = inject(LayoutStore);
   readonly v12 = inject(SspV12FeaturesService);
 
-  readonly corte = CORTE_FECHA;
+  get corte(): string {
+    return this.auth.fechaCorte();
+  }
+
+  readonly pageSize = signal<number>(60);
+
+  showMoreRows(): void {
+    this.pageSize.update((n) => n + 60);
+  }
 
   openProyeccionMensual(cui: string, event: Event): void {
     event.stopPropagation();
@@ -46,7 +53,8 @@ export class SeguimientoPageComponent {
 
   readonly completedCount = computed(() => {
     const segs = this.store.seguimientos();
-    return this.scopedProjects().filter((p) => isSegOk(p, segs)).length;
+    const corte = this.corte;
+    return this.scopedProjects().filter((p) => isSegOk(p, segs, corte)).length;
   });
 
   readonly progressPct = computed(() => {
@@ -54,16 +62,19 @@ export class SeguimientoPageComponent {
     return total ? (this.completedCount() / total) * 100 : 0;
   });
 
+  readonly totalScopedRows = computed(() => this.scopedProjects().length);
+
   readonly displayedRows = computed(() => {
     const segs = this.store.seguimientos();
+    const corte = this.corte;
     return this.scopedProjects()
       .map((p) => ({
         p,
         seg: segs[p.cui] || null,
-        ok: isSegOk(p, segs),
+        ok: isSegOk(p, segs, corte),
       }))
       .sort((a, b) => Number(a.ok) - Number(b.ok))
-      .slice(0, 60);
+      .slice(0, this.pageSize());
   });
 
   formatDate(iso: string | undefined | null): string {
