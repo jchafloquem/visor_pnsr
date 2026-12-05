@@ -4,7 +4,7 @@ import {
   HttpInterceptorFn,
   HttpRequest,
 } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   BehaviorSubject,
@@ -16,6 +16,7 @@ import {
   throwError,
 } from 'rxjs';
 import { environment } from '../../../../../environments/environment';
+import { SspAuthService } from '../auth/auth.service';
 import { LayoutStore } from '../layout/layout.store';
 import { StorageService } from '../storage/storage.service';
 import { LoginApiResponse, ProblemDetails } from './sscpi-api.models';
@@ -91,6 +92,7 @@ export const sscpiHttpInterceptor: HttpInterceptorFn = (req, next) => {
   const layout = inject(LayoutStore);
   const http = inject(HttpClient);
   const router = inject(Router);
+  const injector = inject(Injector);
   const token = storage.get<string | null>('access_token', null);
 
   const cloned = attachSscpiHeaders(req, req.headers.has('Authorization') ? null : token);
@@ -114,16 +116,14 @@ export const sscpiHttpInterceptor: HttpInterceptorFn = (req, next) => {
                 switchMap((res) => {
                   storage.set('access_token', res.accessToken);
                   storage.set('refresh_token', res.refreshToken);
+                  injector.get(SspAuthService).accessToken.set(res.accessToken);
                   refreshTokenSubject.next(res.accessToken);
                   return next(attachSscpiHeaders(req, res.accessToken));
                 }),
                 catchError((refreshErr) => {
                   refreshTokenSubject.next('');
-                  storage.set('logged', false);
-                  storage.remove('access_token');
-                  storage.remove('refresh_token');
-                  storage.remove('me_profile');
-                  layout.showToast('Sesión expirada. Inicie sesión nuevamente.');
+                  injector.get(SspAuthService).clearLocalSession();
+                  layout.showToast('Sesión expirada. Inicie sesión nuevamente.', 'error');
                   router.navigate(['/seguimiento/acceso']);
                   return throwError(() => refreshErr);
                 }),
@@ -143,6 +143,11 @@ export const sscpiHttpInterceptor: HttpInterceptorFn = (req, next) => {
             )
           );
         }
+
+        injector.get(SspAuthService).clearLocalSession();
+        layout.showToast('Sesión expirada. Inicie sesión nuevamente.', 'error');
+        router.navigate(['/seguimiento/acceso']);
+        return throwError(() => err);
       }
 
       if (err instanceof HttpErrorResponse) {

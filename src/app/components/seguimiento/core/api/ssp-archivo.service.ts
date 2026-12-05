@@ -5,6 +5,23 @@ import { environment } from '../../../../../environments/environment';
 import { StorageService } from '../storage/storage.service';
 import { ArchivoMetadataDto } from './sscpi-api.models';
 
+export const ALLOWED_EVIDENCE_EXTENSIONS = [
+  '.pdf',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.doc',
+  '.docx',
+  '.xls',
+  '.xlsx',
+  '.csv',
+  '.zip',
+  '.txt',
+] as const;
+
+export const MAX_EVIDENCE_FILE_BYTES = 25 * 1024 * 1024;
+
 /**
  * Servicio de carga y descarga de evidencias hacia Drive vía backend (Decisión D7).
  * POST /api/v1/archivos -> retorna ArchivoMetadataDto con archivoId.
@@ -15,12 +32,30 @@ export class SspArchivoService {
   private readonly storage = inject(StorageService);
   private readonly apiBase = environment.sscpiApiUrl || '/api/v1';
 
+  validateFile(file: File): string | null {
+    if (!file || file.size <= 0) {
+      return 'El archivo está vacío o no es válido';
+    }
+    if (file.size > MAX_EVIDENCE_FILE_BYTES) {
+      return 'El archivo supera el límite máximo permitido de 25 MB';
+    }
+    const lower = file.name.toLowerCase();
+    const hasAllowedExt = ALLOWED_EVIDENCE_EXTENSIONS.some((ext) => lower.endsWith(ext));
+    if (!hasAllowedExt) {
+      return `Tipo de archivo no permitido (${ALLOWED_EVIDENCE_EXTENSIONS.join(', ')})`;
+    }
+    return null;
+  }
+
   upload(
     file: File,
     entidadTipo: string,
     entidadId: number,
     tipoEvidencia: string
   ): Observable<ArchivoMetadataDto | null> {
+    if (this.validateFile(file)) {
+      return of(null);
+    }
     const hasToken = Boolean(this.storage.get<string | null>('access_token', null));
     if (!this.http || !hasToken) {
       return of(null);

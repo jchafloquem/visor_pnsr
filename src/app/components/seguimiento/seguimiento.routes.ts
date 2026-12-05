@@ -1,9 +1,6 @@
 import { Routes } from '@angular/router';
 import { HttpProyectosRepository } from './components/cartera/data-access/http-proyectos.repository';
-import {
-  PROYECTOS_REPOSITORY,
-  SspDomainStore,
-} from './components/cartera/data-access/ssp-domain.store';
+import { PROYECTOS_REPOSITORY } from './components/cartera/data-access/ssp-domain.store';
 import { adminGuard, sspAuthGuard, uppRoleGuard } from './core/auth/auth.guard';
 
 export default [
@@ -18,10 +15,7 @@ export default [
   {
     path: '',
     canActivate: [sspAuthGuard],
-    providers: [
-      { provide: PROYECTOS_REPOSITORY, useExisting: HttpProyectosRepository },
-      SspDomainStore,
-    ],
+    providers: [{ provide: PROYECTOS_REPOSITORY, useExisting: HttpProyectosRepository }],
     loadComponent: () =>
       import('./components/layout/shell.component').then((m) => m.SspShellComponent),
     children: [

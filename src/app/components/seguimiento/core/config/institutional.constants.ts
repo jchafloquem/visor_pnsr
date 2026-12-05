@@ -27,6 +27,6 @@ export const INSTITUTIONAL_CONFIG = {
     phone: 'Central telefónica: (01) 211-7930',
     legalNotice:
       'Ministerio de Vivienda, Construcción y Saneamiento · Programa Nacional de Saneamiento Rural (PNSR). Documento y plataforma de uso interno institucional.',
-    copyrightYear: 2026,
+    copyrightYear: new Date().getFullYear(),
   },
 } as const;

@@ -203,39 +203,13 @@ export class SspAuthService {
     this.menu.set([]);
     this.roles.set([]);
     this.alcanceUnidades.set([]);
+    this.storage.clearAll();
     this.storage.set('logged', false);
-    this.storage.remove('access_token');
-    this.storage.remove('refresh_token');
-    this.storage.remove('me_profile');
-    this.storage.remove('roles');
-    this.storage.remove('alcance_unidades');
-    this.storage.remove('permisos');
-    this.storage.remove('menu');
   }
 
   hasPermission(permissionCode: string): boolean {
-    const perms = this.permisos();
-    if (perms.length > 0) {
-      return perms.includes(permissionCode);
-    }
-    // Fallback para modo demo local sin JWT
-    const me = this.currentUser();
-    if (permissionCode === 'admin.usuarios.ver' || permissionCode === 'admin.auditoria.ver') {
-      return me.rol === 'admin' || me.rol === 'upp' || Boolean(me.perms?.admin);
-    }
-    if (permissionCode === 'parametros.ver' || permissionCode === 'parametros.editar') {
-      return me.rol === 'upp' || me.rol === 'admin';
-    }
-    if (permissionCode === 'priorizados.gestionar') {
-      return me.rol === 'upp' || me.rol === 'dir' || me.rol === 'admin';
-    }
-    if (permissionCode === 'compromisos.crear') {
-      return me.rol === 'upp' || me.rol === 'dir';
-    }
-    if (permissionCode === 'reportes.exportar_borrador_word') {
-      return me.rol === 'upp' || (me.rol === 'reg' && Boolean(me.valida));
-    }
-    return this.isLoggedIn();
+    if (!this.isLoggedIn()) return false;
+    return this.permisos().includes(permissionCode);
   }
 
   getUserById(id: string | undefined | null): Usuario {

@@ -95,9 +95,9 @@ export interface ProyectoResumenApiDto {
   alertasCriticas: number;
   tieneDiscrepanciaAvance: boolean;
   version: number;
-  lat?: number;
-  lng?: number;
-  zona?: 'Sierra' | 'Selva' | string | null;
+  lat?: number | null;
+  lng?: number | null;
+  zona?: 'Costa' | 'Sierra' | 'Selva' | string | null;
   benef?: number;
   conex?: number;
   costoInversion?: number;
@@ -147,6 +147,7 @@ export interface CompromisoApiDto {
   fechaRegistro: string;
   archivoIds: number[];
   version: number;
+  tipo?: 'Compromiso' | 'Contingencia';
 }
 
 export interface CompromisosBandejaApiResponse {
@@ -155,6 +156,8 @@ export interface CompromisosBandejaApiResponse {
   vencidos: number;
   cumplidos: number;
   items: CompromisoApiDto[];
+  compromisoCount?: number;
+  contingenciaCount?: number;
 }
 
 export interface SeguimientoBandejaItemApiDto {
@@ -479,4 +482,42 @@ export interface LoteCargaApiDto {
   registrosAplicados: number;
   registrosError: number;
   detalle?: string | null;
+}
+
+export interface CalendarioCortesApiDto {
+  semA: number;
+  semAH: string;
+  semV: number;
+  semVH: string;
+  menN: number;
+  menH: string;
+  feriados: string[];
+}
+
+export interface ProyeccionMensualApiDto {
+  id: number;
+  cui: string;
+  ym: string;
+  fis?: number | null;
+  dev: number;
+  fechaRegistro: string;
+  semanas: Array<{ fecha: string; fis?: number | null; hito: string }>;
+}
+
+export interface CartaFianzaApiDto {
+  id: number;
+  tipo: string;
+  origen: string;
+  empresa: string;
+  monto: number;
+  fechaVencimiento: string;
+}
+
+export interface ValorizacionApiDto {
+  id: number;
+  numero: number;
+  periodo: string;
+  monto: number;
+  estado: string;
+  fechaPago?: string | null;
 }

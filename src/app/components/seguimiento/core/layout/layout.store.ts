@@ -39,6 +39,7 @@ export class LayoutStore {
   });
 
   readonly toastMessage = signal<string>('');
+  readonly toastSeverity = signal<'info' | 'success' | 'warning' | 'error'>('info');
   readonly toastVisible = signal<boolean>(false);
   readonly guiaOpen = signal<boolean>(false);
 
@@ -112,14 +113,18 @@ export class LayoutStore {
     this.currentDrawer.set(null);
   }
 
-  showToast(message: string): void {
+  showToast(
+    message: string,
+    severity: 'info' | 'success' | 'warning' | 'error' = 'info'
+  ): void {
     this.toastMessage.set(message);
+    this.toastSeverity.set(severity);
     this.toastVisible.set(true);
     if (this.toastTimer !== null) {
       clearTimeout(this.toastTimer);
     }
     this.toastTimer = setTimeout(() => {
       this.toastVisible.set(false);
-    }, 2600);
+    }, 3200);
   }
 }
