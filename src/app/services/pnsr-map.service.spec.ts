@@ -400,4 +400,28 @@ describe('PnsrMapService', () => {
 
     expect(activeMap.getOverlays().item(0).getPosition()).toBeUndefined();
   });
+
+  it('permite minimizar y restaurar la información del proyecto', () => {
+    service.init(map!);
+    service.locateProject({
+      project: { idProyecto: 1, nomProyecto: 'Agua rural' },
+      lon: -75,
+      lat: -12,
+      corrected: false,
+    });
+
+    const popup = map!.getOverlays().item(0).getElement()!;
+    const minimizeButton = popup.querySelector<HTMLButtonElement>('.pnsr-popup-minimize')!;
+    const card = popup.querySelector('.pnsr-popup-card')!;
+
+    minimizeButton.click();
+    expect(card.classList.contains('is-minimized')).toBe(true);
+    expect(minimizeButton.getAttribute('aria-expanded')).toBe('false');
+    expect(minimizeButton.getAttribute('aria-label')).toBe('Mostrar información');
+
+    minimizeButton.click();
+    expect(card.classList.contains('is-minimized')).toBe(false);
+    expect(minimizeButton.getAttribute('aria-expanded')).toBe('true');
+    expect(minimizeButton.getAttribute('aria-label')).toBe('Minimizar información');
+  });
 });

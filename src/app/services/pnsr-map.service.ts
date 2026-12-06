@@ -364,6 +364,7 @@ export class PnsrMapService {
     this.popupElement.innerHTML = `
       <div class="pnsr-popup-card">
         <button type="button" class="pnsr-popup-close" aria-label="Cerrar">×</button>
+        <button type="button" class="pnsr-popup-minimize" aria-label="Minimizar información" aria-expanded="true">−</button>
         <strong>${name}</strong>
         <dl>
           <dt>Unidad ejecutora</dt><dd>${this.escape(String(p.unidadEjecutora ?? 'No disponible'))}</dd>
@@ -375,6 +376,13 @@ export class PnsrMapService {
         </dl>
       </div>`;
     this.popupElement.querySelector('.pnsr-popup-close')?.addEventListener('click', () => this.closePopup(), { once: true });
+    const minimizeButton = this.popupElement.querySelector<HTMLButtonElement>('.pnsr-popup-minimize');
+    minimizeButton?.addEventListener('click', () => {
+      const minimized = this.popupElement?.querySelector('.pnsr-popup-card')?.classList.toggle('is-minimized') ?? false;
+      minimizeButton.setAttribute('aria-expanded', String(!minimized));
+      minimizeButton.setAttribute('aria-label', minimized ? 'Mostrar información' : 'Minimizar información');
+      minimizeButton.textContent = minimized ? '+' : '−';
+    });
     this.popup.setPosition(coordinate);
   }
 
