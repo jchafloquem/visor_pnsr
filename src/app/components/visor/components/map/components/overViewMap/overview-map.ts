@@ -12,6 +12,8 @@ import { ARCGIS_REST_SERVICES } from '@app/config/cartographic-services.config';
 import { ArcGISRestService } from '../../../../../../services/arcgis-rest.service';
 import type { ObjectEvent } from 'ol/Object';
 
+const OVERVIEW_ZOOM_OFFSET = 2;
+
 /**
  * Componente para integrar el control OverviewMap de OpenLayers.
  * Muestra un mapa de contexto que indica la extensión actual del mapa principal.
@@ -61,7 +63,7 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
       view: new View({
         projection: mainView.getProjection(),
         center: mainView.getCenter(),
-        zoom: Math.max(0, (mainView.getZoom() ?? 4) - 4),
+        zoom: Math.max(0, (mainView.getZoom() ?? 4) - OVERVIEW_ZOOM_OFFSET),
       }),
       collapsible: true,
       collapsed: false,
@@ -142,7 +144,7 @@ export class OverviewMapComponent implements OnDestroy, AfterViewInit {
     const zoom = mainView.getZoom();
 
     if (center) overviewView.setCenter(center);
-    if (zoom !== undefined) overviewView.setZoom(Math.max(0, zoom - 4));
+    if (zoom !== undefined) overviewView.setZoom(Math.max(0, zoom - OVERVIEW_ZOOM_OFFSET));
   }
 
   private scheduleOverviewViewSync(): void {

@@ -43,4 +43,12 @@ export const GEOSERVER_WMS_SERVICES = {
     legendUrl:
       'https://espacialg.geoperu.gob.pe/geoserver/geoperu/peru_distrito_/ows?service=WMS&request=GetLegendGraphic&format=image%2Fpng&width=280&height=120&layer=peru_distrito_',
   },
+  geoperuElNinoFloodSusceptibility: {
+    serviceUrl:
+      'https://espacialg.geoperu.gob.pe/geoserver/geoperu/peru_inundacion_elnino_group_/wms',
+    layerName: 'peru_inundacion_elnino_group_',
+    serverType: 'geoserver',
+    legendUrl:
+      'https://espacialg.geoperu.gob.pe/geoserver/geoperu/peru_inundacion_elnino_group_/ows?service=WMS&request=GetLegendGraphic&format=image%2Fpng&width=280&height=120&layer=peru_inundacion_elnino_group_&LEGEND_OPTIONS=fontName%3AArial%3BfontSize%3A20%3BfontColor%3A0x111111%3Bdpi%3A180%3BforceLabels%3Aon',
+  },
 } as const;

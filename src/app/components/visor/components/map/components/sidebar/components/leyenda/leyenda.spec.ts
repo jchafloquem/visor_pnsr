@@ -127,6 +127,7 @@ describe('Leyenda · capas compuestas', () => {
       URL_LIMITES,
     ]);
     expect(fixture.nativeElement.querySelectorAll('img').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('img')?.className).toContain('max-h-[60vh]');
   });
 
   it('comparte el título del panel de capas entre las dos simbologías', async () => {

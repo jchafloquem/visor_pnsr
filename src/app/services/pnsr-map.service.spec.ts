@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import Feature from 'ol/Feature';
 import Map from 'ol/Map';
 import View from 'ol/View';
+import { fromLonLat, getPointResolution } from 'ol/proj';
 import VectorLayer from 'ol/layer/Vector';
 import Circle from 'ol/style/Circle';
 import { of } from 'rxjs';
@@ -11,7 +12,11 @@ import { expect, vi } from 'vitest';
 import { ARCGIS_REST_SERVICES } from '../config/cartographic-services.config';
 import { PERU_ADMINISTRATIVE_LAYER_IDS } from '../interfaces/controlCapasConfig';
 import { ArcGISRestService } from './arcgis-rest.service';
-import { ZINDEX_PROYECTOS_MONITOREO } from '../interfaces/mapas.config';
+import {
+  PROJECT_SELECTION_SCALE,
+  SCALE_LINE_DPI,
+  ZINDEX_PROYECTOS_MONITOREO,
+} from '../interfaces/mapas.config';
 import { PnsrApiService } from './pnsr-api.service';
 import { PnsrCoordinateService } from './pnsr-coordinate.service';
 import { PnsrMapService } from './pnsr-map.service';
@@ -59,6 +64,7 @@ describe('PnsrMapService', () => {
   });
 
   afterEach(() => {
+    service.clear();
     map?.dispose();
     TestBed.resetTestingModule();
   });
@@ -98,11 +104,70 @@ describe('PnsrMapService', () => {
       }),
       1,
     );
-    const style = Array.isArray(markerStyle) ? markerStyle[0] : markerStyle;
-    const image = style?.getImage();
+    const styles = Array.isArray(markerStyle) ? markerStyle : markerStyle ? [markerStyle] : [];
+    const images = styles.map(style => style.getImage());
 
-    expect(image).toBeInstanceOf(Circle);
-    expect(image instanceof Circle ? image.getFill()?.getColor() : undefined).toBe('#7F8FA6');
+    expect(images).toHaveLength(3);
+    expect(images[0]).toBeInstanceOf(Circle);
+    expect(images[0] instanceof Circle ? images[0].getRadius() : undefined).toBe(12);
+    expect(images[0] instanceof Circle ? images[0].getStroke()?.getColor() : undefined)
+      .toBe('rgba(11, 106, 194, 0.8)');
+    expect(images[1]).toBeInstanceOf(Circle);
+    expect(images[2]).toBeInstanceOf(Circle);
+    expect(images[2] instanceof Circle ? images[2].getFill()?.getColor() : undefined)
+      .toBe('#7F8FA6');
+  });
+
+  it('anima los anillos de señal mientras haya proyectos y los detiene al limpiar', async () => {
+    const callbacks: FrameRequestCallback[] = [];
+    vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    const cancelFrame = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {});
+    coordinateMock.convert.mockImplementation((project) => ({
+      project,
+      lon: -75,
+      lat: -12,
+      corrected: false,
+    }));
+    apiMock.getMonitoreo.mockResolvedValue([
+      { idProyecto: 1, riesgo: { colorHex: '#7F8FA6' } },
+    ]);
+
+    try {
+      const activeMap = map!;
+      service.init(activeMap);
+      await service.load();
+
+      const projectsLayer = activeMap.getLayers().getArray().find(
+        (layer): layer is VectorLayer => layer instanceof VectorLayer
+          && layer.getZIndex() === ZINDEX_PROYECTOS_MONITOREO
+      );
+      const markerStyle = projectsLayer?.getStyleFunction()?.(
+        new Feature({
+          features: [new Feature({ project: service.projects()[0] })],
+        }),
+        1,
+      );
+      const styles = Array.isArray(markerStyle) ? markerStyle : markerStyle ? [markerStyle] : [];
+      const pulseImage = styles[0]?.getImage();
+      expect(pulseImage).toBeInstanceOf(Circle);
+      expect(callbacks).toHaveLength(1);
+
+      if (pulseImage instanceof Circle) {
+        const startingRadius = pulseImage.getRadius();
+        callbacks[0](performance.now() + 900);
+        expect(pulseImage.getRadius()).toBeGreaterThan(startingRadius);
+        expect(pulseImage.getStroke()?.getColor()).not.toBe('rgba(11, 106, 194, 0.8)');
+      }
+
+      service.clear();
+      expect(cancelFrame).toHaveBeenCalled();
+    } finally {
+      service.clear();
+      vi.restoreAllMocks();
+    }
   });
 
   it('agrupa la leyenda de proyectos por nivel de riesgo y color', () => {
@@ -301,11 +366,10 @@ describe('PnsrMapService', () => {
     service.clear();
   });
 
-  it('centra el mapa y conserva el nivel de zoom al ubicar un proyecto', () => {
+  it('centra el mapa y alcanza una escala 1:1000 al ubicar un proyecto', () => {
     const activeMap = map!;
     service.init(activeMap);
     const animate = vi.spyOn(activeMap.getView(), 'animate');
-    const zoomBefore = activeMap.getView().getZoom();
 
     service.locateProject({
       project: { idProyecto: 1, nomProyecto: 'Agua rural' },
@@ -314,9 +378,22 @@ describe('PnsrMapService', () => {
       corrected: false,
     });
 
-    expect(animate).toHaveBeenCalledWith(expect.objectContaining({ duration: 500 }));
-    expect(animate.mock.calls[0][0]).not.toHaveProperty('zoom');
-    expect(activeMap.getView().getZoom()).toBe(zoomBefore);
+    expect(animate).toHaveBeenCalledWith(expect.objectContaining({
+      center: fromLonLat([-75, -12]),
+      duration: 500,
+      resolution: expect.any(Number),
+    }));
+    const animation = animate.mock.calls[0][0];
+    if (typeof animation === 'function' || animation.center === undefined || animation.resolution === undefined) {
+      throw new Error('La selección del proyecto debe definir centro y resolución.');
+    }
+    const scale = getPointResolution(
+      activeMap.getView().getProjection(),
+      animation.resolution,
+      animation.center,
+      'm',
+    ) * (1000 / 25.4) * SCALE_LINE_DPI;
+    expect(scale).toBeCloseTo(PROJECT_SELECTION_SCALE, 6);
     expect(activeMap.getOverlays().item(0).getPosition()).toBeDefined();
 
     service.closePopup();

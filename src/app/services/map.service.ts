@@ -97,6 +97,7 @@ export class MapService {
           steps: 4,
           text: true,
           minWidth: 100,
+          dpi: MapConfig.SCALE_LINE_DPI,
         }),
       ]),
       view: new OpenLayers.View({
@@ -237,6 +238,7 @@ export class MapService {
     const configs = [
       ControlCapasConfig.GEOPERU_CCPP_WMS_LAYER,
       ControlCapasConfig.GEOPERU_REGIONS_WMS_LAYER,
+      ControlCapasConfig.GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER,
       ...ControlCapasConfig.PERU_LIMITS_LAYER_CONFIGS.map(({ label, ...config }) => ({
         ...config,
         title: label,

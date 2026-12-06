@@ -92,6 +92,14 @@ export const GEOPERU_REGIONS_WMS_LAYER = {
   zIndex: 41,
 } as const;
 
+export const GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER = {
+  itemId: 'susceptibilidad-inundaciones-elnino',
+  title: 'Susceptibilidad a inundaciones por lluvias (El Niño)',
+  ...GEOSERVER_WMS_SERVICES.geoperuElNinoFloodSusceptibility,
+  visible: false,
+  zIndex: 45,
+} as const;
+
 export interface OrtofotoLayerConfig {
   serviceName: string;
   itemId: string;
@@ -309,6 +317,23 @@ const PANEL_BASE: Section[] = [
         serviceUrl: GEOPERU_REGIONS_WMS_LAYER.serviceUrl,
         legendUrl: GEOPERU_REGIONS_WMS_LAYER.legendUrl,
       }),
+    ],
+  },
+  {
+    id: 'riesgosNaturales',
+    title: 'RIESGOS NATURALES',
+    expanded: false,
+    items: [
+      capa(
+        GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.itemId,
+        GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.title,
+        {
+          visible: GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.visible,
+          showInLegend: true,
+          serviceUrl: GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.serviceUrl,
+          legendUrl: GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.legendUrl,
+        }
+      ),
     ],
   },
 ];

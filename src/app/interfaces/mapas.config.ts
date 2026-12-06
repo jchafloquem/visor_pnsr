@@ -15,6 +15,10 @@ export const GOOGLE_SATELLITE_URL = 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y
 export const ANIMATION_DURATION = 1000;
 /** Nivel de zoom al que se acerca el mapa al obtener la ubicación del usuario */
 export const ZOOM_LEVEL_LOCATION = 14;
+/** Resolución física usada por la barra de escala (píxel OGC de 0,28 mm). */
+export const SCALE_LINE_DPI = 25.4 / 0.28;
+/** Escala objetivo para centrar un proyecto seleccionado. */
+export const PROJECT_SELECTION_SCALE = 1000;
 /**
  * Convención de apilado (zIndex) de las capas del visor, de menor a mayor:
  * - `0 – 15`: capas temáticas.

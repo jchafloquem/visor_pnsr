@@ -1,5 +1,6 @@
 import {
   GEOPERU_CCPP_WMS_LAYER,
+  GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER,
   GEOPERU_REGIONS_WMS_LAYER,
   LAYER_PANEL_SECTIONS,
   ORTOFOTOS_LAYER_CONFIGS,
@@ -70,6 +71,7 @@ describe('controlCapasConfig · estructura del panel', () => {
     expect(LAYER_PANEL_SECTIONS.map(s => s.id)).toEqual([
       'ortofotos',
       'limitesPeru',
+      'riesgosNaturales',
     ]);
   });
 
@@ -95,6 +97,7 @@ describe('controlCapasConfig · coherencia con los servicios del mapa', () => {
       ...ORTOFOTOS_LAYER_CONFIGS.map(layer => layer.itemId),
       GEOPERU_CCPP_WMS_LAYER.itemId,
       GEOPERU_REGIONS_WMS_LAYER.itemId,
+      GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.itemId,
     ]);
     expect(capasDelPanel().every(layer => idsServicios.has(layer.id))).toBe(true);
     expect(PERU_LIMITS_LAYER_CONFIGS).toHaveLength(3);
@@ -133,6 +136,33 @@ describe('controlCapasConfig · coherencia con los servicios del mapa', () => {
         showInLegend: true,
         serviceUrl: GEOPERU_REGIONS_WMS_LAYER.serviceUrl,
         legendUrl: GEOPERU_REGIONS_WMS_LAYER.legendUrl,
+      })
+    );
+  });
+
+  it('registra la susceptibilidad a inundaciones por El Niño en riesgos naturales', () => {
+    const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'riesgosNaturales');
+    const floodLayer = section?.items.find(
+      item => item.id === GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.itemId
+    );
+
+    expect(section?.title).toBe('RIESGOS NATURALES');
+    expect(floodLayer).toEqual(
+      expect.objectContaining({
+        id: GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.itemId,
+        label: GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.title,
+        visible: false,
+        showInLegend: true,
+        serviceUrl: GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.legendUrl,
+      })
+    );
+    expect(GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER).toEqual(
+      expect.objectContaining({
+        serviceUrl:
+          'https://espacialg.geoperu.gob.pe/geoserver/geoperu/peru_inundacion_elnino_group_/wms',
+        layerName: 'peru_inundacion_elnino_group_',
+        serverType: 'geoserver',
       })
     );
   });

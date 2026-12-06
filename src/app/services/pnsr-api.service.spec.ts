@@ -37,6 +37,17 @@ describe('PnsrApiService', () => {
     expect(service.error()).toBe('API no disponible.');
   });
 
+  it('identifica cuando el fallback de Angular responde HTML con HTTP 200', async () => {
+    const result = service.getMonitoreo().catch(() => undefined);
+    await Promise.resolve();
+
+    const request = http.expectOne('/api/pnsr/pnsr/monitoreo?tipo=1');
+    request.error(new ErrorEvent('error'), { status: 200, statusText: 'OK' });
+    await result;
+
+    expect(service.error()).toContain('no devolvió JSON de la API PNSR');
+  });
+
   it('carga todos los proyectos sin autenticación ni paginación en una sola petición', async () => {
     const result = service.getMonitoreo();
     await Promise.resolve();

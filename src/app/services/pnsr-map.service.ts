@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
 import { extend, getWidth } from 'ol/extent';
 import type { FeatureLike } from 'ol/Feature';
 import EsriJSON from 'ol/format/EsriJSON';
+import { getPointResolution } from 'ol/proj';
 import MultiPolygon from 'ol/geom/MultiPolygon';
 import Polygon from 'ol/geom/Polygon';
 import { firstValueFrom } from 'rxjs';
@@ -13,7 +14,11 @@ import { ArcGISRestService, type ArcGISFeatureSet } from './arcgis-rest.service'
 import { PnsrApiService } from './pnsr-api.service';
 import { PnsrCoordinateService } from './pnsr-coordinate.service';
 import type { PnsrPositionedProject, PnsrProject } from './pnsr.models';
-import { ZINDEX_PROYECTOS_MONITOREO } from '../interfaces/mapas.config';
+import {
+  PROJECT_SELECTION_SCALE,
+  SCALE_LINE_DPI,
+  ZINDEX_PROYECTOS_MONITOREO,
+} from '../interfaces/mapas.config';
 
 type DistrictAttributes = Record<string, unknown> & {
   id_dist?: string | number;
@@ -51,9 +56,13 @@ export interface PnsrFilters {
   search: string;
 }
 
+const PROJECT_SIGNAL_DURATION = 1800;
+const PROJECT_SIGNAL_FRAME_INTERVAL = 50;
+
 @Injectable({ providedIn: 'root' })
 export class PnsrMapService {
   private readonly http = inject(HttpClient);
+  private readonly zone = inject(NgZone);
   private readonly api = inject(PnsrApiService);
   private readonly coordinate = inject(PnsrCoordinateService);
   private readonly arcgis = inject(ArcGISRestService);
@@ -62,6 +71,20 @@ export class PnsrMapService {
   private map: OpenLayers.OlMap | null = null;
   private vectorSource = new OpenLayers.VectorSource();
   private clusterSource: OpenLayers.Cluster | null = null;
+  private readonly projectStylesByColor = new Map<string, OpenLayers.Style[]>();
+  private readonly projectSignalStroke = new OpenLayers.Stroke({
+    color: 'rgba(11, 106, 194, 0.8)',
+    width: 2,
+  });
+  private readonly projectSignalCircle = new OpenLayers.Circle({
+    radius: 12,
+    stroke: this.projectSignalStroke,
+  });
+  private readonly projectSignalStyle = new OpenLayers.Style({ image: this.projectSignalCircle });
+  private projectLayer: OpenLayers.VectorLayer | null = null;
+  private projectSignalFrame: number | undefined;
+  private projectSignalStartedAt = 0;
+  private projectSignalLastRender = 0;
   private popup: OpenLayers.Overlay | null = null;
   private popupElement: HTMLDivElement | null = null;
   private readonly featuresByProject = new Map<PnsrPositionedProject, OpenLayers.Feature>();
@@ -140,6 +163,7 @@ export class PnsrMapService {
       zIndex: ZINDEX_PROYECTOS_MONITOREO,
       style: (feature) => this.clusterStyle(feature),
     });
+    this.projectLayer = layer;
     map.addLayer(layer);
 
     this.popupElement = document.createElement('div');
@@ -162,7 +186,7 @@ export class PnsrMapService {
       const clustered = hit.get('features') as OpenLayers.Feature[] | undefined;
       if (!clustered || clustered.length === 1) {
         const positioned = clustered?.[0]?.get('project') as PnsrPositionedProject | undefined;
-        if (positioned) this.openPopup(positioned, event.coordinate);
+        if (positioned) this.locateProject(positioned);
       } else if (clustered.length > 1) {
         const extent = clustered.reduce((current, feature) => {
           const geometry = feature.getGeometry();
@@ -262,13 +286,23 @@ export class PnsrMapService {
     this.cancelScheduledFilterApplication();
     this.applyFilters(false);
     const coordinate = OpenLayers.fromLonLat([positioned.lon, positioned.lat]);
-    this.map.getView().animate({ center: coordinate, duration: 500 });
+    const view = this.map.getView();
+    const groundResolution = PROJECT_SELECTION_SCALE / ((1000 / 25.4) * SCALE_LINE_DPI);
+    const projectionResolutionPerUnit = getPointResolution(
+      view.getProjection(),
+      1,
+      coordinate,
+      'm',
+    );
+    const resolution = groundResolution / projectionResolutionPerUnit;
+    view.animate({ center: coordinate, resolution, duration: 500 });
     this.openPopup(positioned, coordinate);
   }
 
   clear(): void {
     this.cancelScheduledFilterApplication();
     this.vectorSource.clear();
+    this.stopProjectSignalAnimation();
     this.featuresByProject.clear();
     this.projects.set([]);
     this.hasLoaded.set(false);
@@ -298,6 +332,8 @@ export class PnsrMapService {
 
     this.vectorSource.clear();
     if (filtered.length) this.vectorSource.addFeatures(filtered.map((project) => this.getFeature(project)));
+    if (filtered.length) this.startProjectSignalAnimation();
+    else this.stopProjectSignalAnimation();
     if (fitMap && filtered.length > 0 && this.map) {
       const extent = this.vectorSource.getExtent();
       if (extent && !OpenLayers.isEmpty(extent) && extent.every(Number.isFinite) && getWidth(extent) > 0) {
@@ -342,7 +378,7 @@ export class PnsrMapService {
     this.popup.setPosition(coordinate);
   }
 
-  private clusterStyle(feature: FeatureLike): OpenLayers.Style {
+  private clusterStyle(feature: FeatureLike): OpenLayers.Style | OpenLayers.Style[] {
     const clustered = feature.get('features') as OpenLayers.Feature[] | undefined;
     const count = clustered?.length ?? 1;
     if (count > 1) {
@@ -361,13 +397,63 @@ export class PnsrMapService {
     }
     const positioned = clustered?.[0]?.get('project') as PnsrPositionedProject | undefined;
     const color = positioned ? this.getProjectColor(positioned.project) : '#48ade5';
-    return new OpenLayers.Style({
-      image: new OpenLayers.Circle({
-        radius: 7,
-        fill: new OpenLayers.Fill({ color }),
-        stroke: new OpenLayers.Stroke({ color: '#ffffff', width: 2 }),
-      }),
+    let styles = this.projectStylesByColor.get(color);
+    if (!styles) {
+      styles = [
+        this.projectSignalStyle,
+        new OpenLayers.Style({
+          image: new OpenLayers.Circle({
+            radius: 12,
+            fill: new OpenLayers.Fill({ color: 'rgba(11, 106, 194, 0.14)' }),
+            stroke: new OpenLayers.Stroke({ color: 'rgba(11, 106, 194, 0.85)', width: 2 }),
+          }),
+        }),
+        new OpenLayers.Style({
+          image: new OpenLayers.Circle({
+            radius: 7,
+            fill: new OpenLayers.Fill({ color }),
+            stroke: new OpenLayers.Stroke({ color: '#ffffff', width: 2 }),
+          }),
+        }),
+      ];
+      this.projectStylesByColor.set(color, styles);
+    }
+    return styles;
+  }
+
+  private startProjectSignalAnimation(): void {
+    if (this.projectSignalFrame !== undefined || !this.projectLayer) return;
+
+    this.projectSignalStartedAt = performance.now();
+    this.projectSignalLastRender = 0;
+    this.projectSignalCircle.setRadius(12);
+    this.projectSignalStroke.setColor('rgba(11, 106, 194, 0.8)');
+    this.zone.runOutsideAngular(() => {
+      this.projectSignalFrame = requestAnimationFrame(this.animateProjectSignal);
     });
+  }
+
+  private readonly animateProjectSignal = (time: number): void => {
+    if (!this.projectLayer || this.vectorSource.isEmpty()) {
+      this.stopProjectSignalAnimation();
+      return;
+    }
+
+    if (time - this.projectSignalLastRender >= PROJECT_SIGNAL_FRAME_INTERVAL) {
+      const progress = ((time - this.projectSignalStartedAt) % PROJECT_SIGNAL_DURATION) / PROJECT_SIGNAL_DURATION;
+      this.projectSignalCircle.setRadius(12 + progress * 18);
+      this.projectSignalStroke.setColor(`rgba(11, 106, 194, ${0.8 * (1 - progress)})`);
+      this.projectLayer.changed();
+      this.projectSignalLastRender = time;
+    }
+
+    this.projectSignalFrame = requestAnimationFrame(this.animateProjectSignal);
+  };
+
+  private stopProjectSignalAnimation(): void {
+    if (this.projectSignalFrame === undefined) return;
+    cancelAnimationFrame(this.projectSignalFrame);
+    this.projectSignalFrame = undefined;
   }
 
   private escape(value: string): string {

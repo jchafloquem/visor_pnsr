@@ -74,7 +74,7 @@
               @if (item.url && !isLegendImageFailed(item.key)) {
                 <img [src]="item.url" [alt]="'Simbología: ' + item.label"
                      [style.opacity]="item.opacity ?? 1"
-                     class="max-w-full max-h-48 w-auto h-auto object-contain"
+                     class="max-w-full max-h-[60vh] w-auto h-auto object-contain"
                      loading="lazy" decoding="async"
                      (error)="handleLegendImageError(item.key)">
               } @else if (item.url) {

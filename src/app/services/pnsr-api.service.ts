@@ -76,6 +76,9 @@ export class PnsrApiService {
     if (error instanceof HttpErrorResponse) {
       const body = error.error as { errors?: string[] } | null;
       if (body?.errors?.[0]) return body.errors[0];
+      if (error.status >= 200 && error.status < 300) {
+        return 'El servidor respondió correctamente, pero no devolvió JSON de la API PNSR. Configure el proxy /api/pnsr antes del fallback de Angular.';
+      }
       if (error.status === 0) return 'No se pudo conectar con la API PNSR o el proxy no está disponible.';
       if (error.status === 404) {
         return `La ruta PNSR no existe (HTTP 404): ${error.url ?? '/api/pnsr/pnsr/monitoreo'}.`;

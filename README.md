@@ -52,6 +52,8 @@ en `src/app/config/cartographic-services.config.ts`; las capas WMS se construyen
 con `WmsLayerService` y se registran en el control desde
 `controlCapasConfig.ts`. La capa GeoPerú «Regiones naturales» está dentro de
 «Límites del Perú» y apagada al inicio.
+El servicio GeoPerú de susceptibilidad a inundaciones por lluvias asociadas a
+El Niño está disponible, apagado al inicio, en «Riesgos naturales».
 Los límites políticos visibles en el mapa se sirven desde GeoServer WMS:
 departamentos, provincias y distritos. ArcGIS REST se conserva para cargar los
 catálogos y consultar geometrías usados por los filtros y las búsquedas
@@ -174,6 +176,16 @@ npm start
 npm test -- --watch=false
 npm run build
 ```
+
+### Despliegue estático en Nginx
+
+En despliegues que no usan Netlify, incluye `deploy/nginx-pnsr-proxy.conf`
+dentro del bloque `server` de Nginx, antes del fallback SPA. Este proxy envía
+`/api/pnsr/*` al API interno (`http://192.168.74.19/api/v1/`) para que esas
+peticiones no reciban el `index.html` de Angular con HTTP 200. Después de
+validar y recargar Nginx, `GET /api/pnsr/health` debe devolver JSON del servicio
+de salud y `GET /api/pnsr/pnsr/monitoreo?tipo=1` debe devolver JSON con los
+proyectos. El servidor Nginx debe tener acceso de red a `192.168.74.19`.
 
 Prueba UTM incluida: proyecto `26603`, Este `638141`, Norte `8505245`, zona `18`,
 devuelve aproximadamente longitud `-73.723519` y latitud `-13.517771` (EPSG:4326).
