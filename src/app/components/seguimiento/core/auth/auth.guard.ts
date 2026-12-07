@@ -1,27 +1,40 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { SspAuthService } from './auth.service';
 
-export const sspAuthGuard: CanActivateFn = () => {
+function buildLoginRedirectTree(router: Router, targetUrl?: string): UrlTree {
+  if (
+    targetUrl &&
+    targetUrl.startsWith('/seguimiento/') &&
+    !targetUrl.startsWith('/seguimiento/acceso')
+  ) {
+    return router.createUrlTree(['/seguimiento/acceso'], {
+      queryParams: { returnUrl: targetUrl },
+    });
+  }
+  return router.createUrlTree(['/seguimiento/acceso']);
+}
+
+export const sspAuthGuard: CanActivateFn = (_route, state) => {
   const auth = inject(SspAuthService);
   const router = inject(Router);
 
   if (auth.isLoggedIn()) {
     return true;
   }
-  return router.createUrlTree(['/seguimiento/acceso']);
+  return buildLoginRedirectTree(router, state.url);
 };
 
 /**
  * Guard genérico basado en permisos atómicos devueltos por /api/v1/auth/me (Sección 8.2).
  */
 export function permissionGuard(permissionCode: string): CanActivateFn {
-  return () => {
+  return (_route, state) => {
     const auth = inject(SspAuthService);
     const router = inject(Router);
 
     if (!auth.isLoggedIn()) {
-      return router.createUrlTree(['/seguimiento/acceso']);
+      return buildLoginRedirectTree(router, state.url);
     }
     if (auth.hasPermission(permissionCode)) {
       return true;
@@ -31,12 +44,12 @@ export function permissionGuard(permissionCode: string): CanActivateFn {
 }
 
 export const uppRoleGuard: CanActivateFn = permissionGuard('parametros.ver');
-export const adminGuard: CanActivateFn = () => {
+export const adminGuard: CanActivateFn = (_route, state) => {
   const auth = inject(SspAuthService);
   const router = inject(Router);
 
   if (!auth.isLoggedIn()) {
-    return router.createUrlTree(['/seguimiento/acceso']);
+    return buildLoginRedirectTree(router, state.url);
   }
   if (
     auth.isAdmin() ||

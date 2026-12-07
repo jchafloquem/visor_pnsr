@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
@@ -56,6 +57,57 @@ export class ProyectosPageComponent {
   readonly store = inject(SspDomainStore);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  private readonly routeParams = toSignal(this.route.paramMap);
+  private readonly routeQueryParams = toSignal(this.route.queryParamMap);
+  private readonly handledDeepLink = signal<string | null>(null);
+
+  constructor() {
+    effect(() => {
+      const cuiParam =
+        this.routeParams()?.get('cui')?.trim() ||
+        this.routeQueryParams()?.get('cui')?.trim() ||
+        '';
+      if (!cuiParam) {
+        this.handledDeepLink.set(null);
+        return;
+      }
+
+      const tabParam = this.routeQueryParams()?.get('tab')?.trim() || 'res';
+      const token = `${cuiParam}|${tabParam}`;
+      if (this.handledDeepLink() === token) return;
+
+      // Esperar a que la cartera termine de hidratar desde el backend si aún está cargando
+      const projects = this.store.proyectos();
+      if (this.store.loading() && projects.length === 0) return;
+
+      this.handledDeepLink.set(token);
+
+      const normalizedCui = cuiParam.replace(/\D/g, '') || cuiParam;
+      const project = this.store.getProject(normalizedCui);
+      if (project) {
+        this.layout.openDrawer({
+          kind: 'proj',
+          key: project.cui,
+          cui: project.cui,
+          tab: tabParam,
+          label: `Volver a ${project.corto}`,
+        });
+      } else {
+        this.layout.showToast(
+          `El proyecto CUI ${normalizedCui} no está disponible en tu cartera asignada.`,
+          'warning'
+        );
+      }
+
+      // Limpiar la URL para evitar reabrir el drawer si el usuario navega o recarga
+      if (this.routeQueryParams()?.has('cui') || this.routeParams()?.has('cui')) {
+        void this.router.navigate(['/seguimiento/cartera'], { replaceUrl: true });
+      }
+    });
+  }
 
   get anioFiscal(): string {
     return (this.auth.fechaCorte() || '').slice(0, 4) || String(new Date().getFullYear());

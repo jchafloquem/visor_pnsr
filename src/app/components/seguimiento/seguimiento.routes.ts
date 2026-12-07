@@ -41,6 +41,14 @@ export default [
           ),
       },
       {
+        path: 'cartera/:cui',
+        title: 'Proyecto · PNSR',
+        loadComponent: () =>
+          import('./components/cartera/pages/proyectos-page.component').then(
+            (m) => m.ProyectosPageComponent
+          ),
+      },
+      {
         path: 'avance-semanal',
         title: 'Registro semanal · PNSR',
         loadComponent: () =>
