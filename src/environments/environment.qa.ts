@@ -8,5 +8,5 @@ import { crearEnvironment } from './environment.model';
 export const environment = crearEnvironment({
   production: false,
   ambiente: 'QA',
-  sscpiApiUrl: 'https://192.168.74.19/api/v1',
+  sscpiApiUrl: 'http://192.168.74.19/api/v1',
 });
