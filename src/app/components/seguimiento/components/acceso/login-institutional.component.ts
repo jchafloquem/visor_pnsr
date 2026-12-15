@@ -10,7 +10,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SspAuthService } from '../../core/auth/auth.service';
 import { LayoutStore } from '../../core/layout/layout.store';
 import { IconComponent } from '../shared/icons/icon.component';
@@ -26,8 +26,15 @@ import { IconComponent } from '../shared/icons/icon.component';
 export class AuthLoginInstitutionalComponent {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly sspAuth = inject(SspAuthService);
   private readonly layoutStore = inject(LayoutStore);
+
+  constructor() {
+    if (this.sspAuth.isLoggedIn()) {
+      this.navigateAfterAuth();
+    }
+  }
 
   readonly mostrarClave = signal(false);
   readonly loading = signal(false);
@@ -76,6 +83,28 @@ export class AuthLoginInstitutionalComponent {
   private completeLogin(nombre: string, rol: string): void {
     const saludo = rol === 'dir' ? 'Dirección Ejecutiva' : nombre;
     this.layoutStore.showToast(`Bienvenido(a), ${saludo}`);
-    this.router.navigate(['/seguimiento/dashboard']);
+    this.navigateAfterAuth();
+  }
+
+  private navigateAfterAuth(): void {
+    const returnUrl = this.resolveSafeReturnUrl();
+    if (returnUrl) {
+      void this.router.navigateByUrl(returnUrl);
+    } else {
+      void this.router.navigate(['/seguimiento/dashboard']);
+    }
+  }
+
+  private resolveSafeReturnUrl(): string | null {
+    const raw = this.route.snapshot.queryParamMap.get('returnUrl')?.trim();
+    if (
+      raw &&
+      raw.startsWith('/seguimiento/') &&
+      !raw.startsWith('//') &&
+      !raw.startsWith('/seguimiento/acceso')
+    ) {
+      return raw;
+    }
+    return null;
   }
 }
