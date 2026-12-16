@@ -338,23 +338,23 @@ describe('PnsrMapService', () => {
     );
   });
 
-  it('filtra proyectos por código SNIP para mostrarlos en los resultados de búsqueda', () => {
+  it('filtra proyectos por Codigo Unificado para mostrarlos en los resultados de búsqueda', () => {
     service.projects.set([
       {
-        project: { idProyecto: 1, nomProyecto: 'Agua rural', codSnip: '12345' },
+        project: { idProyecto: 1, nomProyecto: 'Agua rural', codigoUnificado: 2225972 },
         lon: -75,
         lat: -12,
         corrected: false,
       },
       {
-        project: { idProyecto: 2, nomProyecto: 'Saneamiento', codSnip: '67890' },
+        project: { idProyecto: 2, nomProyecto: 'Saneamiento', codigoUnificado: 2225973 },
         lon: -74,
         lat: -13,
         corrected: false,
       },
     ]);
 
-    service.setFilters({ search: '12345' });
+    service.setFilters({ search: '2225972' });
 
     expect(service.filteredProjects().map(({ project }) => project.idProyecto)).toEqual([1]);
     expect(service.visibleCount()).toBe(1);
@@ -404,13 +404,18 @@ describe('PnsrMapService', () => {
   it('permite minimizar y restaurar la información del proyecto', () => {
     service.init(map!);
     service.locateProject({
-      project: { idProyecto: 1, nomProyecto: 'Agua rural' },
+      project: { idProyecto: 1, nomProyecto: 'Agua rural', codigoUnificado: 2150534 },
       lon: -75,
       lat: -12,
       corrected: false,
     });
 
     const popup = map!.getOverlays().item(0).getElement()!;
+    expect(popup.textContent).toContain('Codigo Unificado');
+    expect(popup.textContent).toContain('2150534');
+    const carteraLink = popup.querySelector<HTMLAnchorElement>('a.pnsr-popup-cartera')!;
+    expect(carteraLink.getAttribute('href')).toBe('http://192.168.74.12/seguimiento/cartera?cui=2150534');
+    expect(carteraLink.getAttribute('target')).toBe('_blank');
     const minimizeButton = popup.querySelector<HTMLButtonElement>('.pnsr-popup-minimize')!;
     const card = popup.querySelector('.pnsr-popup-card')!;
 

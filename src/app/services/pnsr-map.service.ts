@@ -58,6 +58,7 @@ export interface PnsrFilters {
 
 const PROJECT_SIGNAL_DURATION = 1800;
 const PROJECT_SIGNAL_FRAME_INTERVAL = 50;
+const CARTERA_BASE_URL = 'http://192.168.74.12/seguimiento/cartera';
 
 @Injectable({ providedIn: 'root' })
 export class PnsrMapService {
@@ -118,7 +119,7 @@ export class PnsrMapService {
       const matchesDist = !dist || String(project.dist ?? '').toLowerCase() === dist;
       const matchesAnio = !filters.anio || String(project.anio ?? '') === filters.anio;
       const matchesName = !nameQuery || String(project.nomProyecto ?? '').toLowerCase().includes(nameQuery);
-      const haystack = `${project.nomProyecto ?? ''} ${project.codSnip ?? ''} ${project.codigoUnificado ?? ''}`.toLowerCase();
+      const haystack = `${project.nomProyecto ?? ''} ${project.codigoUnificado ?? ''}`.toLowerCase();
       return matchesDepa && matchesProv && matchesDist && matchesAnio && matchesName && (!search || haystack.includes(search));
     });
   });
@@ -358,6 +359,13 @@ export class PnsrMapService {
     if (!this.popupElement || !this.popup) return;
     const p = positioned.project;
     const name = this.escape(String(p.nomProyecto ?? 'Proyecto sin nombre'));
+    const codigoUnificado = String(p.codigoUnificado ?? '').trim();
+    const carteraUrl = codigoUnificado
+      ? `${CARTERA_BASE_URL}?cui=${encodeURIComponent(codigoUnificado)}`
+      : '';
+    const carteraAction = carteraUrl
+      ? `<div class="pnsr-popup-actions"><a class="pnsr-popup-cartera" href="${this.escape(carteraUrl)}" target="_blank" rel="noopener noreferrer">Ver en Seguimiento</a></div>`
+      : '';
     const locationSource = positioned.locationSource === 'district-centroid'
       ? '<dt>Georreferenciación</dt><dd>Centroide distrital (referencial)</dd>'
       : '';
@@ -367,6 +375,7 @@ export class PnsrMapService {
         <button type="button" class="pnsr-popup-minimize" aria-label="Minimizar información" aria-expanded="true">−</button>
         <strong>${name}</strong>
         <dl>
+          <dt>Codigo Unificado</dt><dd>${this.escape(String(p.codigoUnificado ?? 'No disponible'))}</dd>
           <dt>Unidad ejecutora</dt><dd>${this.escape(String(p.unidadEjecutora ?? 'No disponible'))}</dd>
           <dt>Ubicación</dt><dd>${this.escape([p.depa, p.prov, p.dist, p.ccpp].filter(Boolean).join(' / ') || 'No disponible')}</dd>
           <dt>Año</dt><dd>${this.escape(String(p.anio ?? 'No disponible'))}</dd>
@@ -374,6 +383,7 @@ export class PnsrMapService {
           <dt>Tipo / ámbito</dt><dd>${this.escape([p.tipoProyecto, p.ambito].filter(Boolean).join(' / ') || 'No disponible')}</dd>
           ${locationSource}
         </dl>
+        ${carteraAction}
       </div>`;
     this.popupElement.querySelector('.pnsr-popup-close')?.addEventListener('click', () => this.closePopup(), { once: true });
     const minimizeButton = this.popupElement.querySelector<HTMLButtonElement>('.pnsr-popup-minimize');

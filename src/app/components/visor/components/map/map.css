@@ -127,6 +127,32 @@
   font-weight: 550;
   overflow-wrap: anywhere;
 }
+.pnsr-popup-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 16px 12px;
+}
+.pnsr-popup-cartera {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  border-radius: 10px;
+  background: var(--color-secondary, #48ade5);
+  padding: 7px 12px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+.pnsr-popup-cartera:hover {
+  filter: brightness(.92);
+  transform: translateY(-1px);
+}
+.pnsr-popup-cartera:focus-visible {
+  outline: 2px solid var(--color-secondary, #48ade5);
+  outline-offset: 2px;
+}
 .pnsr-popup-close,
 .pnsr-popup-minimize {
   position: absolute;

@@ -3,7 +3,7 @@ export interface PnsrProject {
   nomProyecto?: string;
   colorHex?: string;
   codSnip?: string;
-  codigoUnificado?: string;
+  codigoUnificado?: number | string;
   unidadEjecutora?: string;
   depa?: string;
   prov?: string;

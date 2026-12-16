@@ -27,12 +27,12 @@
       <span>{{ pnsrMap.invalidCount() }} registros sin coordenadas válidas</span>
     </div>
 
-    <label>Buscar por nombre o código SNIP
+    <label>Buscar por nombre o Codigo Unificado
       <input
         type="search"
         [ngModel]="pnsrMap.filters().search"
         (ngModelChange)="setFilter('search', $event)"
-        placeholder="Nombre o código"
+        placeholder="Nombre o Codigo Unificado"
       >
     </label>
 
@@ -55,7 +55,7 @@
           <li>
             <button type="button" (click)="selectProjectName(item.project.nomProyecto || '')">
               <strong>{{ item.project.nomProyecto || 'Proyecto sin nombre' }}</strong>
-              <span>SNIP {{ item.project.codSnip || item.project.codigoUnificado || 'No disponible' }}</span>
+              <span>Codigo Unificado {{ item.project.codigoUnificado ?? 'No disponible' }}</span>
             </button>
           </li>
         }
@@ -75,7 +75,7 @@
               <li class="pnsr-result">
                 <div class="pnsr-result-info">
                   <strong>{{ item.project.nomProyecto || 'Proyecto sin nombre' }}</strong>
-                  <span>SNIP {{ item.project.codSnip || item.project.codigoUnificado || 'No disponible' }}</span>
+                  <span>Codigo Unificado {{ item.project.codigoUnificado ?? 'No disponible' }}</span>
                 </div>
                 <button
                   type="button"
