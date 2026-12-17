@@ -1,5 +1,8 @@
 import { LayerItem, Section, SubSection } from './geoLayers';
-import { GEOSERVER_WMS_SERVICES } from '../config/cartographic-services.config';
+import {
+  GEOSERVER_WMS_SERVICES,
+  IGP_WMS_SERVICES,
+} from '../config/cartographic-services.config';
 
 /* ------------------------------------------------------------------------- */
 /*  Fábricas declarativas                                                     */
@@ -98,6 +101,78 @@ export const GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER = {
   ...GEOSERVER_WMS_SERVICES.geoperuElNinoFloodSusceptibility,
   visible: false,
   zIndex: 45,
+} as const;
+
+export const IGP_SEISMICITY_WMS_LAYER = {
+  itemId: 'sismos-reportados-igp',
+  title: 'Sismos reportados (IGP)',
+  ...IGP_WMS_SERVICES.seismicity,
+  visible: false,
+  showInLegend: true,
+  zIndex: 46,
+} as const;
+
+export const MTC_AERODROMES_WMS_LAYER = {
+  itemId: 'mtc-aerodromos',
+  title: 'Aeródromos',
+  ...GEOSERVER_WMS_SERVICES.mtcAerodromes,
+  visible: false,
+  showInLegend: true,
+  zIndex: 47,
+} as const;
+
+export const MTC_RAILWAYS_WMS_LAYER = {
+  itemId: 'mtc-red-ferroviaria',
+  title: 'Red ferroviaria',
+  ...GEOSERVER_WMS_SERVICES.mtcRailways,
+  visible: false,
+  showInLegend: true,
+  zIndex: 48,
+} as const;
+
+export const MTC_PORT_TERMINALS_WMS_LAYER = {
+  itemId: 'mtc-terminales-portuarios-embarcaderos',
+  title: 'Terminales portuarios y embarcaderos',
+  ...GEOSERVER_WMS_SERVICES.mtcPortTerminals,
+  visible: false,
+  showInLegend: true,
+  zIndex: 49,
+} as const;
+
+export const MTC_WEIGH_STATIONS_WMS_LAYER = {
+  itemId: 'mtc-estaciones-pesaje',
+  title: 'Estaciones de pesaje',
+  ...GEOSERVER_WMS_SERVICES.mtcWeighStations,
+  visible: false,
+  showInLegend: true,
+  zIndex: 50,
+} as const;
+
+export const GEOPERU_NATIONAL_ROADS_WMS_LAYER = {
+  itemId: 'vias-nacionales',
+  title: 'Red Vial Nacional (jun 2026)',
+  ...GEOSERVER_WMS_SERVICES.geoperuNationalRoads,
+  visible: false,
+  showInLegend: true,
+  zIndex: 51,
+} as const;
+
+export const GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER = {
+  itemId: 'vias-departamentales',
+  title: 'Red Vial Departamental (jun 2026)',
+  ...GEOSERVER_WMS_SERVICES.geoperuDepartmentalRoads,
+  visible: false,
+  showInLegend: true,
+  zIndex: 52,
+} as const;
+
+export const GEOPERU_LOCAL_ROADS_WMS_LAYER = {
+  itemId: 'vias-vecinales',
+  title: 'Red Vial Vecinal (jun 2026)',
+  ...GEOSERVER_WMS_SERVICES.geoperuLocalRoads,
+  visible: false,
+  showInLegend: true,
+  zIndex: 53,
 } as const;
 
 export interface OrtofotoLayerConfig {
@@ -334,6 +409,72 @@ const PANEL_BASE: Section[] = [
           legendUrl: GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.legendUrl,
         }
       ),
+      capa(IGP_SEISMICITY_WMS_LAYER.itemId, IGP_SEISMICITY_WMS_LAYER.title, {
+        visible: IGP_SEISMICITY_WMS_LAYER.visible,
+        showInLegend: IGP_SEISMICITY_WMS_LAYER.showInLegend,
+        serviceUrl: IGP_SEISMICITY_WMS_LAYER.serviceUrl,
+        legendUrl: IGP_SEISMICITY_WMS_LAYER.legendUrl,
+      }),
+    ],
+  },
+  {
+    id: 'ministerioTransportes',
+    title: 'INFRAESTRUCTURA',
+    expanded: false,
+    items: [
+      capa(MTC_AERODROMES_WMS_LAYER.itemId, MTC_AERODROMES_WMS_LAYER.title, {
+        visible: MTC_AERODROMES_WMS_LAYER.visible,
+        showInLegend: MTC_AERODROMES_WMS_LAYER.showInLegend,
+        serviceUrl: MTC_AERODROMES_WMS_LAYER.serviceUrl,
+        legendUrl: MTC_AERODROMES_WMS_LAYER.legendUrl,
+      }),
+      capa(MTC_RAILWAYS_WMS_LAYER.itemId, MTC_RAILWAYS_WMS_LAYER.title, {
+        visible: MTC_RAILWAYS_WMS_LAYER.visible,
+        showInLegend: MTC_RAILWAYS_WMS_LAYER.showInLegend,
+        serviceUrl: MTC_RAILWAYS_WMS_LAYER.serviceUrl,
+        legendUrl: MTC_RAILWAYS_WMS_LAYER.legendUrl,
+      }),
+      capa(MTC_PORT_TERMINALS_WMS_LAYER.itemId, MTC_PORT_TERMINALS_WMS_LAYER.title, {
+        visible: MTC_PORT_TERMINALS_WMS_LAYER.visible,
+        showInLegend: MTC_PORT_TERMINALS_WMS_LAYER.showInLegend,
+        serviceUrl: MTC_PORT_TERMINALS_WMS_LAYER.serviceUrl,
+        legendUrl: MTC_PORT_TERMINALS_WMS_LAYER.legendUrl,
+      }),
+      capa(MTC_WEIGH_STATIONS_WMS_LAYER.itemId, MTC_WEIGH_STATIONS_WMS_LAYER.title, {
+        visible: MTC_WEIGH_STATIONS_WMS_LAYER.visible,
+        showInLegend: MTC_WEIGH_STATIONS_WMS_LAYER.showInLegend,
+        serviceUrl: MTC_WEIGH_STATIONS_WMS_LAYER.serviceUrl,
+        legendUrl: MTC_WEIGH_STATIONS_WMS_LAYER.legendUrl,
+      }),
+    ],
+  },
+  {
+    id: 'viasNacionales',
+    title: 'VIAS NACIONALES',
+    expanded: false,
+    items: [
+      capa(GEOPERU_NATIONAL_ROADS_WMS_LAYER.itemId, GEOPERU_NATIONAL_ROADS_WMS_LAYER.title, {
+        visible: GEOPERU_NATIONAL_ROADS_WMS_LAYER.visible,
+        showInLegend: GEOPERU_NATIONAL_ROADS_WMS_LAYER.showInLegend,
+        serviceUrl: GEOPERU_NATIONAL_ROADS_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_NATIONAL_ROADS_WMS_LAYER.legendUrl,
+      }),
+      capa(
+        GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.itemId,
+        GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.title,
+        {
+          visible: GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.visible,
+          showInLegend: GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.showInLegend,
+          serviceUrl: GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.serviceUrl,
+          legendUrl: GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.legendUrl,
+        }
+      ),
+      capa(GEOPERU_LOCAL_ROADS_WMS_LAYER.itemId, GEOPERU_LOCAL_ROADS_WMS_LAYER.title, {
+        visible: GEOPERU_LOCAL_ROADS_WMS_LAYER.visible,
+        showInLegend: GEOPERU_LOCAL_ROADS_WMS_LAYER.showInLegend,
+        serviceUrl: GEOPERU_LOCAL_ROADS_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_LOCAL_ROADS_WMS_LAYER.legendUrl,
+      }),
     ],
   },
 ];

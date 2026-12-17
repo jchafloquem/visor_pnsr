@@ -41,19 +41,27 @@ src/environments/
 
 | Archivo | Ambiente | Servicios cartográficos |
 |---|---|---|
-| `environment.ts` | **Desarrollo** | ArcGIS REST, GeoServer WMS y mapas base |
-| `environment.qa.ts` | **QA** | ArcGIS REST, GeoServer WMS y mapas base |
-| `environment.prod.ts` | **Producción** | ArcGIS REST, GeoServer WMS y mapas base |
+| `environment.ts` | **Desarrollo** | ArcGIS REST, GeoServer WMS, IGP WMS y mapas base |
+| `environment.qa.ts` | **QA** | ArcGIS REST, GeoServer WMS, IGP WMS y mapas base |
+| `environment.prod.ts` | **Producción** | ArcGIS REST, GeoServer WMS, IGP WMS y mapas base |
 
 Los tres archivos se generan con la fábrica `crearEnvironment()` de
 `src/environments/environment.model.ts`, que centraliza la configuración por
-ambiente. Las URLs de ArcGIS REST y GeoServer WMS están centralizadas
+ambiente. Las URLs de ArcGIS REST, GeoServer WMS e IGP WMS están centralizadas
 en `src/app/config/cartographic-services.config.ts`; las capas WMS se construyen
 con `WmsLayerService` y se registran en el control desde
 `controlCapasConfig.ts`. La capa GeoPerú «Regiones naturales» está dentro de
 «Límites del Perú» y apagada al inicio.
 El servicio GeoPerú de susceptibilidad a inundaciones por lluvias asociadas a
 El Niño está disponible, apagado al inicio, en «Riesgos naturales».
+La capa WMS «Sismos reportados (IGP)» también aparece en «Riesgos naturales»
+y está apagada inicialmente.
+Las capas WMS «Aeródromos», «Red ferroviaria», «Terminales portuarios y
+embarcaderos» y «Estaciones de pesaje» se encuentran en la sección
+«Infraestructura» y están apagadas inicialmente.
+Las capas «Red Vial Nacional (jun 2026)», «Red Vial Departamental (jun 2026)»
+y «Red Vial Vecinal (jun 2026)» están disponibles, apagadas inicialmente, en
+la sección «VIAS NACIONALES».
 Los límites políticos visibles en el mapa se sirven desde GeoServer WMS:
 departamentos, provincias y distritos. ArcGIS REST se conserva para cargar los
 catálogos y consultar geometrías usados por los filtros y las búsquedas

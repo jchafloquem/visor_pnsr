@@ -39,6 +39,7 @@
 }
 
 :host .navbar-brand {
+  flex: 0 1 auto;
   min-width: 0;
   gap: 12px;
 }
@@ -54,49 +55,80 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   white-space: nowrap;
 }
 
-:host .navbar-brand-kicker,
-:host .navbar-context {
+:host .navbar-brand-kicker {
   color: rgb(255 255 255 / 66%);
   font-family: var(--font-mono, 'Courier New', monospace);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
 }
 
 :host .navbar-brand-copy strong {
+  display: block;
   overflow: hidden;
   color: #fff;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-size: 17px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
   text-overflow: ellipsis;
 }
 
 :host .navbar-context {
-  position: absolute;
-  left: 50%;
+  display: flex;
+  flex: 0 1 48%;
+  min-width: 0;
+  align-items: center;
   gap: 9px;
-  transform: translateX(-50%);
-  white-space: nowrap;
+  justify-content: flex-end;
+  color: rgb(255 255 255 / 78%);
 }
 
 :host .navbar-context-dot {
   width: 7px;
   height: 7px;
+  flex: 0 0 7px;
   border-radius: 50%;
   background: var(--map-accent);
   box-shadow: 0 0 12px rgb(72 173 229 / 70%);
 }
 
-@media (max-width: 760px) {
+:host .navbar-context-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-align: right;
+}
+
+:host .navbar-context-copy span,
+:host .navbar-context-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host .navbar-context-copy span {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+:host .navbar-context-copy strong {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.025em;
+}
+
+@media (max-width: 900px) {
   :host .navbar-context {
     display: none;
   }
+}
 
+@media (max-width: 760px) {
   :host .navbar-brand-divider {
     height: 27px;
   }
@@ -106,7 +138,7 @@
   }
 
   :host .navbar-brand-copy strong {
-    font-size: 12px;
+    font-size: 15px;
   }
 }
 
@@ -134,8 +166,7 @@
   }
 
   :host .navbar-brand-copy strong {
-    font-size: 11px;
+    font-size: 14px;
     letter-spacing: 0.06em;
   }
-
 }

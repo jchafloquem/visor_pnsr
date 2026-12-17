@@ -1,8 +1,16 @@
 import {
   GEOPERU_CCPP_WMS_LAYER,
+  GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER,
   GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER,
+  GEOPERU_LOCAL_ROADS_WMS_LAYER,
+  GEOPERU_NATIONAL_ROADS_WMS_LAYER,
   GEOPERU_REGIONS_WMS_LAYER,
+  IGP_SEISMICITY_WMS_LAYER,
   LAYER_PANEL_SECTIONS,
+  MTC_AERODROMES_WMS_LAYER,
+  MTC_PORT_TERMINALS_WMS_LAYER,
+  MTC_RAILWAYS_WMS_LAYER,
+  MTC_WEIGH_STATIONS_WMS_LAYER,
   ORTOFOTOS_LAYER_CONFIGS,
   PERU_LIMITS_LAYER_CONFIGS,
 } from './controlCapasConfig';
@@ -72,6 +80,8 @@ describe('controlCapasConfig · estructura del panel', () => {
       'ortofotos',
       'limitesPeru',
       'riesgosNaturales',
+      'ministerioTransportes',
+      'viasNacionales',
     ]);
   });
 
@@ -98,6 +108,14 @@ describe('controlCapasConfig · coherencia con los servicios del mapa', () => {
       GEOPERU_CCPP_WMS_LAYER.itemId,
       GEOPERU_REGIONS_WMS_LAYER.itemId,
       GEOPERU_EL_NINO_FLOOD_SUSCEPTIBILITY_WMS_LAYER.itemId,
+      IGP_SEISMICITY_WMS_LAYER.itemId,
+      MTC_AERODROMES_WMS_LAYER.itemId,
+      MTC_RAILWAYS_WMS_LAYER.itemId,
+      MTC_PORT_TERMINALS_WMS_LAYER.itemId,
+      MTC_WEIGH_STATIONS_WMS_LAYER.itemId,
+      GEOPERU_NATIONAL_ROADS_WMS_LAYER.itemId,
+      GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.itemId,
+      GEOPERU_LOCAL_ROADS_WMS_LAYER.itemId,
     ]);
     expect(capasDelPanel().every(layer => idsServicios.has(layer.id))).toBe(true);
     expect(PERU_LIMITS_LAYER_CONFIGS).toHaveLength(3);
@@ -162,6 +180,219 @@ describe('controlCapasConfig · coherencia con los servicios del mapa', () => {
         serviceUrl:
           'https://espacialg.geoperu.gob.pe/geoserver/geoperu/peru_inundacion_elnino_group_/wms',
         layerName: 'peru_inundacion_elnino_group_',
+        serverType: 'geoserver',
+      })
+    );
+  });
+
+  it('registra los sismos reportados por el IGP en riesgos naturales', () => {
+    const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'riesgosNaturales');
+    const seismicityLayer = section?.items.find(
+      item => item.id === IGP_SEISMICITY_WMS_LAYER.itemId
+    );
+
+    expect(section?.title).toBe('RIESGOS NATURALES');
+    expect(seismicityLayer).toEqual(
+      expect.objectContaining({
+        id: IGP_SEISMICITY_WMS_LAYER.itemId,
+        label: IGP_SEISMICITY_WMS_LAYER.title,
+        visible: false,
+        showInLegend: true,
+        serviceUrl: IGP_SEISMICITY_WMS_LAYER.serviceUrl,
+        legendUrl: IGP_SEISMICITY_WMS_LAYER.legendUrl,
+      })
+    );
+    expect(IGP_SEISMICITY_WMS_LAYER).toEqual(
+      expect.objectContaining({
+        serviceUrl:
+          'https://ide.igp.gob.pe/arcgis/services/monitoreocensis/Sismicidad/MapServer/WMSServer',
+        layerName: '0',
+        serverType: 'mapserver',
+      })
+    );
+  });
+
+  it('registra aeródromos en la sección de infraestructura', () => {
+    const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'ministerioTransportes');
+    const aerodromesLayer = section?.items.find(
+      item => item.id === MTC_AERODROMES_WMS_LAYER.itemId
+    );
+
+    expect(section?.title).toBe('INFRAESTRUCTURA');
+    expect(aerodromesLayer).toEqual(
+      expect.objectContaining({
+        id: MTC_AERODROMES_WMS_LAYER.itemId,
+        label: MTC_AERODROMES_WMS_LAYER.title,
+        visible: false,
+        showInLegend: true,
+        serviceUrl: MTC_AERODROMES_WMS_LAYER.serviceUrl,
+        legendUrl: MTC_AERODROMES_WMS_LAYER.legendUrl,
+      })
+    );
+    expect(MTC_AERODROMES_WMS_LAYER).toEqual(
+      expect.objectContaining({
+        serviceUrl:
+          'https://espacialg.geoperu.gob.pe/geoserver/subsistemas/20261019092717___aerodromo_jun26/wms',
+        layerName: '20261019092717___aerodromo_jun26',
+        serverType: 'geoserver',
+      })
+    );
+  });
+
+  it('registra la red ferroviaria en la sección de infraestructura', () => {
+    const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'ministerioTransportes');
+    const railwaysLayer = section?.items.find(
+      item => item.id === MTC_RAILWAYS_WMS_LAYER.itemId
+    );
+
+    expect(section?.title).toBe('INFRAESTRUCTURA');
+    expect(railwaysLayer).toEqual(
+      expect.objectContaining({
+        id: MTC_RAILWAYS_WMS_LAYER.itemId,
+        label: MTC_RAILWAYS_WMS_LAYER.title,
+        visible: false,
+        showInLegend: true,
+        serviceUrl: MTC_RAILWAYS_WMS_LAYER.serviceUrl,
+        legendUrl: MTC_RAILWAYS_WMS_LAYER.legendUrl,
+      })
+    );
+    expect(MTC_RAILWAYS_WMS_LAYER).toEqual(
+      expect.objectContaining({
+        serviceUrl:
+          'https://espacialg.geoperu.gob.pe/geoserver/subsistemas/20261019100801___red_ferroviaria_jun26/wms',
+        layerName: '20261019100801___red_ferroviaria_jun26',
+        serverType: 'geoserver',
+      })
+    );
+  });
+
+  it('registra terminales portuarios y embarcaderos en infraestructura', () => {
+    const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'ministerioTransportes');
+    const terminalsLayer = section?.items.find(
+      item => item.id === MTC_PORT_TERMINALS_WMS_LAYER.itemId
+    );
+
+    expect(section?.title).toBe('INFRAESTRUCTURA');
+    expect(terminalsLayer).toEqual(
+      expect.objectContaining({
+        id: MTC_PORT_TERMINALS_WMS_LAYER.itemId,
+        label: MTC_PORT_TERMINALS_WMS_LAYER.title,
+        visible: false,
+        showInLegend: true,
+        serviceUrl: MTC_PORT_TERMINALS_WMS_LAYER.serviceUrl,
+        legendUrl: MTC_PORT_TERMINALS_WMS_LAYER.legendUrl,
+      })
+    );
+    expect(MTC_PORT_TERMINALS_WMS_LAYER).toEqual(
+      expect.objectContaining({
+        serviceUrl:
+          'https://espacialg.geoperu.gob.pe/geoserver/subsistemas/20261019114555___term_port_emb_jun26/wms',
+        layerName: '20261019114555___term_port_emb_jun26',
+        serverType: 'geoserver',
+      })
+    );
+  });
+
+  it('registra estaciones de pesaje en infraestructura', () => {
+    const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'ministerioTransportes');
+    const weighStationsLayer = section?.items.find(
+      item => item.id === MTC_WEIGH_STATIONS_WMS_LAYER.itemId
+    );
+
+    expect(section?.title).toBe('INFRAESTRUCTURA');
+    expect(weighStationsLayer).toEqual(
+      expect.objectContaining({
+        id: MTC_WEIGH_STATIONS_WMS_LAYER.itemId,
+        label: MTC_WEIGH_STATIONS_WMS_LAYER.title,
+        visible: false,
+        showInLegend: true,
+        serviceUrl: MTC_WEIGH_STATIONS_WMS_LAYER.serviceUrl,
+        legendUrl: MTC_WEIGH_STATIONS_WMS_LAYER.legendUrl,
+      })
+    );
+    expect(MTC_WEIGH_STATIONS_WMS_LAYER).toEqual(
+      expect.objectContaining({
+        serviceUrl:
+          'https://espacialg.geoperu.gob.pe/geoserver/subsistemas/20261019122723___pesaje_jun26/wms',
+        layerName: '20261019122723___pesaje_jun26',
+        serverType: 'geoserver',
+      })
+    );
+  });
+
+  it('registra la Red Vial Nacional en su sección', () => {
+    const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'viasNacionales');
+    const roadsLayer = section?.items.find(
+      item => item.id === GEOPERU_NATIONAL_ROADS_WMS_LAYER.itemId
+    );
+
+    expect(section?.title).toBe('VIAS NACIONALES');
+    expect(roadsLayer).toEqual(
+      expect.objectContaining({
+        id: GEOPERU_NATIONAL_ROADS_WMS_LAYER.itemId,
+        label: GEOPERU_NATIONAL_ROADS_WMS_LAYER.title,
+        visible: false,
+        showInLegend: true,
+        serviceUrl: GEOPERU_NATIONAL_ROADS_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_NATIONAL_ROADS_WMS_LAYER.legendUrl,
+      })
+    );
+    expect(GEOPERU_NATIONAL_ROADS_WMS_LAYER).toEqual(
+      expect.objectContaining({
+        serviceUrl: 'https://espacialg.geoperu.gob.pe/geoserver/geoperu/rv_nacional/wms',
+        layerName: 'rv_nacional',
+        serverType: 'geoserver',
+      })
+    );
+  });
+
+  it('registra la Red Vial Departamental en la sección VIAS NACIONALES', () => {
+    const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'viasNacionales');
+    const roadsLayer = section?.items.find(
+      item => item.id === GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.itemId
+    );
+
+    expect(section?.title).toBe('VIAS NACIONALES');
+    expect(roadsLayer).toEqual(
+      expect.objectContaining({
+        id: GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.itemId,
+        label: GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.title,
+        visible: false,
+        showInLegend: true,
+        serviceUrl: GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER.legendUrl,
+      })
+    );
+    expect(GEOPERU_DEPARTMENTAL_ROADS_WMS_LAYER).toEqual(
+      expect.objectContaining({
+        serviceUrl: 'https://espacialg.geoperu.gob.pe/geoserver/geoperu/rv_departamental/wms',
+        layerName: 'rv_departamental',
+        serverType: 'geoserver',
+      })
+    );
+  });
+
+  it('registra la Red Vial Vecinal en la sección VIAS NACIONALES', () => {
+    const section = LAYER_PANEL_SECTIONS.find(item => item.id === 'viasNacionales');
+    const roadsLayer = section?.items.find(
+      item => item.id === GEOPERU_LOCAL_ROADS_WMS_LAYER.itemId
+    );
+
+    expect(section?.title).toBe('VIAS NACIONALES');
+    expect(roadsLayer).toEqual(
+      expect.objectContaining({
+        id: GEOPERU_LOCAL_ROADS_WMS_LAYER.itemId,
+        label: GEOPERU_LOCAL_ROADS_WMS_LAYER.title,
+        visible: false,
+        showInLegend: true,
+        serviceUrl: GEOPERU_LOCAL_ROADS_WMS_LAYER.serviceUrl,
+        legendUrl: GEOPERU_LOCAL_ROADS_WMS_LAYER.legendUrl,
+      })
+    );
+    expect(GEOPERU_LOCAL_ROADS_WMS_LAYER).toEqual(
+      expect.objectContaining({
+        serviceUrl: 'https://espacialg.geoperu.gob.pe/geoserver/geoperu/rv_vecinal/wms',
+        layerName: 'rv_vecinal',
         serverType: 'geoserver',
       })
     );
