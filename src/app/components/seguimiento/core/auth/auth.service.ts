@@ -70,7 +70,9 @@ export class SspAuthService {
   });
 
   constructor() {
-    if (this.accessToken() && this.isLoggedIn() && this.http) {
+    if (!this.accessToken() && this.isLoggedIn()) {
+      this.clearLocalSession();
+    } else if (this.accessToken() && this.isLoggedIn() && this.http) {
       this.loadMe().subscribe();
     }
   }
