@@ -52,7 +52,7 @@ export interface PnsrFilters {
   prov: string;
   dist: string;
   anio: string;
-  nomProyecto: string;
+  nivelRiesgo: string;
   search: string;
 }
 
@@ -103,7 +103,7 @@ export class PnsrMapService {
     prov: '',
     dist: '',
     anio: '',
-    nomProyecto: '',
+    nivelRiesgo: '',
     search: '',
   });
   readonly filteredProjects = computed(() => {
@@ -112,15 +112,17 @@ export class PnsrMapService {
     const depa = filters.depa.toLowerCase();
     const prov = filters.prov.toLowerCase();
     const dist = filters.dist.toLowerCase();
-    const nameQuery = filters.nomProyecto.trim().toLowerCase();
+    const nivelRiesgo = filters.nivelRiesgo.trim().toLocaleLowerCase('es');
     return this.projects().filter(({ project }) => {
       const matchesDepa = !depa || String(project.depa ?? '').toLowerCase() === depa;
       const matchesProv = !prov || String(project.prov ?? '').toLowerCase() === prov;
       const matchesDist = !dist || String(project.dist ?? '').toLowerCase() === dist;
       const matchesAnio = !filters.anio || String(project.anio ?? '') === filters.anio;
-      const matchesName = !nameQuery || String(project.nomProyecto ?? '').toLowerCase().includes(nameQuery);
-      const haystack = `${project.nomProyecto ?? ''} ${project.codigoUnificado ?? ''}`.toLowerCase();
-      return matchesDepa && matchesProv && matchesDist && matchesAnio && matchesName && (!search || haystack.includes(search));
+      const matchesRiskLevel = !nivelRiesgo
+        || String(project.riesgo?.nivelRiesgo ?? '').trim().toLocaleLowerCase('es') === nivelRiesgo;
+      const haystack = `${project.nomProyecto ?? ''} ${project.codigoUnificado ?? ''} ${project.ccpp ?? ''}`.toLowerCase();
+      return matchesDepa && matchesProv && matchesDist && matchesAnio && matchesRiskLevel
+        && (!search || haystack.includes(search));
     });
   });
   readonly visibleCount = computed(() => this.filteredProjects().length);
@@ -310,7 +312,7 @@ export class PnsrMapService {
     this.invalidCount.set(0);
     this.estimatedCount.set(0);
     this.geocodingError.set(null);
-    this.filters.set({ depa: '', prov: '', dist: '', anio: '', nomProyecto: '', search: '' });
+    this.filters.set({ depa: '', prov: '', dist: '', anio: '', nivelRiesgo: '', search: '' });
     this.closePopup();
   }
 

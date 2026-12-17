@@ -223,7 +223,7 @@ describe('PnsrMapService', () => {
       prov: '',
       dist: '',
       anio: '',
-      nomProyecto: '',
+      nivelRiesgo: '',
       search: '',
     });
   });
@@ -338,20 +338,11 @@ describe('PnsrMapService', () => {
     );
   });
 
-  it('filtra proyectos por Codigo Unificado para mostrarlos en los resultados de búsqueda', () => {
+  it('filtra por Codigo Unificado y por nivel de riesgo', () => {
     service.projects.set([
-      {
-        project: { idProyecto: 1, nomProyecto: 'Agua rural', codigoUnificado: 2225972 },
-        lon: -75,
-        lat: -12,
-        corrected: false,
-      },
-      {
-        project: { idProyecto: 2, nomProyecto: 'Saneamiento', codigoUnificado: 2225973 },
-        lon: -74,
-        lat: -13,
-        corrected: false,
-      },
+      { project: { idProyecto: 1, nomProyecto: 'Agua rural', codigoUnificado: 2225972, riesgo: { nivelRiesgo: 'SIN_RIESGO' } }, lon: -75, lat: -12, corrected: false },
+      { project: { idProyecto: 2, nomProyecto: 'Saneamiento', codigoUnificado: 2225973, riesgo: { nivelRiesgo: 'ALTO' } }, lon: -74, lat: -13, corrected: false },
+      { project: { idProyecto: 3, nomProyecto: 'Agua rural', codigoUnificado: 2225974, ccpp: 'CUCHUPAMPA,MARCOS', riesgo: { nivelRiesgo: 'SIN_RIESGO' } }, lon: -73, lat: -14, corrected: false },
     ]);
 
     service.setFilters({ search: '2225972' });
@@ -359,10 +350,18 @@ describe('PnsrMapService', () => {
     expect(service.filteredProjects().map(({ project }) => project.idProyecto)).toEqual([1]);
     expect(service.visibleCount()).toBe(1);
 
-    service.setFilters({ search: '', nomProyecto: 'agua' });
+    service.setFilters({ search: 'cuchu' });
 
-    expect(service.filteredProjects().map(({ project }) => project.idProyecto)).toEqual([1]);
-    expect(service.visibleCount()).toBe(1);
+    expect(service.filteredProjects().map(({ project }) => project.idProyecto)).toEqual([3]);
+
+    service.setFilters({ search: 'CUCHUPAMPA,MARCOS' });
+
+    expect(service.filteredProjects().map(({ project }) => project.idProyecto)).toEqual([3]);
+
+    service.setFilters({ search: '', nivelRiesgo: 'sin_riesgo' });
+
+    expect(service.filteredProjects().map(({ project }) => project.idProyecto)).toEqual([1, 3]);
+    expect(service.visibleCount()).toBe(2);
     service.clear();
   });
 

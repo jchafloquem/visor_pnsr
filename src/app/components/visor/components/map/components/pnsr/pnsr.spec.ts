@@ -13,13 +13,13 @@ describe('PnsrComponent', () => {
       prov: '',
       dist: '',
       anio: '',
-      nomProyecto: '',
+      nivelRiesgo: '',
       search: '',
     });
     const projects = signal<PnsrPositionedProject[]>([
-      { project: { idProyecto: 1, depa: 'LIMA', prov: 'LIMA', dist: 'MIRAFLORES' }, lon: -77, lat: -12, corrected: false },
-      { project: { idProyecto: 2, depa: 'LIMA', prov: 'HUAROCHIRI', dist: 'MATUCANA' }, lon: -76, lat: -12, corrected: false },
-      { project: { idProyecto: 3, depa: 'CUSCO', prov: 'CUSCO', dist: 'WANCHAQ' }, lon: -72, lat: -13, corrected: false },
+      { project: { idProyecto: 1, depa: 'LIMA', prov: 'LIMA', dist: 'MIRAFLORES', riesgo: { nivelRiesgo: 'SIN_RIESGO' } }, lon: -77, lat: -12, corrected: false },
+      { project: { idProyecto: 2, depa: 'LIMA', prov: 'HUAROCHIRI', dist: 'MATUCANA', riesgo: { nivelRiesgo: 'ALTO' } }, lon: -76, lat: -12, corrected: false },
+      { project: { idProyecto: 3, depa: 'CUSCO', prov: 'CUSCO', dist: 'WANCHAQ', riesgo: { nivelRiesgo: 'SIN_RIESGO' } }, lon: -72, lat: -13, corrected: false },
       { project: { idProyecto: 4, depa: 'CUSCO', prov: 'ANTA', dist: 'ANTA' }, lon: -72, lat: -13, corrected: false },
     ]);
     const pnsrMap = {
@@ -62,6 +62,10 @@ describe('PnsrComponent', () => {
     expect(filters()).toEqual(expect.objectContaining({ depa: 'CUSCO', prov: '', dist: '' }));
     expect(component.provinces()).toEqual(['ANTA', 'CUSCO']);
     expect(component.districts()).toEqual(['ANTA', 'WANCHAQ']);
+
+    expect(component.riskLevels()).toEqual(['ALTO', 'SIN_RIESGO']);
+    component.setFilter('nivelRiesgo', 'SIN_RIESGO');
+    expect(filters()).toEqual(expect.objectContaining({ nivelRiesgo: 'SIN_RIESGO' }));
 
     TestBed.resetTestingModule();
   });
