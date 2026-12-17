@@ -202,11 +202,21 @@ export function mapHydratedBundleToSnapshot(
         }
       }
     }
+    const globales = bundle.parametros?.parametrosGlobales ?? [];
+    const findGlobalNum = (clave: string, fallback: number): number => {
+      const found = globales.find((g) => g.clave.toLowerCase() === clave.toLowerCase());
+      if (!found) return fallback;
+      const parsed = Number(found.valor);
+      return Number.isFinite(parsed) ? parsed : fallback;
+    };
+
     partial.parametros = {
       P,
       I,
       cBaja: escalas?.umbralVigente?.corteBajaMax ?? ctx.baseParams.cBaja,
       cAlta: escalas?.umbralVigente?.corteAltaMin ?? ctx.baseParams.cAlta,
+      atrPct: findGlobalNum('proyeccion.umbral_obra_atrasada_pct', ctx.baseParams.atrPct ?? 80),
+      dfPct: findGlobalNum('seguimiento.desfase_fis_fin_pct', ctx.baseParams.dfPct ?? 15),
       dias,
       exc,
       cats: cats?.length ? cats.map((c) => c.descripcion) : ctx.baseParams.cats,
@@ -222,7 +232,7 @@ export function mapHydratedBundleToSnapshot(
         fm: pr.fechaMeta,
         sust: pr.sustento,
         desde: pr.fechaInicioVigencia,
-        u: '',
+        u: pr.usuarioRegistro ?? '',
       };
     }
     partial.priorizados = priMap;
@@ -273,7 +283,16 @@ export function mapHydratedBundleToSnapshot(
         corto: p.corto || p.nombre,
         nombre: p.nombre,
         uo,
+        sub:
+          (p.subunidad === 'E' || p.subunidad === 'EP' || p.subunidad === '*'
+            ? p.subunidad
+            : uo !== 'UTP'
+              ? '*'
+              : p.etapa === 'Ficha técnica' || p.etapa === 'Expediente técnico'
+                ? 'E'
+                : 'EP'),
         etapa: (p.etapa as EtapaProyecto) || 'Ejecución de obra',
+        etc: p.etapa || 'Ejecución de obra',
         mod: (p.mod as ModalidadProyecto) || 'Contrata',
         dep: p.dep ?? '',
         prov: p.prov ?? '',
@@ -288,9 +307,12 @@ export function mapHydratedBundleToSnapshot(
         prog: p.prog ?? null,
         culm: p.culm,
         estado: (p.estado as EstadoProyecto) || 'En ejecución',
+        par: Boolean(p.paralizada) || /paralizada/i.test(p.estadoObra || p.estado || ''),
+        eo: p.estadoObra || (/paralizada/i.test(p.estado || '') ? 'Paralizada' : ''),
         benef: p.benef ?? 0,
         hitos,
         asig: p.asig ?? '',
+        asigV: p.asigV ?? '',
         ssp,
         contrato,
         pres: {
@@ -301,7 +323,8 @@ export function mapHydratedBundleToSnapshot(
           dev: p.dev,
         },
         finObra: p.finObra ?? contrato.fin ?? '',
-        prev: 0,
+        prev: p.proyeccionFinAnio ?? 0,
+        saldo: Boolean(p.esSaldoObra),
         deficit: p.deficitEstimado ?? 0,
         inv: p.costoInversion ?? 0,
         conex: p.conex ?? 0,
@@ -309,6 +332,10 @@ export function mapHydratedBundleToSnapshot(
         hist,
         pri: px ? px.tipo : p.pri,
         priX: px,
+        fuentePresupuesto: p.fuentePresupuesto ?? null,
+        fechaActualizacionPresupuesto: p.fechaActualizacionPresupuesto ?? null,
+        fuenteCurvaS: p.fuenteCurvaS ?? null,
+        fechaActualizacionCurvaS: p.fechaActualizacionCurvaS ?? null,
       };
     });
   }
@@ -319,10 +346,17 @@ export function mapHydratedBundleToSnapshot(
       if (s.ultimaFecha) {
         segMap[s.cui] = {
           f: s.ultimaFecha,
-          u: '',
+          u: s.usuario ?? '',
           fis: s.fisRegistrado ?? s.fisSsp ?? null,
           det: s.detalle ?? '',
-          ev: '',
+          ev: s.evidencia ?? '',
+          valEstado:
+            s.valEstado === 'validado' || s.valEstado === 'observado' || s.valEstado === 'pendiente'
+              ? s.valEstado
+              : undefined,
+          valUsuario: s.valUsuario ?? undefined,
+          valFecha: s.valFecha ?? undefined,
+          valObs: s.valObs ?? undefined,
         };
       }
     }
@@ -336,7 +370,7 @@ export function mapHydratedBundleToSnapshot(
         codigo: r.codigo,
         version: r.version,
         cui: r.cui,
-        hito: '',
+        hito: r.hito ?? '',
         comp: 'General',
         cats: r.cats,
         origen: 'Seguimiento semanal',
@@ -348,17 +382,17 @@ export function mapHydratedBundleToSnapshot(
         i: r.i as ImpactoLabel,
         estado: (r.estado as RiesgoSsp['estado']) || 'Identificado',
         estrategia: 'Mitigar',
-        resp: '',
-        flim: '',
+        resp: r.resp ?? '',
+        flim: r.flim ?? '',
         acc: [],
         hist: [],
         creado: '',
-        por: '',
+        por: r.usuarioRegistro ?? '',
         act: '',
         actF: '',
         val: (r.val as RiesgoSsp['val']) ?? '',
-        valBy: '',
-        valF: '',
+        valBy: r.valUsuario ?? '',
+        valF: r.valFecha ?? '',
         obs: '',
       })
     );
@@ -378,7 +412,7 @@ export function mapHydratedBundleToSnapshot(
         f: c.f,
         est: c.est,
         ev: c.archivoIds.length ? `Archivo #${c.archivoIds[0]}` : '',
-        por: '',
+        por: c.usuarioRegistro ?? '',
         fr: c.fechaRegistro,
       })
     );

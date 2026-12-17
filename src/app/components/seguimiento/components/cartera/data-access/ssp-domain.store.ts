@@ -225,6 +225,12 @@ export class SspDomainStore {
               fis: pt.fis,
               fin: pt.fin,
             })),
+            fuentePresupuesto: ficha.resumen?.fuentePresupuesto ?? p.fuentePresupuesto ?? null,
+            fechaActualizacionPresupuesto:
+              ficha.resumen?.fechaActualizacionPresupuesto ?? p.fechaActualizacionPresupuesto ?? null,
+            fuenteCurvaS: ficha.resumen?.fuenteCurvaS ?? p.fuenteCurvaS ?? null,
+            fechaActualizacionCurvaS:
+              ficha.resumen?.fechaActualizacionCurvaS ?? p.fechaActualizacionCurvaS ?? null,
           };
         })
       );

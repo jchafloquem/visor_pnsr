@@ -1,129 +1,170 @@
 @if (store.loadError()) {
-  <div
-    role="alert"
-    class="bg-risk-high-bg border border-risk-high/40 text-risk-high-text rounded-xl px-4 py-3 flex items-center justify-between gap-3 flex-wrap text-[13px]"
-  >
-    <span><b>No se pudo cargar la cartera del servidor:</b> {{ store.loadError() }}</span>
+  <app-ssp-alert-banner tone="danger" title="No se pudo cargar la cartera del servidor:">
+    {{ store.loadError() }}
     <button
+      alert-actions
       type="button"
-      class="py-1.5 px-3 rounded-lg bg-risk-high text-white font-semibold border-0 cursor-pointer hover:opacity-90"
+      class="btn-primario btn-peligro btn-chico"
       (click)="store.refreshFromBackend()"
     >
       Reintentar
     </button>
-  </div>
+  </app-ssp-alert-banner>
 } @else if (store.loading()) {
-  <div class="bg-azul-soft border border-azul-institucional/25 text-azul-institucional-dark rounded-xl px-4 py-2.5 text-[13px] font-medium">
+  <app-ssp-alert-banner tone="info">
     Cargando cartera de proyectos actualizada…
-  </div>
+  </app-ssp-alert-banner>
 }
 
-<!-- Hero (.hero) -->
-<section
-  class="bg-azul-soft border border-border-base rounded-2xl overflow-hidden flex flex-wrap items-stretch shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
->
-  <div
-    class="flex-[1_1_300px] py-6 px-7 bg-surface-card border-l-[6px] border-l-azul-institucional flex flex-col justify-center gap-2"
-  >
-    <div class="text-[12px] text-ink-muted">Inicio · corte al {{ formatDate(corte) }}</div>
-    <h1 class="m-0 text-[30px] leading-[1.15] font-bold tracking-[-0.02em] text-rojo-nacional">
-      {{ greeting() }}
-    </h1>
-    <div class="text-[13px] text-ink-muted">
-      @if (auth.isDirector()) {
-        Esta es la situación de la cartera del PNSR.
-      } @else {
-        {{ auth.currentUser().cargo }} · {{ auth.currentUser().sub }}
-      }
-    </div>
-    <div class="flex gap-5 flex-wrap mt-2 pt-3 border-t border-border-base">
-      <div class="text-[12px] text-ink-muted">
-        <b class="block text-[22px] text-azul-institucional leading-[1.1]">
-          <app-count-up [value]="pendingItems().length" />
-        </b>
-        {{ auth.isDirector() ? 'compromisos abiertos' : 'pendientes' }}
+<!-- v25 Inicio Dual por rol: Mis proyectos (reg/coord) o Tablero Ejecutivo A/B/C (DE/UPP/Jefe/Admin/Lec) -->
+@if (auth.isRegistrador()) {
+  <section class="rounded-2xl border border-border-base bg-surface-card p-4 md:p-5 shadow-xs flex flex-col gap-3.5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base md:text-lg font-bold text-gris-estructura m-0">
+          {{ auth.isCoord() ? 'Supervisión de mi subunidad' : 'Mis proyectos asignados' }}
+        </h2>
+        <p class="text-xs text-ink-muted m-0">
+          {{ misProjects().length }} proyectos a cargo · {{ v25.pendingValidarCount() }} pendientes por validar · {{ misSinSegCount() }} sin avance semanal
+        </p>
       </div>
-      <div class="text-[12px] text-ink-muted">
-        <b class="block text-[22px] text-risk-high-text leading-[1.1]">
-          <app-count-up [value]="criticalVisibleAlertsCount()" />
-        </b>
-        alertas críticas
-      </div>
-      <div class="text-[12px] text-ink-muted">
-        <b class="block text-[22px] text-risk-mid-text leading-[1.1]">
-          <app-count-up [value]="prioritizedCompromisosCount()" />
-        </b>
-        priorizados
-      </div>
-    </div>
-  </div>
-  <div class="flex-[2.2_1_520px] min-w-0 flex items-center justify-center bg-azul-soft">
-    <img
-      src="assets/images/banner_seguimiento.jpg"
-      alt="Vivienda: Hagamos que suceda. Familias rurales con acceso a agua segura."
-      class="w-full h-full object-cover object-center block"
-    />
-  </div>
-</section>
-
-<!-- Chips de priorización y unidad -->
-<div class="flex flex-col gap-2.5">
-  <div class="flex gap-1.5 flex-wrap" role="group" aria-label="Priorización">
-    @for (opt of priOptions; track opt.value) {
-      <button
-        type="button"
-        class="py-1.5 px-3 rounded-full border text-[12.5px] font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
-        [class.bg-azul-institucional]="store.priFilter() === opt.value && !opt.value"
-        [class.border-azul-institucional]="store.priFilter() === opt.value && !opt.value"
-        [class.bg-risk-mid]="store.priFilter() === opt.value && !!opt.value"
-        [class.border-risk-mid]="store.priFilter() === opt.value && !!opt.value"
-        [class.text-white]="store.priFilter() === opt.value"
-        [class.bg-surface-card]="store.priFilter() !== opt.value"
-        [class.border-border-base]="store.priFilter() !== opt.value"
-        [class.text-ink-muted]="store.priFilter() !== opt.value"
-        (click)="store.priFilter.set(opt.value)"
-      >
-        @if (opt.value === 'todos') {
-          <app-icon name="star" [size]="13" />
-        }
-        {{ opt.label }}
-      </button>
-    }
-  </div>
-
-  @if (!auth.isRegistrador()) {
-    <div class="flex gap-1.5 flex-wrap" role="group" aria-label="Unidad">
-      <button
-        type="button"
-        class="py-1.5 px-3 rounded-full border text-[12.5px] font-semibold cursor-pointer transition-colors"
-        [class.bg-azul-institucional]="store.uoFilter() === ''"
-        [class.border-azul-institucional]="store.uoFilter() === ''"
-        [class.text-white]="store.uoFilter() === ''"
-        [class.bg-surface-card]="store.uoFilter() !== ''"
-        [class.border-border-base]="store.uoFilter() !== ''"
-        [class.text-ink-muted]="store.uoFilter() !== ''"
-        (click)="store.uoFilter.set('')"
-      >
-        Todas las unidades
-      </button>
-      @for (u of unidades; track u) {
+      <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="py-1.5 px-3 rounded-full border text-[12.5px] font-semibold cursor-pointer transition-colors"
-          [class.bg-azul-institucional]="store.uoFilter() === u"
-          [class.border-azul-institucional]="store.uoFilter() === u"
-          [class.text-white]="store.uoFilter() === u"
-          [class.bg-surface-card]="store.uoFilter() !== u"
-          [class.border-border-base]="store.uoFilter() !== u"
-          [class.text-ink-muted]="store.uoFilter() !== u"
-          (click)="store.uoFilter.set(u)"
+          (click)="misFilter.set('all')"
+          [class]="misFilter() === 'all' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'"
         >
-          {{ auth.formatAreaLabel(u) }}
+          Todos ({{ misProjects().length }})
         </button>
+        <button
+          type="button"
+          (click)="misFilter.set('sinSeg')"
+          [class]="misFilter() === 'sinSeg' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'"
+        >
+          Sin avance ({{ misSinSegCount() }})
+        </button>
+        <button
+          type="button"
+          (click)="misFilter.set('riesgo')"
+          [class]="misFilter() === 'riesgo' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'"
+        >
+          Con riesgo alto
+        </button>
+      </div>
+    </div>
+
+    <input
+      type="search"
+      [ngModel]="misSearch()"
+      (ngModelChange)="misSearch.set($event)"
+      placeholder="Buscar en mis proyectos por CUI, nombre o región..."
+      class="w-full rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura"
+    />
+
+    <div class="flex flex-col gap-2">
+      @for (p of filteredMisProjects().slice(0, 20); track p.cui) {
+        <div class="rounded-xl border border-border-base bg-surface-bg p-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+              <span class="etiqueta etiqueta-info">{{ p.cui }}</span>
+              <span class="etiqueta etiqueta-neutra">{{ p.uo }}</span>
+              @if (p.par) {
+                <span class="etiqueta etiqueta-alta">Paralizada</span>
+              }
+            </div>
+            <p class="text-xs font-bold text-gris-estructura m-0 line-clamp-2 leading-snug" [title]="p.nombre || p.corto">{{ p.nombre || p.corto }}</p>
+            <span class="text-[11px] text-ink-muted">{{ p.dep }} · Avance físico: {{ p.fis !== null ? p.fis + '%' : '—' }}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            @if (v25.isMyRegProject(p)) {
+              <button
+                type="button"
+                (click)="layout.openDrawer({ kind: 'seg', key: p.cui, label: 'Registro semanal', cui: p.cui })"
+                class="btn-primario btn-chico"
+              >
+                Registrar avance
+              </button>
+              <button
+                type="button"
+                (click)="layout.openDrawer({ kind: 'men', key: p.cui, label: 'Proyección mensual', cui: p.cui })"
+                class="btn-primario btn-secundario btn-chico"
+              >
+                Proyección
+              </button>
+            }
+            <button
+              type="button"
+              (click)="layout.openDrawer({ kind: 'proj', key: p.cui, label: 'Proyecto ' + p.cui, cui: p.cui })"
+              class="btn-primario btn-secundario btn-chico"
+            >
+              Ver ficha
+            </button>
+          </div>
+        </div>
+      } @empty {
+        <p class="text-xs text-ink-muted text-center py-4 m-0">
+          No hay proyectos asignados que coincidan con este filtro.
+        </p>
       }
     </div>
-  }
-</div>
+  </section>
+} @else {
+  <app-tablero-ejecutivo />
+}
+
+<!-- Banner de proyectos sin asignar + Cumplimiento de equipo (Coordinador / Jefe) -->
+@if ((auth.isCoord() || auth.isJefe()) && v25.pendingEquipoCount() > 0) {
+  <app-ssp-alert-banner tone="warning" title="Asignación pendiente:">
+    Tienes {{ v25.pendingEquipoCount() }} proyectos sin registrador asignado en tu alcance.
+    <button alert-actions type="button" (click)="navigateTo('/seguimiento/equipo')" class="btn-primario btn-chico">
+      Asignar en Mi equipo →
+    </button>
+  </app-ssp-alert-banner>
+}
+
+@if (teamComplianceRows().length > 0) {
+  <section class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-sm font-bold text-gris-estructura m-0">Cumplimiento semanal de mi equipo</h2>
+      @if (auth.isJefe() && jefeDelayedTop3().length > 0) {
+        <span class="etiqueta etiqueta-media">{{ jefeDelayedTop3().length }} obras con atraso &gt; 10 pts</span>
+      }
+    </div>
+    <div class="overflow-x-auto border border-border-base rounded-xl">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
+            <th class="py-2 px-3">Especialista</th>
+            <th class="py-2 px-3">A cargo</th>
+            <th class="py-2 px-3">Al día</th>
+            <th class="py-2 px-3">Cumplimiento</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border-base">
+          @for (row of teamComplianceRows(); track row.nombre) {
+            <tr>
+              <td class="py-2 px-3 font-semibold">{{ row.nombre }}</td>
+              <td class="py-2 px-3">{{ row.total }}</td>
+              <td class="py-2 px-3">{{ row.alDia }}</td>
+              <td class="py-2 px-3">
+                <span [class]="row.pct >= 80 ? 'etiqueta etiqueta-baja' : row.pct >= 50 ? 'etiqueta etiqueta-media' : 'etiqueta etiqueta-alta'">
+                  {{ row.pct }}%
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+<!-- Nivel 2: Análisis operativo, mapa y matriz de riesgos -->
+@if (!auth.isRegistrador()) {
+  <div class="text-[11.5px] font-semibold text-ink-muted mt-1">
+    Nivel 2 · Mapa territorial, indicadores de cartera y matriz de riesgos
+  </div>
+}
 
 <!-- 7 KPI Cards (.kpis) -->
 <div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
@@ -459,3 +500,20 @@
   </div>
   <app-risk-table [risks]="matrixFilteredRisks()" [showProject]="true" />
 </section>
+
+<!-- Píldora flotante v25 de primer recorrido -->
+@if (!tourOfferDismissed()) {
+  <div
+    class="no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-20 hidden sm:flex items-center gap-3 rounded-full border border-border-base bg-surface-card px-4 py-2 shadow-xl text-xs"
+  >
+    <span class="w-7 h-7 rounded-full bg-azul-institucional text-white grid place-items-center shrink-0">
+      <app-icon name="play" [size]="12" />
+    </span>
+    <div>
+      <strong class="block text-gris-estructura leading-tight">¿Primera vez en el sistema?</strong>
+      <span class="text-[11px] text-ink-muted">Te mostramos el tablero en 1 minuto</span>
+    </div>
+    <button type="button" (click)="startTourFromOffer()" class="btn-primario btn-chico">Empezar</button>
+    <button type="button" (click)="dismissTourOffer()" class="btn-primario btn-texto btn-chico">Ahora no</button>
+  </div>
+}

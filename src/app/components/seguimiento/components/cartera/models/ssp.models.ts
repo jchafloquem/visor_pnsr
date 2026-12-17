@@ -197,7 +197,9 @@ export interface ProyectoSsp {
   corto: string;
   nombre: string;
   uo: UnidadOperativa;
+  sub?: 'E' | 'EP' | '*';
   etapa: EtapaProyecto;
+  etc?: string;
   mod: ModalidadProyecto;
   dep: string;
   prov: string;
@@ -215,6 +217,7 @@ export interface ProyectoSsp {
   benef: number;
   hitos: HitoSsp[];
   asig: string;
+  asigV?: string;
   emp?: [string, string];
   contrato: ContratoSsp;
   pres: PresupuestoSsp;
@@ -230,8 +233,15 @@ export interface ProyectoSsp {
   priX: PriorizadoInfo | null;
   saldo?: boolean;
   react?: boolean;
+  par?: boolean;
+  eo?: string;
+  eoSub?: string;
   cp?: { doc: string } | null;
   ssp?: SspDetalleOficial | null;
+  fuentePresupuesto?: string | null;
+  fechaActualizacionPresupuesto?: string | null;
+  fuenteCurvaS?: string | null;
+  fechaActualizacionCurvaS?: string | null;
 }
 
 export interface CartaFianzaSsp {
@@ -402,6 +412,59 @@ export interface SeguimientoSemanal {
   fis?: number | null;
   det: string;
   ev?: string;
+  valEstado?: 'pendiente' | 'validado' | 'observado';
+  valUsuario?: string;
+  valFecha?: string;
+  valObs?: string;
+}
+
+export interface DestrabeProcesoEtapa {
+  etapa: 'Convocatoria' | 'Buena pro' | 'Consentimiento' | 'Contrato';
+  prog?: string;
+  real?: string;
+}
+
+export interface DestrabeRegistro {
+  cui: string;
+  es: 'Paralizada' | 'Reactivada' | 'Destrabada' | string;
+  sub?: string;
+  mot?: string;
+  hito?: string;
+  det?: string;
+  estSit?: string;
+  fPar?: string;
+  fEst?: string;
+  acc?: string;
+  accR?: string;
+  resp?: string;
+  pres2027?: number | null;
+  apm2027?: number | null;
+  procesoSeleccion?: DestrabeProcesoEtapa[];
+  motivoInclusionRetiro?: string;
+  fUpd?: string;
+}
+
+export interface DestrabeColMap {
+  cui: number;
+  es: number;
+  mot?: number;
+  fPar?: number;
+  fEst?: number;
+  acc?: number;
+  resp?: number;
+  sub?: number;
+  det?: number;
+}
+
+export interface DestrabeCargaLog {
+  id: string;
+  fecha: string;
+  archivo: string;
+  hoja: string;
+  usuario: string;
+  totalFilas: number;
+  aplicadas: number;
+  omitidas: number;
 }
 
 export interface AnticipacionDias {
@@ -415,6 +478,7 @@ export interface ParametrosSsp {
   cBaja: number;
   cAlta: number;
   atrPct?: number;
+  dfPct?: number;
   dias: Record<UnidadOperativa, AnticipacionDias>;
   exc: Record<string, AnticipacionDias>;
   cats: string[];

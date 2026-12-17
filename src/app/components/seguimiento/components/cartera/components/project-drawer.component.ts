@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,10 +10,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../../../../environments/environment';
 import { SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
+import { SspV25FeaturesService } from '../../../core/api/ssp-v25-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
+import { ExternalSourceBadgeComponent } from '../../shared/ui/external-source-badge/external-source-badge.component';
 import { RiskTableComponent } from '../../shared/ui/risk-table.component';
 import { CurvaSComponent } from '../../shared/visualizations/curva-s/curva-s.component';
 import { CurvaSWeeklyPoint } from '../../shared/visualizations/curva-s/curva-s.models';
@@ -34,7 +38,7 @@ import {
 } from '../domain/project-projection.rules';
 import { NivelRiesgo } from '../models/ssp.models';
 
-type ProjectDrawerTab = 'res' | 'av' | 'hitos' | 'pc' | 'riesgos' | 'comp' | 'am';
+type ProjectDrawerTab = 'res' | 'av' | 'hitos' | 'pc' | 'riesgos' | 'comp' | 'dtb' | 'am';
 
 @Component({
   selector: 'app-project-drawer',
@@ -42,6 +46,7 @@ type ProjectDrawerTab = 'res' | 'av' | 'hitos' | 'pc' | 'riesgos' | 'comp' | 'am
   imports: [
     RouterLink,
     IconComponent,
+    ExternalSourceBadgeComponent,
     CurvaSComponent,
     SparklineComponent,
     RiskTableComponent,
@@ -57,7 +62,23 @@ export class ProjectDrawerComponent {
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
   readonly v12 = inject(SspV12FeaturesService);
+  readonly v25 = inject(SspV25FeaturesService);
   private readonly httpRepo = inject(HttpProyectosRepository);
+  private readonly http = inject(HttpClient);
+  private readonly apiBase = (environment.sscpiApiUrl || '/api/v1').replace(/\/+$/, '');
+
+  readonly iaBackend = signal<{
+    cui: string;
+    texto: string;
+    acciones: string[];
+    motor: string;
+    modelo: string;
+    usaIaGenerativa: boolean;
+    generadoEn: string;
+  } | null>(null);
+  readonly iaLoading = signal<boolean>(false);
+
+  readonly destrabeFicha = computed(() => this.v25.destrabeMap()[this.cui()] ?? null);
 
   readonly isSaldoObra = computed(() => {
     const p = this.project();
@@ -105,21 +126,33 @@ export class ProjectDrawerComponent {
 
   readonly previousDrawer = this.layout.previousDrawer;
 
+  private lastTabSyncKey = '';
+
   constructor() {
     effect(() => {
       const targetCui = this.cui();
+      const tab = this.initialTab() as ProjectDrawerTab;
+      const syncKey = `${targetCui}|${tab}`;
+      if (syncKey !== this.lastTabSyncKey) {
+        this.lastTabSyncKey = syncKey;
+        if (['res', 'av', 'hitos', 'pc', 'riesgos', 'comp', 'dtb', 'am'].includes(tab)) {
+          this.activeTab.set(tab);
+        } else {
+          this.activeTab.set('res');
+        }
+      }
       if (targetCui && this.auth.hasBackendSession()) {
         this.store.loadFicha360(targetCui);
         this.v12.loadCartasFianza(targetCui);
         this.v12.loadValorizaciones(targetCui);
-      }
-      const tab = this.initialTab() as ProjectDrawerTab;
-      if (['res', 'av', 'hitos', 'pc', 'riesgos', 'comp', 'am'].includes(tab)) {
-        this.activeTab.set(tab);
-      } else {
-        this.activeTab.set('res');
+        void this.loadLecturaIa(targetCui, false);
       }
     });
+  }
+
+  devPctOf(dev: number, pim: number): number {
+    if (!pim || pim <= 0) return 0;
+    return Math.min(100, Math.max(0, (dev / pim) * 100));
   }
 
   readonly project = computed(() => this.store.getProject(this.cui()));
@@ -153,6 +186,7 @@ export class ProjectDrawerComponent {
       { key: 'pc', label: 'Presupuesto y contrato' },
       { key: 'riesgos', label: `Riesgos (${activeRisksCount})` },
       { key: 'comp', label: `Compromisos (${compCount})` },
+      { key: 'dtb', label: 'Destrabe' },
       { key: 'am', label: 'Ayuda memoria' },
     ];
   });
@@ -193,8 +227,48 @@ export class ProjectDrawerComponent {
     const p = this.project();
     const o = this.proyeccion();
     if (!p || !o) return null;
-    return buildIaTexto(p, o, this.projectRisks(), this.store.parametros(), this.auth.fechaCorte());
+    const remote = this.iaBackend();
+    if (remote && remote.cui === p.cui && remote.texto) {
+      return {
+        t: remote.texto,
+        acc: remote.acciones ?? [],
+        usaIa: remote.usaIaGenerativa,
+        badge: remote.usaIaGenerativa ? `IA · ${remote.modelo}` : 'Motor de reglas · SIGEPIR',
+      };
+    }
+    const local = buildIaTexto(p, o, this.projectRisks(), this.store.parametros(), this.auth.fechaCorte());
+    return {
+      ...local,
+      usaIa: false,
+      badge: 'Motor de reglas · SIGEPIR',
+    };
   });
+
+  async loadLecturaIa(cui: string, refresh: boolean): Promise<void> {
+    this.iaLoading.set(true);
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{
+          cui: string;
+          texto: string;
+          acciones: string[];
+          motor: string;
+          modelo: string;
+          usaIaGenerativa: boolean;
+          generadoEn: string;
+        }>(`${this.apiBase}/proyectos/${encodeURIComponent(cui)}/lectura-ia`, {
+          params: { refresh: String(refresh) },
+        })
+      );
+      if (res && res.cui === this.cui()) {
+        this.iaBackend.set(res);
+      }
+    } catch {
+      // Fallback silencioso a motor de reglas local si el servicio IA no responde
+    } finally {
+      this.iaLoading.set(false);
+    }
+  }
 
   readonly assignedUserName = computed(() => {
     const p = this.project();

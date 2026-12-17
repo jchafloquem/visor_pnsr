@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { SspV25FeaturesService } from '../../../core/api/ssp-v25-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
+import { StorageService } from '../../../core/storage/storage.service';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { IconName } from '../../shared/icons/icon-registry';
+import { SspAlertBannerComponent } from '../../shared/ui/alert-banner/ssp-alert-banner.component';
 import { CountUpComponent } from '../../shared/ui/count-up/count-up.component';
 import {
   MatrixCellEvent,
@@ -15,6 +19,7 @@ import {
   MapaProjectPoint,
   MapaSeverityFilter,
 } from '../../shared/visualizations/mapa/mapa.component';
+import { TableroEjecutivoComponent } from '../components/tablero-ejecutivo.component';
 import {
   PriFilterValue,
   SspDomainStore,
@@ -55,7 +60,16 @@ const ESTADO_LEGEND: ReadonlyArray<{ estado: EstadoProyecto; colorVar: string }>
 @Component({
   selector: 'app-inicio-page',
   standalone: true,
-  imports: [IconComponent, CountUpComponent, MapaComponent, RiskMatrixComponent, RiskTableComponent],
+  imports: [
+    FormsModule,
+    IconComponent,
+    SspAlertBannerComponent,
+    CountUpComponent,
+    MapaComponent,
+    RiskMatrixComponent,
+    RiskTableComponent,
+    TableroEjecutivoComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './inicio-page.component.html',
@@ -63,9 +77,100 @@ const ESTADO_LEGEND: ReadonlyArray<{ estado: EstadoProyecto; colorVar: string }>
 })
 export class InicioPageComponent {
   readonly store = inject(SspDomainStore);
+  readonly v25 = inject(SspV25FeaturesService);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
+  private readonly storage = inject(StorageService);
   private readonly router = inject(Router);
+
+  readonly tourOfferDismissed = signal<boolean>(
+    this.storage.get<boolean>('v25_tour_offer_dismissed', false),
+  );
+
+  startTourFromOffer(): void {
+    this.dismissTourOffer();
+    this.layout.openGuia();
+  }
+
+  dismissTourOffer(): void {
+    this.tourOfferDismissed.set(true);
+    this.storage.set('v25_tour_offer_dismissed', true);
+  }
+
+  readonly misSearch = signal<string>('');
+  readonly misFilter = signal<'all' | 'sinSeg' | 'riesgo' | 'par'>('all');
+
+  readonly misProjects = computed(() => {
+    const projs = this.v25.projectsEnriched().filter((p) => this.v25.isMyVisibleProject(p));
+    return projs;
+  });
+
+  readonly filteredMisProjects = computed(() => {
+    const q = this.misSearch().trim().toLowerCase();
+    const f = this.misFilter();
+    const segs = this.store.seguimientos();
+    const risks = this.store.riesgos();
+    const params = this.store.parametros();
+
+    return this.misProjects().filter((p) => {
+      if (f === 'sinSeg' && isSegOk(p, segs)) return false;
+      if (f === 'par' && !p.par) return false;
+      if (f === 'riesgo') {
+        const hasHigh = risks.some(
+          (r) =>
+            r.cui === p.cui &&
+            isActiveRisk(r) &&
+            (nivelFromScore(scoreRisk(r, params), params) === 'ALTA' || isCritRisk(r, params)),
+        );
+        if (!hasHigh) return false;
+      }
+      if (q) {
+        const hay = `${p.cui} ${p.corto} ${p.nombre} ${p.dep} ${p.prov}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  });
+
+  readonly misSinSegCount = computed(() => {
+    const segs = this.store.seguimientos();
+    return this.misProjects().filter((p) => !isSegOk(p, segs)).length;
+  });
+
+  /** v25: Tabla de cumplimiento por especialista para Coordinador / Jefe */
+  readonly teamComplianceRows = computed(() => {
+    const me = this.auth.currentUser();
+    if (!this.auth.isCoord() && !this.auth.isJefe()) return [];
+    const projs = this.v25.projectsEnriched().filter((p) =>
+      this.auth.isCoord() ? this.v25.coordCovers(me, p) : p.uo === me.area,
+    );
+    const segs = this.store.seguimientos();
+    const userById = new Map(this.v25.teamUsers().map((u) => [u.id, u.nombre]));
+    const map = new Map<string, { nombre: string; total: number; alDia: number }>();
+
+    for (const p of projs) {
+      const key = p.asig || '__unassigned__';
+      const nombre = p.asig ? userById.get(p.asig) || `Usuario #${p.asig}` : 'Sin asignar';
+      const cur = map.get(key) ?? { nombre, total: 0, alDia: 0 };
+      cur.total++;
+      if (isSegOk(p, segs)) cur.alDia++;
+      map.set(key, cur);
+    }
+    return Array.from(map.values())
+      .map((r) => ({ ...r, pct: r.total > 0 ? Math.round((r.alDia / r.total) * 100) : 0 }))
+      .sort((a, b) => a.pct - b.pct);
+  });
+
+  /** v25: Panel de supervisión de Jefe de Unidad (obras atrasadas y planes) */
+  readonly jefeDelayedTop3 = computed(() => {
+    const me = this.auth.currentUser();
+    if (!this.auth.isJefe()) return [];
+    return this.v25
+      .projectsEnriched()
+      .filter((p) => p.uo === me.area && p.prog != null && p.fis != null && p.prog - p.fis > 10)
+      .sort((a, b) => (b.prog! - b.fis!) - (a.prog! - a.fis!))
+      .slice(0, 3);
+  });
 
   get corte(): string {
     return this.auth.fechaCorte();
@@ -134,7 +239,7 @@ export class InicioPageComponent {
             if (a.est !== 'Atendida' && a.f && diffDays(a.f, this.corte) <= 7) {
               pend.push({
                 t: a.t,
-                s: `${byCui[r.cui]?.nombre} · ${r.id}`,
+                s: `${byCui[r.cui]?.nombre || byCui[r.cui]?.corto || 'CUI ' + r.cui} · ${r.id}`,
                 f: a.f,
                 action: 'risk',
                 id: r.id,
@@ -164,7 +269,7 @@ export class InicioPageComponent {
         .forEach((r) =>
           pend.push({
             t: 'Riesgo alto sin plan',
-            s: `${byCui[r.cui]?.nombre} · ${r.id}`,
+            s: `${byCui[r.cui]?.nombre || byCui[r.cui]?.corto || 'CUI ' + r.cui} · ${r.id}`,
             f: r.flim,
             action: 'risk',
             id: r.id,
@@ -176,7 +281,7 @@ export class InicioPageComponent {
         .forEach((c) =>
           pend.push({
             t: c.dec,
-            s: `${byCui[c.cui]?.nombre} · ${c.resp}`,
+            s: `${byCui[c.cui]?.nombre || byCui[c.cui]?.corto || 'CUI ' + c.cui} · ${c.resp}`,
             f: c.f,
             action: 'comp',
             id: c.id,
@@ -187,7 +292,7 @@ export class InicioPageComponent {
         .forEach((r) =>
           pend.push({
             t: 'Decidir: ' + r.evento,
-            s: `${byCui[r.cui]?.nombre} · ${r.id}`,
+            s: `${byCui[r.cui]?.nombre || byCui[r.cui]?.corto || 'CUI ' + r.cui} · ${r.id}`,
             f: r.flim,
             action: 'risk',
             id: r.id,
@@ -202,7 +307,7 @@ export class InicioPageComponent {
           pend.push({
             top: 1,
             t: 'Revisar riesgo notificado por la UPP',
-            s: `${byCui[r.cui]?.nombre} · ${r.id}`,
+            s: `${byCui[r.cui]?.nombre || byCui[r.cui]?.corto || 'CUI ' + r.cui} · ${r.id}`,
             f: '',
             action: 'risk',
             id: r.id,
@@ -216,7 +321,7 @@ export class InicioPageComponent {
           pend.push({
             top: 1,
             t: 'Corregir la observación de ' + this.auth.getUserById(r.valBy).nombre,
-            s: `${byCui[r.cui]?.nombre} · ${r.id}`,
+            s: `${byCui[r.cui]?.nombre || byCui[r.cui]?.corto || 'CUI ' + r.cui} · ${r.id}`,
             f: '',
             action: 'risk',
             id: r.id,
@@ -231,7 +336,7 @@ export class InicioPageComponent {
             pend.push({
               top: 1,
               t: 'Validar riesgo de ' + this.auth.getUserById(r.act || r.por).nombre,
-              s: `${byCui[r.cui]?.nombre} · ${r.id}`,
+              s: `${byCui[r.cui]?.nombre || byCui[r.cui]?.corto || 'CUI ' + r.cui} · ${r.id}`,
               f: '',
               action: 'risk',
               id: r.id,
@@ -247,7 +352,7 @@ export class InicioPageComponent {
           pend.push({
             top: 1,
             t: 'Notificación sin respuesta de ' + this.auth.formatAreaLabel(byCui[r.cui]?.uo || ''),
-            s: `${byCui[r.cui]?.nombre} · ${r.id}`,
+            s: `${byCui[r.cui]?.nombre || byCui[r.cui]?.corto || 'CUI ' + r.cui} · ${r.id}`,
             f: '',
             action: 'risk',
             id: r.id,
