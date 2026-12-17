@@ -26,6 +26,7 @@ export class WmsLayerService {
 
     const source = new ImageWMS({
       url: serviceUrl,
+      crossOrigin: 'anonymous',
       params: {
         LAYERS: layerName,
         VERSION: '1.3.0',

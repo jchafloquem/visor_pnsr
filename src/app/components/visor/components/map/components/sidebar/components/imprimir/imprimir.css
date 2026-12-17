@@ -1,0 +1,63 @@
+.iso-sheet-panel { display: grid; gap: 10px; color: #263746; font-size: 12px; }
+.iso-sheet-panel label { display: grid; gap: 4px; font-weight: 700; }
+.iso-sheet-panel input,
+.iso-sheet-panel select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cbd5df;
+  border-radius: 7px;
+  background: #fff;
+  padding: 7px 8px;
+  color: #263746;
+  font: inherit;
+  font-weight: 400;
+}
+.iso-sheet-intro,
+.iso-sheet-note { margin: 0; color: #475569; line-height: 1.45; }
+.iso-sheet-note { font-size: 11px; }
+.iso-sheet-fields { display: grid; gap: 8px; }
+.iso-sheet-field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); gap: 8px; }
+.iso-sheet-view-info {
+  display: grid;
+  gap: 3px;
+  border: 1px solid #dce5ed;
+  border-radius: 8px;
+  background: #f8fafc;
+  padding: 8px;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+}
+.iso-sheet-view-info strong { color: #263746; font-size: 11px; }
+.iso-sheet-error { margin: 0; color: #9f2d2d; }
+.iso-sheet-primary,
+.iso-sheet-secondary {
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.iso-sheet-primary { background: #0b6ac2; color: #fff; }
+.iso-sheet-primary:disabled { opacity: .6; cursor: wait; }
+.iso-sheet-secondary { background: #e8f5fc; color: #17658d; }
+.iso-sheet-primary:focus-visible,
+.iso-sheet-secondary:focus-visible { outline: 2px solid #0b6ac2; outline-offset: 2px; }
+.iso-sheet-pdf-button { grid-column: 1 / -1; background: #0b6ac2; color: #fff; }
+.iso-sheet-spinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-right: 7px;
+  vertical-align: -3px;
+  border: 2px solid rgb(255 255 255 / 45%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: iso-sheet-spin .7s linear infinite;
+}
+@keyframes iso-sheet-spin { to { transform: rotate(360deg); } }
+.iso-sheet-preview { display: none; width: 100%; height: auto; border: 1px solid #cbd5df; background: #fff; }
+.iso-sheet-preview-visible { display: block; }
+.iso-sheet-scale-output { margin: 0; color: #334155; font-weight: 700; }
+.iso-sheet-export-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.iso-sheet-print-button { grid-column: 1 / -1; }
+.iso-sheet-secondary:disabled { opacity: .6; cursor: wait; }

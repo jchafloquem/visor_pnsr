@@ -1,1 +1,122 @@
-<p>imprimir works!</p>
+<section class="iso-sheet-panel">
+  <p class="iso-sheet-intro">
+    Configura una lámina cartográfica ISO A4. El centro del mapa se conserva y la resolución se ajusta
+    a la escala y al área útil de impresión.
+  </p>
+
+  <label>
+    Orientación
+    <select [ngModel]="orientation()" (ngModelChange)="setOrientation($event)">
+      <option value="landscape">Horizontal</option>
+      <option value="portrait">Vertical</option>
+    </select>
+  </label>
+
+  <label>
+    Escala
+    <select [ngModel]="scaleSelection()" (ngModelChange)="setScaleSelection($event)">
+      <option value="current">Zoom actual · {{ formatScale(currentScaleDenominator()) }}</option>
+      @for (scale of standardScales; track scale) {
+        <option [value]="scale">1:{{ formatScale(scale) }}</option>
+      }
+      <option value="manual">Escala manual</option>
+    </select>
+  </label>
+  @if (scaleSelection() === 'manual') {
+    <label>
+      Denominador de escala
+      <input
+        type="number"
+        min="1"
+        step="1"
+        [ngModel]="manualScaleDenominator()"
+        (ngModelChange)="setManualScale($event)"
+        aria-label="Denominador de escala manual"
+      >
+    </label>
+  }
+
+  <label>
+    Margen izquierdo de encuadernación
+    <select [ngModel]="bindingMarginMm()" (ngModelChange)="setBindingMargin($event)">
+      <option [ngValue]="20">20 mm</option>
+      <option [ngValue]="25">25 mm</option>
+    </select>
+  </label>
+
+  <div class="iso-sheet-fields">
+    <label>
+      Título
+      <input [ngModel]="title()" (ngModelChange)="setTitle($event)" maxlength="90">
+    </label>
+    <div class="iso-sheet-field-row">
+      <label>
+        Código
+        <input [ngModel]="documentCode()" (ngModelChange)="setDocumentCode($event)" maxlength="24">
+      </label>
+      <label>
+        Revisión
+        <input [ngModel]="revision()" (ngModelChange)="setRevision($event)" maxlength="12">
+      </label>
+    </div>
+    <label>
+      Autor
+      <input [ngModel]="author()" (ngModelChange)="setAuthor($event)" maxlength="40">
+    </label>
+  </div>
+
+  <div class="iso-sheet-view-info" aria-live="polite">
+    <strong>Vista actual</strong>
+    <span>Zoom: {{ mapInfo().zoom ?? '—' }} · Resolución: {{ formatResolution(mapInfo().resolution) }}</span>
+    <span>Centro: {{ formatCenter(mapInfo().center) }}</span>
+    <span>Proyección: {{ mapInfo().projection || 'No disponible' }} · Unidad: {{ mapInfo().unit || '—' }}</span>
+    <span>Escala calculada a 300 dpi: {{ formatScale(currentScaleDenominator()) }}</span>
+  </div>
+  <p class="iso-sheet-note">
+    El zoom no equivale por sí solo a una escala de papel: también influyen la proyección, la latitud,
+    los dpi y el tamaño del área útil. La escala se calcula en el centro actual del mapa.
+  </p>
+
+  @if (errorMessage(); as message) {
+    <p class="iso-sheet-error" role="alert">{{ message }}</p>
+  }
+
+  <button
+    type="button"
+    class="iso-sheet-primary"
+    [disabled]="!mapService.isReady() || generating() || !currentScaleDenominator()"
+    (click)="generateSheet()"
+  >
+    {{ generating() ? 'Generando lámina…' : 'Generar vista previa A4' }}
+  </button>
+
+  <canvas
+    #previewCanvas
+    id="isoSheetPreview"
+    class="iso-sheet-preview"
+    [class.iso-sheet-preview-visible]="generated()"
+    [attr.aria-label]="generated() ? 'Vista previa de la lámina cartográfica A4' : null"
+  ></canvas>
+
+  @if (generated()) {
+    <p class="iso-sheet-scale-output" role="status">
+      ESC. 1:{{ formatScale(generatedScaleDenominator()) }} · {{ sheetOrientationLabel() }} · 300 dpi
+    </p>
+    <div class="iso-sheet-export-actions">
+      <button
+        type="button"
+        class="iso-sheet-secondary iso-sheet-pdf-button"
+        [disabled]="exportingPdf()"
+        [attr.aria-busy]="exportingPdf()"
+        (click)="exportPdf()"
+      >
+        @if (exportingPdf()) { <span class="iso-sheet-spinner" aria-hidden="true"></span> }
+        {{ exportingPdf() ? 'Generando PDF…' : 'Descargar PDF A4' }}
+      </button>
+      <button type="button" class="iso-sheet-secondary" (click)="exportPng()">Exportar PNG</button>
+      <button type="button" class="iso-sheet-secondary iso-sheet-print-button" [disabled]="printingSheet()" (click)="printSheet()">
+        {{ printingSheet() ? 'Preparando impresión…' : 'Imprimir hoja' }}
+      </button>
+    </div>
+  }
+</section>

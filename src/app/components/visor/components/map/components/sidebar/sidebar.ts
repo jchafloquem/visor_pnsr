@@ -46,8 +46,7 @@ export class Sidebar {
     { id: 'layers', icon: 'bi-layers', label: 'Control de Capas' },
     { id: 'legend', icon: 'bi bi-map-fill', label: 'Leyenda' },
     { id: 'coordenadas', icon: 'bi bi-geo', label: 'Busqueda por Coordenadas' },
-    { id: 'print', icon: 'bi-printer', label: 'Imprimir' },
-    { id: 'downloads', icon: 'bi-download', label: 'Descargas' },
+    { id: 'print', icon: 'bi-printer', label: 'Imprimir' },    
     { id: 'manual', icon: 'bi-book', label: 'Manual' },
 
     //{ id: 'about', icon: 'bi-info-circle', label: 'Acerca de'},
