@@ -626,11 +626,39 @@ export class RiesgoDrawerComponent {
       return;
     }
 
+    if (r.causa.trim().length < 3 || r.evento.trim().length < 3 || r.consec.trim().length < 3) {
+      this.activeStep.set(1);
+      this.layout.showToast('La causa, el evento y la consecuencia deben tener al menos 3 caracteres', 'warning');
+      return;
+    }
+
+    // Limpiar filas de acción completamente vacías y heredar el responsable del riesgo si falta en la acción
+    const fallbackResp = (r.resp || '').trim() || this.auth.currentUser().nombre || '';
+    const cleanedAcc = (r.acc ?? [])
+      .filter((a) => a.t.trim().length > 0 || a.r.trim().length > 0)
+      .map((a) => ({
+        ...a,
+        t: a.t.trim(),
+        r: a.r.trim() || fallbackResp,
+      }));
+
+    const invalidAcc = cleanedAcc.find((a) => a.t.length < 3 || a.r.length < 2);
+    if (invalidAcc) {
+      this.activeStep.set(3);
+      this.layout.showToast(
+        'Cada acción del plan debe tener una actividad (mín. 3 caracteres) y un responsable (mín. 2 caracteres)',
+        'warning'
+      );
+      return;
+    }
+
+    const payload: RiesgoSsp = { ...r, acc: cleanedAcc };
+
     if (
       this.currentBaseNivel() === 'ALTA' &&
-      r.estado !== 'Cerrado' &&
-      r.estado !== 'Propuesto' &&
-      !r.acc.length
+      payload.estado !== 'Cerrado' &&
+      payload.estado !== 'Propuesto' &&
+      !payload.acc.length
     ) {
       this.activeStep.set(3);
       this.layout.showToast('Un riesgo alto necesita al menos una acción', 'warning');
@@ -639,7 +667,7 @@ export class RiesgoDrawerComponent {
 
     this.saving.set(true);
     this.store
-      .saveRiesgo(r, this.originalP(), this.originalI())
+      .saveRiesgo(payload, this.originalP(), this.originalI())
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe((res) => {
         if (!res) {
