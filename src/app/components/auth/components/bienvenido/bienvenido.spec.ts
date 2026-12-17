@@ -21,7 +21,7 @@ describe('Bienvenido', () => {
 
   it('only shows welcome links for current modules', () => {
     expect(component.estaDeshabilitado('REPORTES')).toBe(true);
-    expect(component.estaDeshabilitado('VISOR')).toBe(false);
+    expect(component.estaDeshabilitado('SIGEPIR')).toBe(false);
     expect(component.botones.map(({ link }) => link)).toEqual([
       '/visor',
       '/seguimiento/dashboard',

@@ -13,8 +13,8 @@ export class WelcomeTourService {
         {
           element: '#welcome-title',
           popover: {
-            title: '¡Bienvenido al GeoVisor!',
-            description: 'Esta es nuestra plataforma central. Te daremos un breve recorrido por sus funciones principales.',
+            title: '¡Bienvenido a SIGEPIR!',
+            description: 'Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos. Te daremos un breve recorrido por sus funciones principales.',
           },
         },
         {
@@ -27,8 +27,8 @@ export class WelcomeTourService {
         {
           element: '#button-visor',
           popover: {
-            title: 'Visor Geográfico',
-            description: 'El corazón de la plataforma. Ingresa aquí para interactuar con los mapas y datos georreferenciados.',
+            title: 'SIGEPIR',
+            description: 'Ingresa aquí para consultar mapas y dar seguimiento georreferenciado a proyectos de inversión y riesgos.',
           },
         },
         {

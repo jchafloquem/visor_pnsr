@@ -29,6 +29,6 @@ describe('App', () => {
   it('expone el título de la aplicación', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance as unknown as { title(): string };
-    expect(app.title()).toBe('visor_pnsr');
+    expect(app.title()).toBe('SIGEPIR - Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos');
   });
 });

@@ -9,5 +9,5 @@ import { RouterOutlet } from '@angular/router';
   styleUrl: './app.css',
 })
 export class App {
-  protected readonly title = signal('visor_pnsr');
+  protected readonly title = signal('SIGEPIR - Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos');
 }

@@ -23,7 +23,7 @@ export class Bienvenido implements OnInit, OnDestroy {
   public readonly navegando = signal(true);
 
   public botones = [
-    { link: '/visor', icono: 'visor', label: 'Ingresar al Geovisor', texto: 'VISOR' },
+    { link: '/visor', icono: 'visor', label: 'Ingresar a SIGEPIR', texto: 'SIGEPIR' },
     {
       link: '/seguimiento/dashboard',
       icono: 'dashboard',

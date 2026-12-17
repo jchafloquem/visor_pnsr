@@ -1,6 +1,6 @@
 # Historial de Cambios (Changelog)
 
-Este documento registra todos los cambios notables realizados en el visor geográfico del Programa Nacional de Vivienda Rural (PNVR).
+Este documento registra todos los cambios notables realizados en SIGEPIR - Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos.
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.0.0/).
 

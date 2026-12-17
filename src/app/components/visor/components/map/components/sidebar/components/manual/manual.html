@@ -1,1 +1,126 @@
-﻿
+<section class="manual-panel">
+  <header class="manual-heading">
+    <span class="manual-eyebrow">AYUDA DEL VISOR</span>
+    <h3>Manual de SIGEPIR</h3>
+    <p>Encuentra cada herramienta en la pantalla y conoce para qué sirve.</p>
+  </header>
+
+  <label class="manual-search">
+    <span>Buscar una herramienta o función</span>
+    <input
+      type="search"
+      [ngModel]="searchQuery()"
+      (ngModelChange)="setSearchQuery($event)"
+      placeholder="Ej. capas, coordenadas o proyectos"
+      autocomplete="off"
+    >
+  </label>
+
+  @if (searchQuery().trim()) {
+    <div class="manual-search-results" aria-label="Resultados de búsqueda">
+      @for (entry of searchResults(); track entry.id) {
+        <button type="button" (click)="selectEntry(entry)">
+          <strong>{{ entry.title }}</strong>
+          <span>{{ entry.location }}</span>
+        </button>
+      } @empty {
+        <p>No encontramos esa herramienta. Prueba con “capas”, “búsqueda” o “zoom”.</p>
+      }
+    </div>
+  }
+
+  <div class="manual-progress" aria-label="Progreso de lectura">
+    <div class="manual-progress-copy">
+      <span>Temas revisados</span>
+      <strong>{{ reviewedSectionCount() }} de {{ sections.length }}</strong>
+    </div>
+    <div class="manual-progress-track" role="progressbar"
+      [attr.aria-valuenow]="sectionProgress()" aria-valuemin="0" aria-valuemax="100">
+      <span [style.width.%]="sectionProgress()"></span>
+    </div>
+  </div>
+
+  <nav class="manual-tabs" role="tablist" aria-label="Áreas del visor">
+    @for (section of sections; track section.id; let index = $index) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'manual-tab-' + section.id"
+        [attr.aria-selected]="activeSection() === section.id"
+        [attr.aria-controls]="'manual-content-' + section.id"
+        [class.is-active]="activeSection() === section.id"
+        (click)="setActiveSection(section.id)"
+      >
+        <span>{{ index + 1 }}</span>
+        {{ section.shortTitle }}
+        @if (isSectionReviewed(section.id)) {
+          <i class="bi bi-check-circle-fill" aria-label="Revisado"></i>
+        }
+      </button>
+    }
+  </nav>
+
+  <article class="manual-content" role="tabpanel"
+    [id]="'manual-content-' + activeSection()"
+    [attr.aria-labelledby]="'manual-tab-' + activeSection()">
+    <div class="manual-section-title">
+      <span class="manual-kicker">RECORRIDO DEL VISOR</span>
+      <h4>{{ sections[sectionIndex()].title }}</h4>
+      <p>{{ sections[sectionIndex()].description }}</p>
+    </div>
+
+    @if (activeSection() === 'screen') {
+      <div class="screen-map" aria-label="Distribución de la pantalla del visor">
+        <div class="screen-map-header">Cabecera superior</div>
+        <div class="screen-map-body">
+          <div class="screen-map-sidebar">Menú<br>izquierdo</div>
+          <div class="screen-map-center">Mapa principal</div>
+          <div class="screen-map-tools">Controles<br>derechos</div>
+        </div>
+        <div class="screen-map-footer">Coordenadas del cursor · Vista general</div>
+      </div>
+    }
+
+    <div class="manual-entry-list" aria-label="Herramientas de esta sección">
+      @for (entry of sectionEntries(); track entry.id) {
+        <button type="button"
+          [class.is-selected]="selectedEntryId() === entry.id"
+          [attr.aria-pressed]="selectedEntryId() === entry.id"
+          (click)="selectEntry(entry)">
+          <strong>{{ entry.title }}</strong>
+          <span>{{ entry.location }}</span>
+        </button>
+      }
+    </div>
+
+    @if (selectedEntry(); as entry) {
+      <section class="manual-entry-detail" aria-live="polite">
+        <span class="manual-kicker">DÓNDE SE ENCUENTRA</span>
+        <h5>{{ entry.title }}</h5>
+        <p class="manual-entry-location">{{ entry.location }}</p>
+        <p>{{ entry.purpose }}</p>
+      </section>
+    }
+  </article>
+
+  <footer class="manual-footer">
+    <button type="button" class="manual-reviewed-button"
+      [disabled]="isSectionReviewed(activeSection())"
+      (click)="markCurrentSectionReviewed()">
+      <i [class]="isSectionReviewed(activeSection()) ? 'bi bi-check-circle-fill' : 'bi bi-check-circle'"
+        aria-hidden="true"></i>
+      {{ isSectionReviewed(activeSection()) ? 'Sección revisada' : 'Marcar sección como revisada' }}
+    </button>
+    <div class="manual-footer-navigation">
+      <button type="button" (click)="previousSection()" [disabled]="sectionIndex() === 0"
+        aria-label="Área anterior">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </button>
+      <span>{{ sectionIndex() + 1 }} / {{ sections.length }}</span>
+      <button type="button" (click)="nextSection()"
+        [disabled]="sectionIndex() === sections.length - 1" aria-label="Área siguiente">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </footer>
+</section>

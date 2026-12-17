@@ -91,7 +91,7 @@ export class Funciones {
     }
     if (!window.isSecureContext) {
       alert(
-        'El navegador bloquea la ubicación porque la página no se sirve por HTTPS. Acceda al geovisor mediante https:// (o desde localhost) y vuelva a intentarlo.',
+        'El navegador bloquea la ubicación porque la página no se sirve por HTTPS. Acceda a SIGEPIR mediante https:// (o desde localhost) y vuelva a intentarlo.',
       );
       return;
     }

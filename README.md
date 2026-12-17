@@ -1,6 +1,6 @@
-# Aplicativo Visor Geográfico del Programa Nacional de Vivienda Rural (PNVR)
+# SIGEPIR - Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos
 
-Aplicación frontend desarrollada con **Angular 20**.
+Aplicación frontend desarrollada con **Angular 20** para el Programa Nacional de Vivienda Rural (PNVR).
 
 ---
 
@@ -120,7 +120,7 @@ de modo que el bundle final solo contiene las URLs del ambiente elegido.
 
 ## Integración de proyectos PNSR
 
-El geovisor incluye una capa OpenLayers con clustering, filtros, popup y detalle de
+SIGEPIR incluye una capa OpenLayers con clustering, filtros, popup y detalle de
 proyectos consumiendo `tipo=1` de `/pnsr/monitoreo`.
 
 El panel **Proyectos PNSR** consulta la API sin autenticación. La ruta usada es
@@ -219,7 +219,7 @@ graph TB
   %% COMPONENTES
   %% =========================
   subgraph "Cliente Web"
-    FRONT[Geovisor-PNVR]
+    FRONT[SIGEPIR]
   end 
 
   subgraph "Auth"
