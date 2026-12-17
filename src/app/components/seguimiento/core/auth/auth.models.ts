@@ -20,6 +20,7 @@ export interface Usuario {
   sub: string;
   rol: RolUsuario;
   valida?: boolean;
+  coord?: boolean;
   oculto?: boolean;
   activo?: boolean;
   perms?: PermisosAdicionalesUsuario;
@@ -34,7 +35,8 @@ export type AuditEventTipo =
   | 'Priorización'
   | 'Parámetros'
   | 'Exportaciones'
-  | 'Evidencias';
+  | 'Evidencias'
+  | 'Asignación de proyectos';
 
 export interface AuditLogEntry {
   id: string;
