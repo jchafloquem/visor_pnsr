@@ -386,7 +386,7 @@ export function buildAmEjecutiva(
       { k: 'tbl', w: W2, rows, just: 1 },
       {
         k: 'foot',
-        t: `Generado por el SSCPI – módulo de seguimiento · Corte: ${formatDateShort(corte)} · Registro semanal: ${seg ? `${uById(seg.u).nombre} (${formatDateShort(seg.f)})` : 'sin registro esta semana'} · Documento de uso interno institucional.`,
+        t: `Generado por SIGEPIR – módulo de seguimiento · Corte: ${formatDateShort(corte)} · Registro semanal: ${seg ? `${uById(seg.u).nombre} (${formatDateShort(seg.f)})` : 'sin registro esta semana'} · Documento de uso interno institucional.`,
       },
     ],
   };
@@ -805,7 +805,7 @@ export function buildAmRiesgos(
   });
   B.push({
     k: 'foot',
-    t: `Generado por el SSCPI – módulo de riesgos · Registrador(es): ${[...new Set(all.map((r) => uById(r.por).nombre))].join(', ') || '—'} · Última revisión: ${formatDateShort(revisiones[p.cui])} · Documento de uso interno institucional.`,
+    t: `Generado por SIGEPIR – módulo de riesgos · Registrador(es): ${[...new Set(all.map((r) => uById(r.por).nombre))].join(', ') || '—'} · Última revisión: ${formatDateShort(revisiones[p.cui])} · Documento de uso interno institucional.`,
   });
 
   return {

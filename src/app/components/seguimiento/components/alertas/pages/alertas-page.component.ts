@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
@@ -65,13 +65,24 @@ export class AlertasPageComponent {
     ];
   });
 
+  readonly visibleLimit = signal<number>(40);
+
   readonly filteredAlertas = computed(() => {
     const all = this.store.visibleAlertas();
     const f = this.store.alertSevFilter();
     return f ? all.filter((a) => a.sev === f) : all;
   });
 
+  readonly pagedAlertas = computed(() =>
+    this.filteredAlertas().slice(0, this.visibleLimit()),
+  );
+
+  showMoreAlertas(): void {
+    this.visibleLimit.update((n) => n + 40);
+  }
+
   toggleSevFilter(sev: SeveridadAlerta): void {
+    this.visibleLimit.set(40);
     this.store.alertSevFilter.set(this.store.alertSevFilter() === sev ? '' : sev);
   }
 

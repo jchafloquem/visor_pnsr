@@ -11,8 +11,10 @@ import {
 import { finalize, of, switchMap } from 'rxjs';
 import { SspArchivoService } from '../../../core/api/ssp-archivo.service';
 import { formatDayHour, SspV12FeaturesService } from '../../../core/api/ssp-v12-features.service';
+import { SspV25FeaturesService } from '../../../core/api/ssp-v25-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
+import { SspDialogService } from '../../../core/layout/ssp-dialog.service';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
 import {
@@ -34,7 +36,34 @@ export class SeguimientoDrawerComponent {
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
   readonly v12 = inject(SspV12FeaturesService);
+  readonly v25 = inject(SspV25FeaturesService);
+  private readonly dialog = inject(SspDialogService);
   private readonly archivoService = inject(SspArchivoService);
+
+  readonly segValInfo = computed(() => this.v25.segValidaciones()[this.cui()] ?? null);
+  readonly canValidateThis = computed(() => {
+    const p = this.project();
+    return p ? this.v25.canValProject(p) : false;
+  });
+
+  async validarAvanceDrawer(estado: 'validado' | 'observado'): Promise<void> {
+    let obs = '';
+    if (estado === 'observado') {
+      const input = await this.dialog.prompt({
+        title: 'Observar avance semanal',
+        message: 'Indica qué debe corregir o sustentar el registrador para validar este avance.',
+        placeholder: 'Describe el motivo de la observación...',
+        confirmLabel: 'Enviar observación',
+        tone: 'danger',
+      });
+      if (!input) return;
+      obs = input;
+    }
+    this.v25.validateWeeklyProgress(this.cui(), estado, obs);
+    this.layout.showToast(
+      estado === 'validado' ? 'Avance semanal validado.' : 'Avance semanal observado.',
+    );
+  }
 
   readonly cui = input.required<string>();
   get corte(): string {

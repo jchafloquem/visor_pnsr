@@ -81,14 +81,14 @@
     <div class="flex gap-2 flex-wrap">
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="btn-primario btn-secundario"
         (click)="previewAyudaMemoria()"
       >
         <app-icon name="eye" [size]="16" /> Ver en pantalla
       </button>
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
+        class="btn-primario disabled:cursor-wait"
         [disabled]="exportingKey() !== null"
         (click)="downloadAmPdf()"
       >
@@ -121,14 +121,14 @@
     <div class="flex gap-2 flex-wrap">
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="btn-primario btn-secundario"
         (click)="copyExcelTable('cart')"
       >
         <app-icon name="copy" [size]="16" /> Copiar para Excel
       </button>
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
+        class="btn-primario disabled:cursor-wait"
         [disabled]="exportingKey() !== null"
         (click)="downloadExcel('cart')"
       >
@@ -156,20 +156,19 @@
       </div>
     </div>
     <p class="text-[12px] text-ink-muted m-0 flex-1">
-      Riesgos, validación y planes de acción con la estructura que pide el Ministerio [formato
-      por confirmar con el Ing. Hidalgo].
+      Riesgos, validación y planes de acción con la estructura institucional del MVCS y PNSR.
     </p>
     <div class="flex gap-2 flex-wrap">
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="btn-primario btn-secundario"
         (click)="copyExcelTable('risk')"
       >
         <app-icon name="copy" [size]="16" /> Copiar para Excel
       </button>
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
+        class="btn-primario disabled:cursor-wait"
         [disabled]="exportingKey() !== null"
         (click)="downloadExcel('risk')"
       >
@@ -204,14 +203,14 @@
       <div class="flex gap-2 flex-wrap">
         <button
           type="button"
-          class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+          class="btn-primario btn-secundario"
           (click)="copyExcelTable('mira')"
         >
           <app-icon name="copy" [size]="16" /> Copiar para Excel
         </button>
         <button
           type="button"
-          class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60 disabled:cursor-wait"
+          class="btn-primario disabled:cursor-wait"
           [disabled]="exportingKey() !== null"
           (click)="downloadExcel('mira')"
         >

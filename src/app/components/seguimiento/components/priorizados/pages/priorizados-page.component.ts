@@ -73,7 +73,7 @@ export class PriorizadosPageComponent {
     return this.store
       .proyectos()
       .filter((p) => !p.pri && (!uo || p.uo === uo))
-      .filter((p) => !q || `${p.cui} ${p.corto} ${p.dist} ${p.dep}`.toLowerCase().includes(q))
+      .filter((p) => !q || `${p.cui} ${p.nombre} ${p.corto} ${p.dist} ${p.dep}`.toLowerCase().includes(q))
       .slice(0, 80);
   });
 
@@ -224,7 +224,7 @@ export class PriorizadosPageComponent {
       .sort((a, b) => (a.f < b.f ? 1 : -1))
       .map((h) => ({
         h,
-        projectCorto: byCui[h.cui]?.corto || h.cui,
+        projectCorto: byCui[h.cui]?.nombre || byCui[h.cui]?.corto || h.cui,
         dotClass:
           h.acc === 'Inclusión'
             ? 'before:bg-verde-eficiencia'

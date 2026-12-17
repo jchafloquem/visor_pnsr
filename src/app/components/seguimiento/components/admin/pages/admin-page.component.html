@@ -20,7 +20,7 @@
       @if (activeTab() === 'usr') {
         <button
           type="button"
-          class="py-2.25 px-3.5 rounded-[10px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-2 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+          class="btn-primario"
           (click)="openNewUser()"
         >
           <app-icon name="plus" [size]="15" /> Nuevo usuario
@@ -29,7 +29,7 @@
       @if (activeTab() === 'rol') {
         <button
           type="button"
-          class="py-2.25 px-3.5 rounded-[10px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-2 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+          class="btn-primario"
           (click)="openNewRole()"
         >
           <app-icon name="plus" [size]="15" /> Nuevo rol
@@ -171,6 +171,11 @@
                         VALIDADOR
                       </span>
                     }
+                    @if (u.esCoordinador) {
+                      <span class="inline-flex items-center py-0.5 px-2 rounded-full text-[11px] font-bold bg-azul-soft text-azul-institucional-dark border border-azul-institucional/30">
+                        COORDINADOR
+                      </span>
+                    }
                   </div>
                 </td>
                 <td class="py-3 px-3">
@@ -184,14 +189,14 @@
                 <td class="py-3 px-3 text-right whitespace-nowrap">
                   <button
                     type="button"
-                    class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50 mr-1.5"
+                    class="btn-primario btn-secundario btn-chico mr-1.5"
                     (click)="openEditUser(u)"
                   >
                     Editar
                   </button>
                   <button
                     type="button"
-                    class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-transparent border border-border-base hover:bg-surface-subtle"
+                    class="btn-primario btn-texto btn-chico border border-border-base"
                     [class.text-rojo-nacional]="u.activo"
                     [class.text-verde-eficiencia]="!u.activo"
                     (click)="toggleUserActive(u)"
@@ -225,7 +230,7 @@
             </div>
             <button
               type="button"
-              class="py-1.5 px-3 text-[12px] rounded-lg font-semibold cursor-pointer bg-azul-soft text-azul-institucional-dark border-0 hover:opacity-90"
+              class="btn-primario btn-secundario btn-chico"
               (click)="openEditRole(rol)"
             >
               Administrar permisos
@@ -373,10 +378,16 @@
           Subunidad / Oficina
           <input
             type="text"
+            list="subunidades-utp-list"
+            placeholder="Ej. Estudios, Ejecución de Proyectos"
             [value]="d.subunidad"
             class="border border-border-strong rounded-lg py-2 px-3 text-[13.5px] bg-surface-card text-gris-estructura"
             (input)="updateUserField('subunidad', $event)"
           />
+          <datalist id="subunidades-utp-list">
+            <option value="Estudios"></option>
+            <option value="Ejecución de Proyectos"></option>
+          </datalist>
         </label>
       </div>
 
@@ -403,6 +414,10 @@
           Es validador de riesgos
         </label>
         <label class="inline-flex items-center gap-2 text-[13px] font-semibold cursor-pointer">
+          <input type="checkbox" [checked]="d.esCoordinador" class="accent-azul-institucional" (change)="updateUserField('esCoordinador', $event)" />
+          Es coordinador de equipo
+        </label>
+        <label class="inline-flex items-center gap-2 text-[13px] font-semibold cursor-pointer">
           <input type="checkbox" [checked]="d.activo" class="accent-azul-institucional" (change)="updateUserField('activo', $event)" />
           Usuario activo
         </label>
@@ -410,13 +425,13 @@
     </div>
 
     <div class="py-3 px-6 border-t border-border-base bg-surface-subtle flex justify-end gap-2">
-      <button type="button" class="py-2 px-4 rounded-lg font-semibold text-[13px] bg-surface-card border border-border-strong cursor-pointer" (click)="closeUserModal()">
+      <button type="button" class="btn-primario btn-secundario" (click)="closeUserModal()">
         Cancelar
       </button>
       <button
         type="button"
         [disabled]="saving()"
-        class="py-2 px-4 rounded-lg font-semibold text-[13px] bg-azul-institucional text-white border-0 cursor-pointer disabled:opacity-60"
+        class="btn-primario"
         (click)="saveUser()"
       >
         {{ saving() ? 'Guardando...' : (d.id ? 'Guardar cambios' : 'Crear usuario') }}
@@ -527,13 +542,13 @@
     </div>
 
     <div class="py-3 px-6 border-t border-border-base bg-surface-subtle flex justify-end gap-2">
-      <button type="button" class="py-2 px-4 rounded-lg font-semibold text-[13px] bg-surface-card border border-border-strong cursor-pointer" (click)="closeRoleModal()">
+      <button type="button" class="btn-primario btn-secundario" (click)="closeRoleModal()">
         Cancelar
       </button>
       <button
         type="button"
         [disabled]="saving()"
-        class="py-2 px-4 rounded-lg font-semibold text-[13px] bg-azul-institucional text-white border-0 cursor-pointer disabled:opacity-60"
+        class="btn-primario"
         (click)="saveRole()"
       >
         {{ saving() ? 'Guardando...' : (r.id ? 'Guardar permisos' : 'Crear rol') }}

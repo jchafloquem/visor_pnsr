@@ -224,18 +224,44 @@
   <div
     class="py-3.5 px-6 border-t border-border-base flex justify-between gap-2.5 bg-surface-subtle flex-wrap items-center"
   >
-    <span class="text-[12px] text-ink-muted">
-      Al guardar se actualizan el tablero, las alertas y la ayuda memoria.
-    </span>
-    @if (!readOnly()) {
-      <button
-        type="button"
-        [disabled]="saving()"
-        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-60"
-        (click)="saveSeguimiento()"
-      >
-        {{ saving() ? 'Guardando...' : 'Guardar registro de la semana' }}
-      </button>
-    }
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-[12px] text-ink-muted">
+        Al guardar se actualizan el tablero, las alertas y la ayuda memoria.
+      </span>
+      @if (segValInfo(); as val) {
+        <span [class]="val.valEstado === 'validado' ? 'etiqueta etiqueta-baja' : 'etiqueta etiqueta-media'">
+          {{ val.valEstado === 'validado' ? 'Validado' : 'Observado' }} · {{ val.valUsuario }}
+        </span>
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      @if (canValidateThis()) {
+        <button
+          type="button"
+          class="btn-primario btn-secundario btn-chico"
+          (click)="validarAvanceDrawer('observado')"
+        >
+          Observar
+        </button>
+        <button
+          type="button"
+          class="btn-primario btn-chico"
+          (click)="validarAvanceDrawer('validado')"
+        >
+          <app-icon name="check" [size]="14" />
+          <span>Validar</span>
+        </button>
+      }
+      @if (!readOnly()) {
+        <button
+          type="button"
+          [disabled]="saving()"
+          class="btn-primario btn-chico disabled:opacity-60"
+          (click)="saveSeguimiento()"
+        >
+          {{ saving() ? 'Guardando...' : 'Guardar registro de la semana' }}
+        </button>
+      }
+    </div>
   </div>
 }

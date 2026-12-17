@@ -3,14 +3,14 @@
   <div>
     <div class="text-[12px] text-ink-muted mb-1">
       <a routerLink="/seguimiento/dashboard" class="text-azul-institucional font-semibold hover:underline">Inicio</a>
-      / Cartera priorizada
+      / Compromisos ante el VMCS
     </div>
     <h1 class="m-0 text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-rojo-nacional">
-      Cartera priorizada {{ anioFiscal }}
+      Compromisos ante el VMCS {{ anioFiscal }}
     </h1>
     <div class="w-14 h-1 rounded-xs bg-azul-institucional my-2"></div>
     <p class="m-0 text-[13.5px] text-ink-muted max-w-195">
-      Proyectos priorizados estratégicamente por la Alta Dirección para {{ anioFiscal }}. Todo cambio
+      Cartera de proyectos con compromisos ante el VMCS para {{ anioFiscal }}. Todo cambio
       (inclusión, actualización de meta o retiro) queda registrado en el historial con su sustento.
     </p>
   </div>
@@ -18,14 +18,14 @@
     <div class="flex items-center gap-2 flex-wrap">
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[10px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-azul-institucional border border-azul-institucional hover:bg-azul-soft"
+        class="btn-primario btn-secundario btn-chico"
         (click)="openMultiModal()"
       >
         <app-icon name="check-square" [size]="15" /> Incluir varios
       </button>
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-[10px] font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+        class="btn-primario btn-chico"
         (click)="openPriorizadoDrawer(undefined, 'nuevo')"
       >
         <app-icon name="star" [size]="15" /> Incluir proyecto
@@ -140,7 +140,7 @@
                 class="bg-transparent border-0 p-0 font-bold text-gris-estructura text-left cursor-pointer hover:text-azul-institucional hover:underline"
                 (click)="openProject(row.p.cui)"
               >
-                {{ row.p.corto }}
+                {{ row.p.nombre || row.p.corto }}
               </button>
               <div class="text-[12px] text-ink-muted">
                 {{ auth.formatAreaLabel(row.p.uo) }} · CUI {{ row.p.cui }}
@@ -263,7 +263,7 @@
             class="flex items-center gap-3 py-2.5 px-4.5 border-b border-border-base last:border-b-0"
           >
             <span class="flex-1 min-w-0">
-              <b class="block leading-snug">{{ p.corto }}</b>
+              <b class="block leading-snug">{{ p.nombre || p.corto }}</b>
               <div class="text-[12px] text-ink-muted">
                 {{ auth.formatAreaLabel(p.uo) }} · {{ p.etapa }}
               </div>
@@ -351,7 +351,7 @@
               (change)="toggleMultiCui(p.cui, $event)"
             />
             <span class="flex-1 min-w-0">
-              <b class="block leading-snug">{{ p.corto }}</b>
+              <b class="block leading-snug">{{ p.nombre || p.corto }}</b>
               <span class="text-[12px] text-ink-muted">
                 CUI {{ p.cui }} · {{ auth.formatAreaLabel(p.uo) }} · {{ p.dist }}, {{ p.dep }} · {{ p.etapa }}
               </span>

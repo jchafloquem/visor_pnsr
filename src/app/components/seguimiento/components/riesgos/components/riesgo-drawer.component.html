@@ -144,7 +144,7 @@
               <button
                 type="button"
                 [disabled]="saving()"
-                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 disabled:opacity-60"
+                class="btn-primario"
                 (click)="acceptProposed()"
               >
                 {{ saving() ? 'Procesando...' : 'Aceptar y completar el plan' }}
@@ -163,7 +163,7 @@
               <button
                 type="button"
                 [disabled]="saving()"
-                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong disabled:opacity-60"
+                class="btn-primario btn-secundario"
                 (click)="rejectProposed()"
               >
                 Rechazar
@@ -196,7 +196,7 @@
               <button
                 type="button"
                 [disabled]="saving()"
-                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 disabled:opacity-60"
+                class="btn-primario"
                 (click)="validateCurrentRisk()"
               >
                 Validar
@@ -215,7 +215,7 @@
               <button
                 type="button"
                 [disabled]="saving()"
-                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong disabled:opacity-60"
+                class="btn-primario btn-secundario"
                 (click)="observeCurrentRisk()"
               >
                 Devolver con observación
@@ -665,7 +665,7 @@
                       </span>
                     } @else if (!readOnly()) {
                       <label
-                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+                        class="btn-primario btn-chico"
                       >
                         Cargar evidencia y marcar atendida
                         <input
@@ -679,7 +679,7 @@
                     @if (!readOnly()) {
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-transparent text-azul-institucional border-0 hover:bg-azul-soft/50"
+                        class="btn-primario btn-texto btn-chico"
                         (click)="removeAction($index)"
                       >
                         Quitar
