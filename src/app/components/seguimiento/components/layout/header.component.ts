@@ -38,6 +38,7 @@ export interface BellAlertItem {
   imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    class: 'block sticky top-0 z-30',
     '(document:click)': 'onDocumentClick($event)',
   },
   templateUrl: './header.component.html',
@@ -49,6 +50,20 @@ export class SspHeaderComponent {
   readonly v12 = inject(SspV12FeaturesService);
   private readonly router = inject(Router);
   readonly config = INSTITUTIONAL_CONFIG;
+
+  readonly headerGreeting = computed<string>(() => {
+    const u = this.auth.currentUser();
+    if (u.rol === 'dir') return 'Bienvenido, Director';
+    const first = (u.nombre || 'Usuario').trim().split(/\s+/)[0];
+    return `Hola, ${first}`;
+  });
+
+  readonly corteFormatted = computed<string>(() => {
+    const raw = this.auth.fechaCorte();
+    if (!raw || raw.length < 10) return raw || '—';
+    const [y, m, d] = raw.slice(0, 10).split('-');
+    return `${d}/${m}/${y}`;
+  });
 
   onRelojClick(): void {
     if (this.auth.hasPermission('parametros.ver')) {

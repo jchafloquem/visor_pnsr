@@ -1,45 +1,56 @@
 <header
-  class="no-print sticky top-0 z-30 flex min-h-16 flex-wrap items-center gap-2.5 sm:gap-3.5 border-b border-border-base bg-surface-card px-3 sm:px-5 py-2 font-dm-sans"
+  class="no-print sticky top-0 z-30 flex h-auto md:h-16 flex-wrap md:flex-nowrap items-center justify-between gap-2.5 lg:gap-4 border-b border-border-base bg-surface-card/98 px-3 sm:px-5 py-2 md:py-0 font-dm-sans backdrop-blur-xs"
 >
-  <!-- Botón mostrar menú (siempre en móvil; en desktop cuando está en modo oculto) -->
-  <button
-    type="button"
-    (click)="layout.setNavPeek(!layout.navPeek())"
-    aria-label="Mostrar menú"
-    title="Mostrar menú"
-    [attr.aria-expanded]="layout.navPeek()"
-    [class.md:hidden]="layout.navMode() !== 'oculto'"
-    class="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full border border-border-base bg-surface-card text-gris-estructura transition-colors hover:bg-azul-soft hover:text-azul-institucional cursor-pointer"
-  >
-    <app-icon name="menu" [size]="20" />
-  </button>
+  <!-- ZONA IZQUIERDA: Menú + Marca + Saludo limpio -->
+  <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
+    <button
+      type="button"
+      (click)="layout.setNavPeek(!layout.navPeek())"
+      aria-label="Mostrar menú"
+      title="Mostrar menú"
+      [attr.aria-expanded]="layout.navPeek()"
+      [class.md:hidden]="layout.navMode() !== 'oculto'"
+      class="inline-flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-full border border-border-base bg-surface-card text-gris-estructura transition-colors hover:bg-azul-soft hover:text-azul-institucional cursor-pointer"
+    >
+      <app-icon name="menu" [size]="19" />
+    </button>
 
-  <!-- Marca institucional (.brand) -->
-  <a
-    routerLink="/seguimiento/dashboard"
-    class="flex min-w-0 items-center gap-2.5 no-underline text-gris-estructura"
-  >
-    <img
-      src="assets/images/logo_mvcs.png"
-      [alt]="config.ministryName"
-      width="135"
-      height="30"
-      class="h-7.5 w-33.75 object-contain"
-    />
-    <span class="hidden sm:block h-7.5 w-px bg-border-base" aria-hidden="true"></span>
-    <div class="hidden sm:block">
-      <div class="text-[11px] text-ink-muted">{{ config.programShortName }}</div>
-      <div class="text-sm font-bold whitespace-nowrap text-gris-estructura">
-        {{ config.systemHeaderSubtitle }}
+    <a
+      routerLink="/seguimiento/dashboard"
+      class="flex shrink-0 items-center gap-2.5 no-underline text-gris-estructura"
+    >
+      <img
+        src="assets/images/logo_mvcs.png"
+        [alt]="config.ministryName"
+        width="135"
+        height="30"
+        class="h-7 w-auto object-contain shrink-0"
+      />
+      <span class="hidden sm:block h-7 w-px bg-border-base shrink-0" aria-hidden="true"></span>
+      <div class="hidden sm:block">
+        <div class="text-[10.5px] font-semibold uppercase tracking-[.05em] leading-tight text-ink-muted">
+          {{ config.programShortName }}
+        </div>
+        <div class="text-[13px] leading-tight font-bold whitespace-nowrap text-gris-estructura">
+          Seguimiento de Proyectos
+        </div>
       </div>
-    </div>
-  </a>
+    </a>
 
-  <!-- Buscador global accesible (combobox) -->
-  <div data-search-root class="relative flex-1 min-w-44 max-w-130">
+    <span class="hidden 2xl:block h-6 w-px bg-border-base shrink-0" aria-hidden="true"></span>
+    <span class="hidden 2xl:inline-block text-[13px] font-bold text-rojo-nacional whitespace-nowrap">
+      {{ headerGreeting() }}
+    </span>
+  </div>
+
+  <!-- ZONA CENTRO: Buscador protagonista con espacio equilibrado -->
+  <div
+    data-search-root
+    class="relative order-3 md:order-0 w-full md:flex-1 md:max-w-md lg:max-w-lg min-w-0"
+  >
     <app-icon
       name="search"
-      [size]="18"
+      [size]="16"
       class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
     />
     <input
@@ -57,7 +68,7 @@
       placeholder="Buscar proyecto, CUI, riesgo o compromiso…"
       aria-label="Buscar en el sistema"
       autocomplete="off"
-      class="w-full rounded-full border border-border-base bg-surface-bg py-2.5 pl-10 pr-4 text-sm text-gris-estructura outline-none transition-colors focus:border-azul-institucional focus:bg-surface-card focus:ring-2 focus:ring-azul-institucional/20"
+      class="w-full h-9.5 rounded-full border border-border-base bg-surface-bg py-1.5 pl-9.5 pr-4 text-[13px] text-gris-estructura outline-none transition-colors placeholder:text-ink-muted focus:border-azul-institucional focus:bg-surface-card focus:ring-2 focus:ring-azul-institucional/20"
     />
 
     @if (searchOpen()) {
@@ -89,17 +100,17 @@
     }
   </div>
 
-  <!-- Acciones derechas: Reloj de corte, Campana de alertas y Usuario -->
-  <div class="ml-auto flex items-center gap-2.5">
-    <!-- Chip de reloj / fecha de corte (v12) -->
+  <!-- ZONA DERECHA: Chip único de Corte/SSP, Campana y Usuario alineados a h-9.5 -->
+  <div class="flex shrink-0 items-center gap-2">
+    <!-- Chip unificado: Estado SSP + Fecha de corte (sin duplicar fechas) -->
     <button
       type="button"
       (click)="onRelojClick()"
-      [title]="auth.hasPermission('parametros.ver') ? 'Configurar en Parámetros → Calendario de cortes' : 'Fecha y hora de corte'"
-      class="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-border-base bg-surface-subtle px-3 py-1.5 text-[12.5px] font-semibold text-gris-estructura transition-colors hover:border-azul-institucional hover:text-azul-institucional cursor-pointer whitespace-nowrap"
+      [title]="'SSP en vivo · ' + v12.relojLabel() + (auth.hasPermission('parametros.ver') ? ' (clic para configurar cortes)' : '')"
+      class="hidden lg:inline-flex h-9.5 items-center gap-2 rounded-full border border-border-base bg-surface-subtle px-3 text-[12px] font-semibold text-gris-estructura transition-colors hover:border-azul-institucional hover:text-azul-institucional cursor-pointer whitespace-nowrap"
     >
-      <app-icon name="clock" [size]="15" />
-      <span>{{ v12.relojLabel() }}</span>
+      <span class="h-2 w-2 shrink-0 rounded-full bg-risk-low" aria-hidden="true"></span>
+      <span>Corte {{ corteFormatted() }}</span>
     </button>
 
     <!-- Campana -->
@@ -109,14 +120,16 @@
         (click)="layout.togglePopover('bell')"
         aria-label="Alertas"
         [attr.aria-expanded]="layout.activePopover() === 'bell'"
-        class="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-base bg-surface-card text-gris-estructura transition-colors hover:bg-azul-soft hover:text-azul-institucional cursor-pointer"
+        class="relative inline-flex h-9.5 w-9.5 items-center justify-center rounded-full border border-border-base bg-surface-card text-gris-estructura transition-colors hover:bg-azul-soft hover:text-azul-institucional cursor-pointer"
       >
-        <app-icon name="bell-ring" [size]="20" />
-        <span
-          class="absolute -right-1 -top-1 rounded-full border-2 border-surface-card bg-rojo-nacional px-1.5 py-0.5 text-[11px] font-bold leading-none text-surface-card"
-        >
-          {{ criticalAlertsCount() }}
-        </span>
+        <app-icon name="bell-ring" [size]="18" />
+        @if (criticalAlertsCount() > 0) {
+          <span
+            class="absolute -right-1 -top-1 min-w-4.5 rounded-full border-2 border-surface-card bg-rojo-nacional px-1 py-0.5 text-center text-[10px] font-bold leading-none text-surface-card"
+          >
+            {{ criticalAlertsCount() }}
+          </span>
+        }
       </button>
 
       @if (layout.activePopover() === 'bell') {
@@ -170,18 +183,18 @@
         (click)="layout.togglePopover('user')"
         aria-label="Menú de usuario"
         [attr.aria-expanded]="layout.activePopover() === 'user'"
-        class="flex items-center gap-2.5 rounded-full border border-border-base bg-surface-card py-1 pl-1 pr-3.5 text-left transition-colors hover:border-azul-institucional cursor-pointer"
+        class="flex h-9.5 items-center gap-2 rounded-full border border-border-base bg-surface-card py-0.5 pl-1 pr-3 text-left transition-colors hover:border-azul-institucional cursor-pointer"
       >
         <span
-          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-azul-institucional text-[13px] font-bold text-surface-card"
+          class="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-full bg-azul-institucional text-[12px] font-bold text-surface-card"
         >
           {{ auth.userInitials() }}
         </span>
-        <span class="hidden sm:block">
-          <span class="block text-[13px] font-bold leading-tight text-gris-estructura">
+        <span class="hidden sm:block max-w-44">
+          <span class="block truncate text-[12.5px] font-bold leading-tight text-gris-estructura">
             {{ auth.currentUser().nombre }}
           </span>
-          <span class="block text-[11px] leading-tight text-ink-muted">
+          <span class="block truncate text-[10.5px] leading-tight text-ink-muted">
             {{ auth.userRoleSubtitle() }}
           </span>
         </span>

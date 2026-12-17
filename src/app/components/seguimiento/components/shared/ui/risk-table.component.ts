@@ -42,7 +42,7 @@ export class RiskTableComponent {
         doneCount,
         progressPct,
         hitoLabel,
-        projectCorto: p ? p.corto : r.cui,
+        projectCorto: p ? (p.nombre || p.corto) : r.cui,
         uoLabel: p ? this.auth.formatAreaLabel(p.uo) : '',
         flimFormatted: formatDateShort(r.flim),
         isActive: isActiveRisk(r),

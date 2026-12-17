@@ -23,13 +23,13 @@
   (mouseleave)="onMouseLeave()"
   (focusin)="isHovered.set(true)"
   (focusout)="onFocusOut($event)"
-  class="no-print ssp-sidebar fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col gap-1 overflow-y-auto border-r border-border-base bg-surface-card p-3 font-dm-sans shadow-2xl transition-transform duration-200 md:translate-x-0 md:max-w-none md:py-4 md:px-3 md:shadow-none"
+  class="no-print ssp-sidebar fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col gap-1 overflow-y-auto overflow-x-hidden border-r border-border-base bg-surface-card p-3 font-dm-sans shadow-2xl transition-transform duration-200 md:translate-x-0 md:max-w-none md:py-4 md:px-3 md:shadow-none"
   [class.-translate-x-full]="!layout.navPeek()"
   [class.translate-x-0]="layout.navPeek()"
   [class.md:sticky]="layout.navMode() === 'fijo'"
   [class.md:top-16.5]="true"
   [class.md:h-[calc(100vh-4.125rem)]]="layout.navMode() === 'fijo'"
-  [class.md:w-57.5]="layout.navMode() === 'fijo' || isExpandedOverlay()"
+  [class.md:w-64]="layout.navMode() === 'fijo' || isExpandedOverlay()"
   [class.md:w-18]="layout.navMode() === 'iconos' && !isExpandedOverlay()"
   [class.md:fixed]="layout.navMode() !== 'fijo'"
   [class.md:left-0]="layout.navMode() !== 'fijo'"
@@ -145,7 +145,7 @@
             />
 
             @if (!isCompactIcons()) {
-              <span class="whitespace-nowrap">{{ item.label }}</span>
+              <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
             }
 
             @if (item.badgeType === 'seg') {
@@ -179,6 +179,38 @@
                 {{ criticalAlertsCount() }}
               </span>
             }
+
+            @if (item.badgeType === 'validar' && pendingValidarCount() > 0) {
+              <span
+                class="rounded-full px-2 py-0.5 text-[11px] font-bold leading-tight"
+                [class.ml-auto]="!isCompactIcons()"
+                [class.absolute]="isCompactIcons()"
+                [class.right-1.5]="isCompactIcons()"
+                [class.top-1]="isCompactIcons()"
+                [class.bg-surface-card]="rla.isActive"
+                [class.text-risk-mid-text]="rla.isActive"
+                [class.bg-risk-mid]="!rla.isActive"
+                [class.text-surface-card]="!rla.isActive"
+              >
+                {{ pendingValidarCount() }}
+              </span>
+            }
+
+            @if (item.badgeType === 'equipo' && pendingEquipoCount() > 0) {
+              <span
+                class="rounded-full px-2 py-0.5 text-[11px] font-bold leading-tight"
+                [class.ml-auto]="!isCompactIcons()"
+                [class.absolute]="isCompactIcons()"
+                [class.right-1.5]="isCompactIcons()"
+                [class.top-1]="isCompactIcons()"
+                [class.bg-surface-card]="rla.isActive"
+                [class.text-azul-institucional]="rla.isActive"
+                [class.bg-azul-institucional]="!rla.isActive"
+                [class.text-surface-card]="!rla.isActive"
+              >
+                {{ pendingEquipoCount() }}
+              </span>
+            }
           </a>
         }
       }
@@ -202,8 +234,8 @@
       }
     </button>
 
-    <!-- Administración del sistema (solo admin / UPP) -->
-    @if (auth.isAdmin()) {
+    <!-- Administración del sistema (solo si el menú dinámico del backend no lo incluyó ya) -->
+    @if (auth.isAdmin() && !hasAdminInSections()) {
       @if (!isCompactIcons()) {
         <div class="hidden md:block px-3 pt-1 pb-1.5 mt-2.5 text-[11px] font-bold tracking-[.08em] text-ink-muted">
           ADMINISTRACIÓN
