@@ -1,6 +1,7 @@
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { driver } from 'driver.js';
 import {
   PERFIL_LABELS,
   perfilKeyOf,
@@ -77,6 +78,37 @@ export class GuiaModalComponent {
   ];
 
   readonly profileLabel = computed(() => PERFIL_LABELS[perfilKeyOf(this.auth.currentUser())]);
+
+  startGuidedTour(): void {
+    this.layout.closeGuia();
+    setTimeout(() => {
+      const drv = driver({
+        showProgress: true,
+        nextBtnText: 'Siguiente',
+        prevBtnText: 'Anterior',
+        doneBtnText: 'Finalizar',
+        steps: [
+          {
+            element: 'nav[aria-label="Menú principal"]',
+            popover: {
+              title: 'Menú de navegación v25',
+              description:
+                'Accede a Inicio, Proyectos, Registro semanal, Por validar, Mi equipo, Obras paralizadas y Reportes según tu perfil.',
+            },
+          },
+          {
+            element: '#main-content',
+            popover: {
+              title: 'Área principal de gestión',
+              description:
+                'Visualiza los Tableros A/B/C, tu cartera asignada, filtros avanzados y fichas de proyecto en vivo con datos del SSP y SQL Server.',
+            },
+          },
+        ],
+      });
+      drv.drive();
+    }, 150);
+  }
 
   readonly capabilities = computed<ReadonlyArray<{ text: string; allowed: boolean }>>(() => {
     const k = perfilKeyOf(this.auth.currentUser());

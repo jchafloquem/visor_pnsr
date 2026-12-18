@@ -14,11 +14,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SspAuthService } from '../../core/auth/auth.service';
 import { LayoutStore } from '../../core/layout/layout.store';
 import { IconComponent } from '../shared/icons/icon.component';
+import { SspAlertBannerComponent } from '../shared/ui/alert-banner/ssp-alert-banner.component';
 
 @Component({
   selector: 'app-auth-login-institutional',
   standalone: true,
-  imports: [ReactiveFormsModule, IconComponent],
+  imports: [ReactiveFormsModule, IconComponent, SspAlertBannerComponent],
   templateUrl: './login-institutional.component.html',
   styleUrl: './login-institutional.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

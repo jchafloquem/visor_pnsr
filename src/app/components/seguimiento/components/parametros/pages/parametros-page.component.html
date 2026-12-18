@@ -9,17 +9,17 @@
       Parámetros de medición y alertas
     </h1>
     <div class="w-14 h-1 rounded-xs bg-azul-institucional my-2"></div>
-    @if (auth.isUpp()) {
+    @if (auth.isUpp() || auth.isAdmin()) {
       <p class="m-0 text-[13.5px] text-ink-muted max-w-195">
         La fórmula no cambia: nivel = probabilidad × impacto. Al cambiar un valor, todo el
         sistema se recalcula al instante.
       </p>
     }
   </div>
-  @if (auth.isUpp()) {
+  @if (auth.isUpp() || auth.isAdmin()) {
     <button
       type="button"
-      class="py-2.25 px-3.5 rounded-[10px] font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+      class="btn-primario btn-secundario btn-chico"
       (click)="resetOece()"
     >
       Volver a los valores OECE
@@ -27,7 +27,7 @@
   }
 </div>
 
-@if (!auth.isUpp()) {
+@if (!auth.isUpp() && !auth.isAdmin()) {
   <div
     class="bg-surface-card border border-border-base rounded-[14px] py-6.5 px-3 text-center text-ink-muted"
   >
@@ -219,7 +219,7 @@
               <td class="py-2.75 px-3 border-b border-border-base">
                 <button
                   type="button"
-                  class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                  class="btn-primario btn-secundario btn-chico"
                   (click)="removeException(exc.cui)"
                 >
                   Quitar
@@ -244,7 +244,7 @@
       </div>
       <button
         type="button"
-        class="mt-5.5 py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="btn-primario btn-secundario mt-5.5"
         (click)="addException()"
       >
         Agregar
@@ -281,7 +281,7 @@
       </label>
       <button
         type="button"
-        class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+        class="btn-primario btn-secundario"
         (click)="addCategory()"
       >
         Agregar
@@ -392,6 +392,27 @@
           Base: Reglamento Ley 32069 (D. S. 009-2025-EF), art. 207.1.
         </div>
       </div>
+
+      <div class="bg-surface-subtle border border-border-base rounded-xl p-3.5 flex flex-col gap-2">
+        <b class="text-[13.5px]">Desfase físico vs. financiero (v25)</b>
+        <div class="flex items-center gap-2 flex-wrap text-[13px]">
+          <span>Alertar cuando la diferencia supere</span>
+          <input
+            type="number"
+            min="1"
+            max="50"
+            step="1"
+            [value]="v25.dfPctThreshold()"
+            aria-label="Umbral de desfase físico vs financiero"
+            class="w-20 border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
+            (change)="onUpdateDfPct($event)"
+          />
+          <span>puntos porcentuales</span>
+        </div>
+        <div class="text-[11.5px] text-ink-muted">
+          Aplicado en el Tablero C (Unidades Operativas) para detectar desfases significativos.
+        </div>
+      </div>
     </div>
 
     <div class="overflow-x-auto">
@@ -436,7 +457,7 @@
         />
         <button
           type="button"
-          class="py-1.5 px-3 rounded-lg text-[12px] font-semibold cursor-pointer bg-transparent text-azul-institucional border-0 hover:underline"
+          class="btn-primario btn-texto btn-chico"
           (click)="resetReloj('real')"
         >
           Usar fecha y hora reales
@@ -463,15 +484,15 @@
         <button
           type="button"
           [disabled]="!!syncingFuente()"
-          class="py-2 px-3.25 rounded-lg font-semibold text-[13px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark disabled:opacity-50"
+          class="btn-primario"
           (click)="triggerSync('SSP')"
         >
-          {{ syncingFuente() === 'SSP' ? 'Sincronizando cartera…' : 'Sincronizar Cartera SSP / OGEI' }}
+          {{ syncingFuente() === 'SSP' ? 'Sincronizando cartera…' : 'Sincronizar Cartera SSP' }}
         </button>
         <button
           type="button"
           [disabled]="!!syncingFuente()"
-          class="py-2 px-3.25 rounded-lg font-semibold text-[13px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50 disabled:opacity-50"
+          class="btn-primario btn-secundario"
           (click)="triggerSync('SSI_MEF')"
         >
           {{ syncingFuente() === 'SSI_MEF' ? 'Sincronizando SIAF…' : 'Sincronizar SIAF / MEF' }}
@@ -479,7 +500,7 @@
         <button
           type="button"
           [disabled]="!!syncingFuente()"
-          class="py-2 px-3.25 rounded-lg font-semibold text-[13px] cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50 disabled:opacity-50"
+          class="btn-primario btn-secundario"
           (click)="triggerSync('INVIERTE_PE')"
         >
           {{ syncingFuente() === 'INVIERTE_PE' ? 'Consultando F12-B…' : 'Actualizar Formato 12-B' }}

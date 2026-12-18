@@ -1,0 +1,819 @@
+<section
+  class="flex flex-col gap-4"
+  [class.fixed]="presentationMode()"
+  [class.inset-0]="presentationMode()"
+  [class.z-50]="presentationMode()"
+  [class.bg-surface-bg]="presentationMode()"
+  [class.p-6]="presentationMode()"
+  [class.overflow-y-auto]="presentationMode()"
+>
+  <!-- Barra superior de selector de Tablero (estilo exacto prototipo v25) -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-medium text-ink-muted mr-1">Tablero de:</span>
+
+      @if (canSwitchTableros()) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTablero() === 'A'"
+          (click)="activeTablero.set('A')"
+          class="rounded-xl border px-3.5 py-2 text-left transition-colors cursor-pointer"
+          [class.bg-azul-institucional]="activeTablero() === 'A'"
+          [class.border-azul-institucional]="activeTablero() === 'A'"
+          [class.text-white]="activeTablero() === 'A'"
+          [class.bg-surface-card]="activeTablero() !== 'A'"
+          [class.border-border-base]="activeTablero() !== 'A'"
+          [class.text-gris-estructura]="activeTablero() !== 'A'"
+          [class.hover:border-azul-institucional]="activeTablero() !== 'A'"
+        >
+          <span class="block text-[12.5px] font-bold leading-tight">Dirección y Coordinación Técnica</span>
+          <span class="block text-[11px] leading-tight mt-0.5" [class.text-white/85]="activeTablero() === 'A'" [class.text-ink-muted]="activeTablero() !== 'A'">
+            Responder ahora
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTablero() === 'B'"
+          (click)="activeTablero.set('B')"
+          class="rounded-xl border px-3.5 py-2 text-left transition-colors cursor-pointer"
+          [class.bg-azul-institucional]="activeTablero() === 'B'"
+          [class.border-azul-institucional]="activeTablero() === 'B'"
+          [class.text-white]="activeTablero() === 'B'"
+          [class.bg-surface-card]="activeTablero() !== 'B'"
+          [class.border-border-base]="activeTablero() !== 'B'"
+          [class.text-gris-estructura]="activeTablero() !== 'B'"
+          [class.hover:border-azul-institucional]="activeTablero() !== 'B'"
+        >
+          <span class="block text-[12.5px] font-bold leading-tight">UPP</span>
+          <span class="block text-[11px] leading-tight mt-0.5" [class.text-white/85]="activeTablero() === 'B'" [class.text-ink-muted]="activeTablero() !== 'B'">
+            Cadena de valor
+          </span>
+        </button>
+      }
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTablero() === 'C'"
+        (click)="activeTablero.set('C')"
+        class="rounded-xl border px-3.5 py-2 text-left transition-colors cursor-pointer"
+        [class.bg-azul-institucional]="activeTablero() === 'C'"
+        [class.border-azul-institucional]="activeTablero() === 'C'"
+        [class.text-white]="activeTablero() === 'C'"
+        [class.bg-surface-card]="activeTablero() !== 'C'"
+        [class.border-border-base]="activeTablero() !== 'C'"
+        [class.text-gris-estructura]="activeTablero() !== 'C'"
+        [class.hover:border-azul-institucional]="activeTablero() !== 'C'"
+      >
+        <span class="block text-[12.5px] font-bold leading-tight">Unidades</span>
+        <span class="block text-[11px] leading-tight mt-0.5" [class.text-white/85]="activeTablero() === 'C'" [class.text-ink-muted]="activeTablero() !== 'C'">
+          Alerta temprana
+        </span>
+      </button>
+    </div>
+
+    <button
+      type="button"
+      (click)="presentationMode.set(!presentationMode())"
+      class="btn-primario btn-secundario btn-chico"
+    >
+      <app-icon [name]="presentationMode() ? 'close' : 'eye'" [size]="14" />
+      <span>{{ presentationMode() ? 'Salir presentación' : 'Modo presentación' }}</span>
+    </button>
+  </div>
+
+  <!-- Cabecera de título v25 + Ámbito -->
+  <div class="flex flex-col gap-2">
+    <div class="text-[11.5px] text-ink-muted">
+      Inicio · corte oficial SSP / BD al {{ corteFormatted() }}
+    </div>
+    <h1 class="m-0 text-[26px] md:text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-rojo-nacional">
+      @switch (activeTablero()) {
+        @case ('A') { Responder ahora }
+        @case ('B') { Cadena de valor }
+        @case ('C') { Alerta temprana }
+      }
+    </h1>
+    <div class="text-xs text-ink-muted">
+      Vista para:
+      <strong class="text-gris-estructura">
+        @switch (activeTablero()) {
+          @case ('A') { Director Ejecutivo y Coordinador Técnico }
+          @case ('B') { Unidad de Planeamiento y Presupuesto (UPP) }
+          @case ('C') { Jefaturas de Unidades Operativas ({{ auth.formatAreaLabel(selectedUo()) }}) }
+        }
+      </strong>
+    </div>
+
+    <!-- Ámbito pills -->
+    @if (!auth.isJefe()) {
+      <div class="flex flex-wrap items-center gap-1.5 mt-1">
+        <span class="text-xs text-ink-muted mr-1">Ámbito:</span>
+        <button
+          type="button"
+          (click)="setUoScope('')"
+          class="rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-colors"
+          [class.bg-azul-institucional]="store.uoFilter() === ''"
+          [class.border-azul-institucional]="store.uoFilter() === ''"
+          [class.text-white]="store.uoFilter() === ''"
+          [class.bg-surface-card]="store.uoFilter() !== ''"
+          [class.border-border-base]="store.uoFilter() !== ''"
+          [class.text-gris-estructura]="store.uoFilter() !== ''"
+        >
+          Toda la cartera
+        </button>
+        @for (u of unidades; track u) {
+          <button
+            type="button"
+            (click)="setUoScope(u)"
+            class="rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-colors"
+            [class.bg-azul-institucional]="store.uoFilter() === u"
+            [class.border-azul-institucional]="store.uoFilter() === u"
+            [class.text-white]="store.uoFilter() === u"
+            [class.bg-surface-card]="store.uoFilter() !== u"
+            [class.border-border-base]="store.uoFilter() !== u"
+            [class.text-gris-estructura]="store.uoFilter() !== u"
+          >
+            {{ auth.formatAreaLabel(u) }}
+          </button>
+        }
+        <span class="text-[11px] text-ink-muted ml-1">
+          {{ metrics().total }} inversiones en el ámbito actual · cifras oficiales en vivo
+        </span>
+      </div>
+    }
+  </div>
+
+  <!-- TABLERO A: DIRECCIÓN -->
+  @if (activeTablero() === 'A') {
+    <div class="text-[11.5px] font-semibold text-ink-muted">Nivel 1 · Inicio: lo esencial en una pantalla</div>
+
+    <!-- 6 Tarjetas grandes de navegación (exacto v25) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" role="tablist" aria-label="Vistas Tablero A">
+      @for (tab of tabsA; track tab.key) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="subTabA() === tab.key"
+          (click)="subTabA.set(tab.key)"
+          class="rounded-2xl border p-3.5 text-left flex flex-col gap-1.5 transition-all cursor-pointer shadow-xs"
+          [class.bg-azul-institucional]="subTabA() === tab.key"
+          [class.border-azul-institucional]="subTabA() === tab.key"
+          [class.text-white]="subTabA() === tab.key"
+          [class.bg-surface-card]="subTabA() !== tab.key"
+          [class.border-border-base]="subTabA() !== tab.key"
+          [class.text-gris-estructura]="subTabA() !== tab.key"
+          [class.hover:border-azul-institucional]="subTabA() !== tab.key"
+        >
+          <app-icon [name]="tab.icon" [size]="18" [class]="subTabA() === tab.key ? 'text-white' : 'text-gris-estructura'" />
+          <span class="text-[13px] font-bold leading-snug">{{ tab.title }}</span>
+          <span [class]="'text-[11px] leading-tight ' + (subTabA() === tab.key ? 'text-white/90' : 'text-ink-muted')">
+            {{ tab.subtitle }}
+          </span>
+        </button>
+      }
+    </div>
+
+    @switch (subTabA()) {
+      @case ('inicio') {
+        <!-- 4 Tarjetas KPI ejecutivas (estilo exacto captura v25 con data real) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <!-- KPI 1: Inversión de la cartera -->
+          <article class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col justify-between gap-3">
+            <div>
+              <span class="text-xs font-medium text-ink-muted">Inversión de la cartera</span>
+              <p class="text-[26px] font-bold text-gris-estructura tracking-tight mt-1 mb-1 leading-none">
+                {{ metrics().invFmt }}
+              </p>
+              <p class="text-[11.5px] text-ink-muted m-0">
+                {{ metrics().total }} inversiones · {{ metrics().enEjecucion }} en ejecución de obra
+              </p>
+            </div>
+            <div class="pt-2.5 border-t border-border-base flex items-center justify-between text-[11px] text-ink-muted">
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-risk-low"></span> SSP · Cartera vigente</span>
+              <button type="button" (click)="drillTo('/seguimiento/cartera', { quick: 'all' })" class="bg-transparent border-0 p-0 text-azul-institucional font-semibold cursor-pointer hover:underline">
+                Ver detalle →
+              </button>
+            </div>
+          </article>
+
+          <!-- KPI 2: Ejecución presupuestal -->
+          <article class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col justify-between gap-3">
+            <div>
+              <span class="text-xs font-medium text-ink-muted">Ejecución presupuestal {{ anioFiscal() }}</span>
+              <p class="text-[26px] font-bold text-gris-estructura tracking-tight mt-1 mb-1 leading-none">
+                {{ metrics().pctFin }} % del PIM
+              </p>
+              <p class="text-[11.5px] text-ink-muted m-0">
+                {{ metrics().devFmt }} devengado de {{ metrics().pimFmt }} ({{ metrics().conPim }} con PIM)
+              </p>
+              <div class="relative h-2.5 rounded-full bg-surface-bg border border-border-base overflow-hidden mt-2.5">
+                <div class="h-full bg-azul-institucional" [style.width.%]="Math.min(100, metrics().pctFin)"></div>
+              </div>
+            </div>
+            <div class="pt-2.5 border-t border-border-base flex items-center justify-between gap-2 flex-wrap text-[11px] text-ink-muted">
+              @if (externalBudgetSource(); as ext) {
+                <app-external-source-badge [source]="ext.source" [updatedAt]="ext.updatedAt" />
+              } @else {
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-azul-institucional"></span> SSP · {{ corteFormatted() }}</span>
+              }
+              <button type="button" (click)="subTabA.set('ejec')" class="bg-transparent border-0 p-0 text-azul-institucional font-semibold cursor-pointer hover:underline">
+                Ver detalle →
+              </button>
+            </div>
+          </article>
+
+          <!-- KPI 3: Obras paralizadas -->
+          <article class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col justify-between gap-3">
+            <div>
+              <span class="text-xs font-medium text-ink-muted">Obras paralizadas</span>
+              <p class="text-[26px] font-bold text-gris-estructura tracking-tight mt-1 mb-1 leading-none">
+                {{ metrics().paralizadas }} obras
+              </p>
+              <p class="text-[11.5px] text-ink-muted m-0">
+                {{ metrics().paralizadas }} paralizadas · {{ metrics().destrabadas }} destrabadas · {{ metrics().reactivadas }} reactivadas
+              </p>
+            </div>
+            <div class="pt-2.5 border-t border-border-base flex items-center justify-between text-[11px] text-ink-muted">
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-risk-mid"></span> Registro PNSR / Destrabe</span>
+              <button type="button" (click)="drillTo('/seguimiento/destrabe')" class="bg-transparent border-0 p-0 text-azul-institucional font-semibold cursor-pointer hover:underline">
+                Ver detalle →
+              </button>
+            </div>
+          </article>
+
+          <!-- KPI 4: Compromisos ante el VMCS -->
+          <article class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col justify-between gap-3">
+            <div>
+              <span class="text-xs font-medium text-ink-muted">Compromisos ante el VMCS</span>
+              <p class="text-[26px] font-bold text-gris-estructura tracking-tight mt-1 mb-1 leading-none">
+                {{ metrics().vmcsCulm }} de {{ metrics().vmcsCount }}
+              </p>
+              <p class="text-[11.5px] text-ink-muted m-0">
+                {{ metrics().vmcsComp }} compromisos · {{ metrics().vmcsCont }} contingencias · {{ metrics().culm2026 }} culminan en {{ anioFiscal() }}
+              </p>
+            </div>
+            <div class="pt-2.5 border-t border-border-base flex items-center justify-between text-[11px] text-ink-muted">
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-risk-low"></span> Validado · UPP y SSP</span>
+              <button type="button" (click)="drillTo('/seguimiento/vmcs')" class="bg-transparent border-0 p-0 text-azul-institucional font-semibold cursor-pointer hover:underline">
+                Ver detalle →
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Franja "¿Con cuánto cerramos {año}?" (exacto v25 con cálculo real) -->
+        <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs grid grid-cols-1 md:grid-cols-[220px_1fr_auto] items-center gap-4">
+          <div>
+            <h3 class="m-0 text-sm font-bold text-gris-estructura">¿Con cuánto cerramos {{ anioFiscal() }}?</h3>
+            <p class="m-0 mt-0.5 text-[11.5px] text-ink-muted">% del PIM devengado real y proyección al ritmo actual</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <span class="text-[22px] font-bold text-azul-institucional leading-none">{{ metrics().pctFin }} %</span>
+              <div class="h-1.5 rounded-full bg-surface-bg mt-1.5 overflow-hidden">
+                <div class="h-full bg-azul-institucional" [style.width.%]="Math.min(100, metrics().pctFin)"></div>
+              </div>
+              <span class="text-[11px] text-ink-muted block mt-1">Devengado actual ({{ metrics().devFmt }})</span>
+            </div>
+            <div>
+              <span class="text-[22px] font-bold text-risk-mid-text leading-none">{{ metrics().ritmoPct }} %</span>
+              <div class="h-1.5 rounded-full bg-surface-bg mt-1.5 overflow-hidden">
+                <div class="h-full bg-risk-mid" [style.width.%]="Math.min(100, metrics().ritmoPct)"></div>
+              </div>
+              <span class="text-[11px] text-ink-muted block mt-1">Al ritmo mensual actual ({{ metrics().ritmoFmt }})</span>
+            </div>
+            <div>
+              <span class="text-[22px] font-bold text-risk-low-text leading-none">{{ metrics().cumplSegPct }} %</span>
+              <div class="h-1.5 rounded-full bg-surface-bg mt-1.5 overflow-hidden">
+                <div class="h-full bg-risk-low" [style.width.%]="metrics().cumplSegPct"></div>
+              </div>
+              <span class="text-[11px] text-ink-muted block mt-1">Seguimiento semanal al día</span>
+            </div>
+          </div>
+          <button type="button" (click)="subTabA.set('ejec')" class="btn-primario btn-texto btn-chico whitespace-nowrap">
+            Ver detalle →
+          </button>
+        </div>
+
+        <!-- Responder ahora + Requiere atención -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-[.05em] text-azul-institucional m-0">Responder ahora</h3>
+              <span class="text-[11px] text-ink-muted">Consulta inmediata por CUI, obra o región</span>
+            </div>
+            <input
+              type="search"
+              [ngModel]="responderQuery()"
+              (ngModelChange)="responderQuery.set($event)"
+              placeholder="Ej. 2215953, Ayacucho, Belén..."
+              class="w-full rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura"
+            />
+            @if (responderHits().length > 0) {
+              <div class="flex flex-col gap-1.5">
+                @for (p of responderHits(); track p.cui) {
+                  <div class="rounded-xl border border-border-base bg-surface-bg p-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <span class="etiqueta etiqueta-info mr-1.5">{{ p.cui }}</span>
+                      <span class="text-xs font-semibold text-gris-estructura leading-snug">{{ p.nombre || p.corto }}</span>
+                      <div class="text-[11px] text-ink-muted mt-0.5">
+                        {{ p.dep }} · Físico {{ p.fis ?? '—' }}% · Dev {{ p.pim > 0 ? Math.round((p.dev / p.pim) * 100) : 0 }}%
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" (click)="openProject(p.cui, 'am')" class="btn-primario btn-chico">Ayuda memoria</button>
+                      <button type="button" (click)="openProject(p.cui)" class="btn-primario btn-secundario btn-chico">Ficha</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else if (responderQuery().trim().length >= 2) {
+              <p class="text-xs text-ink-muted m-0">Sin coincidencias en el ámbito actual.</p>
+            }
+          </div>
+
+          <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-[.05em] text-rojo-nacional m-0">Requiere atención inmediata</h3>
+            <div class="flex flex-col gap-1.5">
+              @for (item of attentionTop5(); track item.p.cui) {
+                <button
+                  type="button"
+                  (click)="openProject(item.p.cui)"
+                  class="flex items-center justify-between gap-2 rounded-xl border border-border-base bg-surface-bg px-3 py-2 text-left text-xs hover:border-azul-institucional cursor-pointer"
+                >
+                  <span class="truncate font-medium text-gris-estructura" [title]="item.p.nombre || item.p.corto">{{ item.p.cui }} · {{ item.p.nombre || item.p.corto }}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    @if (item.hasCrit) { <span class="etiqueta etiqueta-critica">Crítico</span> }
+                    @if (item.p.par) { <span class="etiqueta etiqueta-alta">Paralizada</span> }
+                    @if (item.atraso > 10) { <span class="etiqueta etiqueta-media">-{{ item.atraso.toFixed(0) }} pts</span> }
+                  </div>
+                </button>
+              } @empty {
+                <p class="text-xs text-ink-muted m-0">Sin obras críticas o paralizadas en el ámbito actual.</p>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      @case ('prio') {
+        <div class="rounded-2xl border border-border-base bg-surface-card p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-gris-estructura m-0">Prioridades de la gestión ({{ metrics().vmcsCount }})</h3>
+            <button type="button" (click)="drillTo('/seguimiento/vmcs')" class="btn-primario btn-chico">Abrir Compromisos ante el VMCS →</button>
+          </div>
+          <div class="overflow-x-auto border border-border-base rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
+                  <th class="py-2 px-3">CUI</th><th class="py-2 px-3">Proyecto</th><th class="py-2 px-3">Tipo</th><th class="py-2 px-3">Meta</th><th class="py-2 px-3">Físico</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-base">
+                @for (p of vmcsProjects(); track p.cui) {
+                  <tr class="hover:bg-surface-bg/60 cursor-pointer" (click)="openProject(p.cui)">
+                    <td class="py-2 px-3 font-semibold">{{ p.cui }}</td>
+                    <td class="py-2 px-3">{{ p.nombre || p.corto }}</td>
+                    <td class="py-2 px-3"><span class="etiqueta etiqueta-media">{{ p.pri }}</span></td>
+                    <td class="py-2 px-3 text-ink-muted">{{ p.priX?.meta || '—' }}</td>
+                    <td class="py-2 px-3 font-semibold">{{ p.fis ?? '—' }}%</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="py-6 text-center text-ink-muted">Sin proyectos priorizados en el ámbito actual.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      @case ('ejec') {
+        <div class="flex flex-col gap-3.5">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            @for (u of uoBreakdown(); track u.uo) {
+              <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-gris-estructura">{{ u.label }}</span>
+                  <span class="etiqueta etiqueta-info">{{ u.devPct }}%</span>
+                </div>
+                <div class="h-2.5 rounded-full bg-surface-bg border border-border-base overflow-hidden">
+                  <div class="h-full bg-azul-institucional" [style.width.%]="u.devPct"></div>
+                </div>
+                <div class="text-xs text-ink-muted flex justify-between">
+                  <span>Dev: <strong>{{ u.devFmt }}</strong></span>
+                  <span>PIM: <strong>{{ u.pimFmt }}</strong></span>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Gráfico SVG nativo: Tendencia mensual de devengado (series reales Curva S / SSI) -->
+          <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="m-0 text-sm font-bold text-gris-estructura">Tendencia mensual de avance financiero</h3>
+                <p class="m-0 text-[11.5px] text-ink-muted">Promedio real por periodo de corte registrado en Curva S oficial</p>
+              </div>
+              <span class="etiqueta etiqueta-info">Serie histórica real</span>
+            </div>
+            @if (monthlyDevTrend().points.length >= 2) {
+              <svg viewBox="0 0 520 160" class="w-full h-44 overflow-visible" role="img" aria-label="Tendencia mensual de avance financiero">
+                <line x1="36" y1="16" x2="504" y2="16" stroke="#e2e8f0" stroke-dasharray="3 3" />
+                <line x1="36" y1="75" x2="504" y2="75" stroke="#e2e8f0" stroke-dasharray="3 3" />
+                <line x1="36" y1="134" x2="504" y2="134" stroke="#cbd5e1" />
+                <text x="6" y="20" font-size="10" fill="#64748b">100%</text>
+                <text x="12" y="79" font-size="10" fill="#64748b">50%</text>
+                <text x="18" y="138" font-size="10" fill="#64748b">0%</text>
+                <path [attr.d]="monthlyDevTrend().areaPath" fill="#0b6ac2" fill-opacity="0.12" />
+                <polyline [attr.points]="monthlyDevTrend().polyline" fill="none" stroke="#0b6ac2" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+                @for (pt of monthlyDevTrend().points; track pt.ym) {
+                  <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="4" fill="#ffffff" stroke="#084f91" stroke-width="2">
+                    <title>{{ pt.ym }}: {{ pt.pct }}%</title>
+                  </circle>
+                  <text [attr.x]="pt.x" y="152" text-anchor="middle" font-size="9.5" fill="#64748b">{{ pt.label }}</text>
+                }
+              </svg>
+            } @else {
+              <div class="rounded-xl border border-dashed border-border-strong bg-surface-bg/70 px-4 py-6 text-center text-xs text-ink-muted">
+                Aún no existen cortes mensuales históricos de ejecución financiera para trazar la tendencia. Se habilitará automáticamente al sincronizar la serie mensual SSI/MEF.
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @case ('par') {
+        <div class="rounded-2xl border border-border-base bg-surface-card p-4 flex flex-col gap-4">
+          <div class="grid grid-cols-1 lg:grid-cols-[240px_1fr] items-center gap-5">
+            <!-- Gráfico SVG nativo: Donut de paralizadas -->
+            <div class="flex flex-col items-center justify-center rounded-xl border border-border-base bg-surface-bg/60 p-4">
+              @if (paralizadasDonut().total > 0) {
+                <svg viewBox="0 0 120 120" class="w-32 h-32" role="img" aria-label="Distribución de obras paralizadas y destrabadas">
+                  <circle cx="60" cy="60" r="42" fill="none" stroke="#e2e8f0" stroke-width="14" />
+                  @for (seg of paralizadasDonut().segments; track seg.label) {
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="42"
+                      fill="none"
+                      [attr.stroke]="seg.color"
+                      stroke-width="14"
+                      [attr.stroke-dasharray]="seg.dash"
+                      [attr.stroke-dashoffset]="seg.offset"
+                      transform="rotate(-90 60 60)"
+                    >
+                      <title>{{ seg.label }}: {{ seg.count }} ({{ seg.pct }}%)</title>
+                    </circle>
+                  }
+                  <text x="60" y="57" text-anchor="middle" font-size="18" font-weight="700" fill="#2b3341">{{ paralizadasDonut().total }}</text>
+                  <text x="60" y="71" text-anchor="middle" font-size="9" fill="#64748b">en destrabe</text>
+                </svg>
+                <div class="mt-2 flex flex-wrap justify-center gap-2 text-[11px] text-ink-muted">
+                  @for (seg of paralizadasDonut().segments; track seg.label) {
+                    <span class="inline-flex items-center gap-1">
+                      <span class="h-2.5 w-2.5 rounded-full" [style.background-color]="seg.color"></span>
+                      {{ seg.label }} ({{ seg.pct }}%)
+                    </span>
+                  }
+                </div>
+              } @else {
+                <p class="m-0 py-6 text-center text-xs text-ink-muted">
+                  Sin obras en seguimiento de destrabe en el ámbito actual.
+                </p>
+              }
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="rounded-xl border border-border-base bg-surface-bg p-3.5"><span class="text-xs text-ink-muted">Paralizadas</span><p class="text-2xl font-bold text-risk-high-text mt-1 mb-0">{{ metrics().paralizadas }}</p></div>
+                <div class="rounded-xl border border-border-base bg-surface-bg p-3.5"><span class="text-xs text-ink-muted">Destrabadas</span><p class="text-2xl font-bold text-azul-institucional mt-1 mb-0">{{ metrics().destrabadas }}</p></div>
+                <div class="rounded-xl border border-border-base bg-surface-bg p-3.5"><span class="text-xs text-ink-muted">Reactivadas</span><p class="text-2xl font-bold text-risk-low-text mt-1 mb-0">{{ metrics().reactivadas }}</p></div>
+              </div>
+              <div class="flex justify-end">
+                <button type="button" (click)="drillTo('/seguimiento/destrabe')" class="btn-primario btn-chico">Gestionar Obras paralizadas →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      @case ('vmcs') {
+        <div class="rounded-2xl border border-border-base bg-surface-card p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-gris-estructura m-0">Compromisos ante el VMCS ({{ metrics().vmcsCount }})</h3>
+            <button type="button" (click)="drillTo('/seguimiento/vmcs')" class="btn-primario btn-chico">Ir a vista completa →</button>
+          </div>
+          <div class="overflow-x-auto border border-border-base rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
+                  <th class="py-2 px-3">CUI</th><th class="py-2 px-3">Proyecto</th><th class="py-2 px-3">Tipo</th><th class="py-2 px-3">Meta</th><th class="py-2 px-3">Físico</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-base">
+                @for (p of vmcsProjects(); track p.cui) {
+                  <tr class="hover:bg-surface-bg/60 cursor-pointer" (click)="openProject(p.cui)">
+                    <td class="py-2 px-3 font-semibold">{{ p.cui }}</td>
+                    <td class="py-2 px-3">{{ p.nombre || p.corto }}</td>
+                    <td class="py-2 px-3"><span class="etiqueta etiqueta-media">{{ p.pri }}</span></td>
+                    <td class="py-2 px-3 text-ink-muted">{{ p.priX?.meta || '—' }}</td>
+                    <td class="py-2 px-3 font-semibold">{{ p.fis ?? '—' }}%</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="py-6 text-center text-ink-muted">Sin compromisos VMCS registrados.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      @case ('terr') {
+        <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
+                <th class="py-2.5 px-3">Departamento</th><th class="py-2.5 px-3">Proyectos</th><th class="py-2.5 px-3">PIM</th><th class="py-2.5 px-3">Avance Fin.</th><th class="py-2.5 px-3">Paralizadas</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-base">
+              @for (row of territorialRows(); track row.dep) {
+                <tr class="hover:bg-surface-bg/60 cursor-pointer" (click)="drillTo('/seguimiento/cartera', { dep: row.dep })">
+                  <td class="py-2.5 px-3 font-semibold">{{ row.dep }}</td>
+                  <td class="py-2.5 px-3">{{ row.count }}</td>
+                  <td class="py-2.5 px-3">{{ row.pimFmt }}</td>
+                  <td class="py-2.5 px-3">{{ row.devPct }}%</td>
+                  <td class="py-2.5 px-3">{{ row.par }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
+  <!-- TABLERO B: UPP -->
+  } @else if (activeTablero() === 'B') {
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5" role="tablist" aria-label="Vistas Tablero B">
+      @for (tab of tabsB; track tab.key) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="subTabB() === tab.key"
+          (click)="subTabB.set(tab.key)"
+          class="rounded-2xl border p-3.5 text-left flex flex-col gap-1.5 transition-all cursor-pointer shadow-xs"
+          [class.bg-azul-institucional]="subTabB() === tab.key"
+          [class.border-azul-institucional]="subTabB() === tab.key"
+          [class.text-white]="subTabB() === tab.key"
+          [class.bg-surface-card]="subTabB() !== tab.key"
+          [class.border-border-base]="subTabB() !== tab.key"
+          [class.text-gris-estructura]="subTabB() !== tab.key"
+        >
+          <app-icon [name]="tab.icon" [size]="18" />
+          <span class="text-[13px] font-bold leading-snug">{{ tab.title }}</span>
+          <span [class]="'text-[11px] leading-tight ' + (subTabB() === tab.key ? 'text-white/90' : 'text-ink-muted')">{{ tab.subtitle }}</span>
+        </button>
+      }
+    </div>
+
+    @switch (subTabB()) {
+      @case ('inicio') {
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          @for (u of uoBreakdown(); track u.uo) {
+            <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-gris-estructura">{{ u.label }}</span>
+                <span class="etiqueta etiqueta-info">{{ u.count }} proy.</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-xs">
+                <div><span class="text-ink-muted block">PIM</span><strong>{{ u.pimFmt }}</strong></div>
+                <div><span class="text-ink-muted block">Devengado</span><strong>{{ u.devPct }}%</strong></div>
+                <div><span class="text-ink-muted block">Seg. semana</span><strong>{{ u.segPct }}%</strong></div>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-border-base text-[11px]">
+                <span class="text-risk-high-text font-semibold">{{ u.par }} paralizadas</span>
+                <button type="button" (click)="drillTo('/seguimiento/cartera', { uo: u.uo })" class="btn-primario btn-texto btn-chico">Ver cartera →</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+      @case ('cad') {
+        <div class="rounded-2xl border border-border-base bg-surface-card p-4 flex flex-col gap-2.5">
+          @for (st of cadenaValor(); track st.label) {
+            <div class="flex flex-col gap-1">
+              <div class="flex justify-between text-xs font-semibold">
+                <span>{{ st.label }}</span>
+                <span>{{ st.count }} proyectos ({{ st.pct }}%)</span>
+              </div>
+              <div class="h-2.5 rounded-full bg-surface-bg border border-border-base overflow-hidden">
+                <div class="h-full bg-azul-institucional" [style.width.%]="st.pct"></div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+      @case ('serv') {
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          @for (u of uoBreakdown(); track u.uo) {
+            <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-1">
+              <span class="text-xs font-bold text-azul-institucional">{{ u.label }}</span>
+              <span class="text-lg font-bold text-gris-estructura">{{ u.benef.toLocaleString('es-PE') }} beneficiarios</span>
+              <span class="text-xs text-ink-muted">{{ u.conex.toLocaleString('es-PE') }} conexiones</span>
+            </div>
+          }
+        </div>
+      }
+      @case ('cal') {
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          @for (item of dataQualityStats(); track item.label) {
+            <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-1.5">
+              <span class="text-xs text-ink-muted">{{ item.label }}</span>
+              <div class="flex items-baseline justify-between">
+                <strong class="text-2xl text-gris-estructura">{{ item.count }}</strong>
+                <span [class]="item.pct > 25 ? 'etiqueta etiqueta-alta' : item.pct > 0 ? 'etiqueta etiqueta-media' : 'etiqueta etiqueta-baja'">{{ item.pct }}%</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+
+  <!-- TABLERO C: UNIDADES OPERATIVAS -->
+  } @else {
+    @if (!auth.isJefe()) {
+      <div class="flex flex-wrap items-center gap-1.5">
+        @for (uo of unidades; track uo) {
+          <button type="button" (click)="selectedUo.set(uo)" [class]="selectedUo() === uo ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'">
+            {{ auth.formatAreaLabel(uo) }}
+          </button>
+        }
+      </div>
+    }
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5" role="tablist" aria-label="Vistas Tablero C">
+      @for (tab of tabsC; track tab.key) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="subTabC() === tab.key"
+          (click)="subTabC.set(tab.key)"
+          class="rounded-2xl border p-3.5 text-left flex flex-col gap-1.5 transition-all cursor-pointer shadow-xs"
+          [class.bg-azul-institucional]="subTabC() === tab.key"
+          [class.border-azul-institucional]="subTabC() === tab.key"
+          [class.text-white]="subTabC() === tab.key"
+          [class.bg-surface-card]="subTabC() !== tab.key"
+          [class.border-border-base]="subTabC() !== tab.key"
+          [class.text-gris-estructura]="subTabC() !== tab.key"
+        >
+          <app-icon [name]="tab.icon" [size]="18" />
+          <span class="text-[13px] font-bold leading-snug">{{ tab.title }}</span>
+          <span [class]="'text-[11px] leading-tight ' + (subTabC() === tab.key ? 'text-white/90' : 'text-ink-muted')">{{ tab.subtitle }}</span>
+        </button>
+      }
+    </div>
+
+    @switch (subTabC()) {
+      @case ('inicio') {
+        <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
+                <th class="py-2.5 px-3">CUI</th><th class="py-2.5 px-3">Proyecto</th><th class="py-2.5 px-3">Región</th><th class="py-2.5 px-3">Físico</th><th class="py-2.5 px-3 text-right">Ficha</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-base">
+              @for (p of unitDetailProjects(); track p.cui) {
+                <tr>
+                  <td class="py-2.5 px-3 font-semibold">{{ p.cui }}</td>
+                  <td class="py-2.5 px-3">{{ p.nombre || p.corto }}</td>
+                  <td class="py-2.5 px-3 text-ink-muted">{{ p.dep }}</td>
+                  <td class="py-2.5 px-3">{{ p.fis !== null ? p.fis + '%' : '—' }}</td>
+                  <td class="py-2.5 px-3 text-right">
+                    <button type="button" (click)="openProject(p.cui)" class="btn-primario btn-secundario btn-chico">Abrir</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @case ('desf') {
+        <div class="flex flex-col gap-3.5">
+          <!-- Gráfico SVG nativo: Dispersión Físico vs. Financiero -->
+          <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="m-0 text-sm font-bold text-gris-estructura">Dispersión avance físico vs. financiero</h3>
+                <p class="m-0 text-[11.5px] text-ink-muted">Banda sombreada: tolerancia ±{{ scatterChart().thr }} pts · Clic en un punto para abrir la ficha</p>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] text-ink-muted">
+                <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-rojo-nacional"></span> Desfase ≥ {{ scatterChart().thr }} pts</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-azul-institucional"></span> Dentro de umbral</span>
+              </div>
+            </div>
+            @if (scatterChart().points.length > 0) {
+              <svg viewBox="0 0 480 210" class="w-full h-56 overflow-visible" role="img" aria-label="Gráfico de dispersión avance físico versus financiero">
+                <polygon [attr.points]="scatterChart().bandPoints" fill="#0b6ac2" fill-opacity="0.08" />
+                <line [attr.x1]="scatterChart().diag.x1" [attr.y1]="scatterChart().diag.y1" [attr.x2]="scatterChart().diag.x2" [attr.y2]="scatterChart().diag.y2" stroke="#94a3b8" stroke-dasharray="4 3" />
+                <line x1="38" y1="14" x2="38" y2="182" stroke="#cbd5e1" />
+                <line x1="38" y1="182" x2="464" y2="182" stroke="#cbd5e1" />
+                <text x="6" y="18" font-size="9.5" fill="#64748b">100%</text>
+                <text x="12" y="102" font-size="9.5" fill="#64748b">50%</text>
+                <text x="18" y="185" font-size="9.5" fill="#64748b">0%</text>
+                <text x="251" y="203" text-anchor="middle" font-size="10" fill="#64748b">Avance financiero (% PIM)</text>
+                @for (pt of scatterChart().points; track pt.cui) {
+                  <circle
+                    [attr.cx]="pt.cx"
+                    [attr.cy]="pt.cy"
+                    [attr.r]="pt.isAlert ? 5 : 3.5"
+                    [attr.fill]="pt.isAlert ? '#DF1021' : '#0B6AC2'"
+                    fill-opacity="0.82"
+                    stroke="#ffffff"
+                    stroke-width="1"
+                    class="cursor-pointer"
+                    (click)="openProject(pt.cui)"
+                  >
+                    <title>CUI {{ pt.cui }} · {{ pt.corto }} (Físico {{ pt.fisPct }}% vs Fin. {{ pt.finPct }}% · {{ pt.diff > 0 ? '+' : '' }}{{ pt.diff }} pts)</title>
+                  </circle>
+                }
+              </svg>
+            } @else {
+              <div class="rounded-xl border border-dashed border-border-strong bg-surface-bg/70 px-4 py-6 text-center text-xs text-ink-muted">
+                Sin proyectos con avance físico y PIM vigente registrados en esta unidad para graficar dispersión.
+              </div>
+            }
+          </div>
+
+          <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
+                  <th class="py-2.5 px-3">CUI / Proyecto</th><th class="py-2.5 px-3">Físico</th><th class="py-2.5 px-3">Financiero</th><th class="py-2.5 px-3">Desfase (umbral {{ v25.dfPctThreshold() }} pts)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-base">
+                @for (row of desfaseRows(); track row.p.cui) {
+                  <tr class="hover:bg-surface-bg/60 cursor-pointer" (click)="openProject(row.p.cui)">
+                    <td class="py-2.5 px-3"><strong>{{ row.p.cui }}</strong> · {{ row.p.nombre || row.p.corto }}</td>
+                    <td class="py-2.5 px-3">{{ row.fis }}%</td>
+                    <td class="py-2.5 px-3">{{ row.finPct }}%</td>
+                    <td class="py-2.5 px-3"><span [class]="row.absDiff >= 25 ? 'etiqueta etiqueta-alta' : 'etiqueta etiqueta-media'">{{ row.diff > 0 ? '+' : '' }}{{ row.diff }} pts</span></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4" class="py-6 text-center text-ink-muted">Sin proyectos con desfase ≥ {{ v25.dfPctThreshold() }} pts.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+      @case ('reg') {
+        <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
+                <th class="py-2.5 px-3">Responsable</th><th class="py-2.5 px-3">Proyectos</th><th class="py-2.5 px-3">Al día</th><th class="py-2.5 px-3">Cumplimiento</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-base">
+              @for (row of regComplianceRows(); track row.nombre) {
+                <tr>
+                  <td class="py-2.5 px-3 font-semibold">{{ row.nombre }}</td>
+                  <td class="py-2.5 px-3">{{ row.total }}</td>
+                  <td class="py-2.5 px-3">{{ row.alDia }}</td>
+                  <td class="py-2.5 px-3"><span [class]="row.pct >= 80 ? 'etiqueta etiqueta-baja' : row.pct >= 50 ? 'etiqueta etiqueta-media' : 'etiqueta etiqueta-alta'">{{ row.pct }}%</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @case ('terr') {
+        <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
+                <th class="py-2.5 px-3">Departamento</th><th class="py-2.5 px-3">Proyectos</th><th class="py-2.5 px-3">PIM</th><th class="py-2.5 px-3">Avance Fin.</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-base">
+              @for (row of territorialRows(); track row.dep) {
+                <tr class="hover:bg-surface-bg/60 cursor-pointer" (click)="drillTo('/seguimiento/cartera', { dep: row.dep })">
+                  <td class="py-2.5 px-3 font-semibold">{{ row.dep }}</td>
+                  <td class="py-2.5 px-3">{{ row.count }}</td>
+                  <td class="py-2.5 px-3">{{ row.pimFmt }}</td>
+                  <td class="py-2.5 px-3">{{ row.devPct }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</section>

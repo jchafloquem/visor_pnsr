@@ -62,7 +62,8 @@ export class ReportesPageComponent {
   readonly visibleTraces = computed(() => {
     const me = this.auth.currentUser();
     const all = this.store.exportTraces();
-    return me.rol === 'upp' || me.rol === 'dir' ? all : all.filter((x) => x.u === me.id);
+    if (me.rol === 'admin' || me.rol === 'upp' || me.rol === 'dir') return all;
+    return all.filter((x) => x.u === me.id || x.u === me.nombre);
   });
 
   getKindLabel(kind: ExportKindCode): string {
@@ -141,25 +142,46 @@ export class ReportesPageComponent {
       return;
     }
     const spec = this.buildSpec(kind);
-    const kindCode: ExportKindCode = kind === 'cart' ? 'CAR' : kind === 'risk' ? 'MRZ' : 'MIR';
     const rows = [spec.head, ...spec.rows];
     const tsv = rows
       .map((r) => r.map((v) => String(v == null ? '' : v).replace(/\t|\n/g, ' ')).join('\t'))
       .join('\n');
-
-    this.store.recordExportTrace(kindCode, spec.title, 'Portapapeles', tsv);
 
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard
         .writeText(tsv)
         .then(() =>
           this.layout.showToast(
-            'Tabla copiada: pégala en Excel o en un correo. Queda en la bitácora.'
+            'Tabla copiada al portapapeles (para código oficial verificable, usa Descargar Excel o CSV).'
           )
         )
         .catch(() => this.layout.showToast('No se pudo copiar'));
     } else {
       this.layout.showToast('No se pudo copiar');
+    }
+  }
+
+  async downloadCsv(kind: 'cart' | 'risk' | 'mira'): Promise<void> {
+    if (this.auth.isLector()) {
+      this.layout.showToast('El perfil de solo lectura no puede descargar reportes');
+      return;
+    }
+    if (this.exportingKey()) return;
+    this.exportingKey.set(`${kind}-csv`);
+    try {
+      if (this.auth.hasBackendSession() && this.httpRepo) {
+        const apiKind = kind === 'cart' ? 'cartera' : kind === 'risk' ? 'riesgos' : 'mira';
+        const res = await firstValueFrom(this.httpRepo.downloadReporteTabular(apiKind, 'csv'));
+        if (res) {
+          this.triggerBlobDownload(res.blob, res.fileName);
+          this.store.refreshBitacora();
+          this.layout.showToast(`Descargando ${res.fileName}`, 'success');
+          return;
+        }
+      }
+      this.layout.showToast('No se pudo generar el archivo CSV en el servidor.', 'error');
+    } finally {
+      this.exportingKey.set(null);
     }
   }
 

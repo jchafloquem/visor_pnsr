@@ -6,9 +6,11 @@ import {
 } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { SspAuthService } from '../../core/auth/auth.service';
+import { SspV25FeaturesService } from '../../core/api/ssp-v25-features.service';
 import { LayoutStore } from '../../core/layout/layout.store';
 import { SspDomainStore } from '../cartera/data-access/ssp-domain.store';
 import { IconComponent } from '../shared/icons/icon.component';
+import { SspConfirmDialogComponent } from '../shared/ui/confirm-dialog/ssp-confirm-dialog.component';
 import { DrawerHostComponent } from './drawer-host.component';
 import { SspFooterComponent } from './footer.component';
 import { GuiaModalComponent } from './guia-modal.component';
@@ -31,6 +33,7 @@ import { SspToastComponent } from './toast.component';
     SspToastComponent,
     DrawerHostComponent,
     GuiaModalComponent,
+    SspConfirmDialogComponent,
     IconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +46,7 @@ import { SspToastComponent } from './toast.component';
 })
 export class SspShellComponent {
   readonly auth = inject(SspAuthService);
+  readonly v25 = inject(SspV25FeaturesService);
   readonly layout = inject(LayoutStore);
   readonly store = inject(SspDomainStore);
   private readonly router = inject(Router);
@@ -58,13 +62,13 @@ export class SspShellComponent {
         kind: 'comp',
         id: c.id,
         title: `${c.id} · ${c.dec}`,
-        subtitle: `Compromiso · ${byCui[c.cui]?.corto || c.cui}`,
+        subtitle: `Compromiso · ${byCui[c.cui]?.nombre || byCui[c.cui]?.corto || c.cui}`,
         icon: 'check',
       }));
     const ps: GlobalSearchItem[] = scopedProjects.map((p) => ({
       kind: 'proj',
       id: p.cui,
-      title: p.corto,
+      title: p.nombre || p.corto,
       subtitle: `Proyecto · ${p.dist}, ${p.dep} · CUI ${p.cui}`,
       icon: 'drop',
     }));
@@ -75,7 +79,7 @@ export class SspShellComponent {
         kind: 'risk',
         id: r.id,
         title: `${r.id} · ${r.evento}`,
-        subtitle: `Riesgo · ${byCui[r.cui]?.corto || r.cui}`,
+        subtitle: `Riesgo · ${byCui[r.cui]?.nombre || byCui[r.cui]?.corto || r.cui}`,
         icon: 'alert-triangle',
       }));
     return [...cs, ...ps, ...rs];
@@ -91,7 +95,7 @@ export class SspShellComponent {
         riskId: a.rk?.id,
         severity: a.sev,
         title: a.txt,
-        subtitle: `${a.p.corto} · ${a.sit}`,
+        subtitle: `${a.p.nombre || a.p.corto} · ${a.sit}`,
       }));
   });
 

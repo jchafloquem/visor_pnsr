@@ -88,7 +88,7 @@ export class RiesgosPageComponent {
         if (cat && !r.cats.includes(cat)) return false;
         if (q) {
           const hay =
-            `${r.id} ${p.corto} ${p.cui} ${r.causa} ${r.evento} ${r.consec} ${r.cats.join(' ')}`.toLowerCase();
+            `${r.id} ${p.nombre} ${p.corto} ${p.cui} ${r.causa} ${r.evento} ${r.consec} ${r.cats.join(' ')}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;

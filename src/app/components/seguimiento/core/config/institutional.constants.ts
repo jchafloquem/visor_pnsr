@@ -17,16 +17,18 @@ export const INSTITUTIONAL_CONFIG = {
   ministryName: 'Ministerio de Vivienda, Construcción y Saneamiento',
   programName: 'Programa Nacional de Saneamiento Rural',
   programShortName: 'PNSR',
-  systemTitle: 'Sistema de Seguimiento de Proyectos de Inversión',
-  systemHeaderSubtitle: 'Seguimiento de Proyectos de Inversión',
-  storagePrefix: 'pnsr-ssp5-',
+  systemAcronym: 'SIGEPIR',
+  systemTitle:
+    'SIGEPIR — Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos',
+  systemHeaderSubtitle: 'SIGEPIR · Seguimiento de Proyectos y Riesgos',
+  storagePrefix: 'pnsr-sigepir-',
   storageSchemaVersion: '1',
   demoMode: false,
   footer: {
     address: 'Perú',
     phone: 'Central telefónica: (01) 211-7930',
     legalNotice:
-      'Ministerio de Vivienda, Construcción y Saneamiento · Programa Nacional de Saneamiento Rural (PNSR). Documento y plataforma de uso interno institucional.',
+      'Ministerio de Vivienda, Construcción y Saneamiento · Programa Nacional de Saneamiento Rural (PNSR) · SIGEPIR. Documento y plataforma de uso interno institucional.',
     copyrightYear: new Date().getFullYear(),
   },
 } as const;

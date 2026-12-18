@@ -44,7 +44,9 @@ export type IconName =
   | 'journal-text'
   | 'play'
   | 'external-link'
-  | 'funnel';
+  | 'funnel'
+  | 'upload'
+  | 'pause-circle';
 
 export const BOOTSTRAP_ICON_MAP: Record<IconName, string> = {
   home: 'bi-house',
@@ -93,4 +95,6 @@ export const BOOTSTRAP_ICON_MAP: Record<IconName, string> = {
   play: 'bi-play-fill',
   'external-link': 'bi-box-arrow-up-right',
   funnel: 'bi-funnel',
+  upload: 'bi-upload',
+  'pause-circle': 'bi-pause-circle',
 };

@@ -7,6 +7,7 @@ import {
   formatDayLong,
   SspV12FeaturesService,
 } from '../../../core/api/ssp-v12-features.service';
+import { SspV25FeaturesService } from '../../../core/api/ssp-v25-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { ProjectPickerComponent } from '../../shared/ui/project-picker/project-picker.component';
@@ -39,6 +40,7 @@ export class ParametrosPageComponent {
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
   readonly v12 = inject(SspV12FeaturesService);
+  readonly v25 = inject(SspV25FeaturesService);
 
   readonly diasSemanaOptions = [
     { value: 1, label: 'lunes' },
@@ -85,6 +87,22 @@ export class ParametrosPageComponent {
     this.store.updateParametros((pr) => ({ ...pr, atrPct: val })).subscribe((ok) => {
       this.layout.showToast(
         ok ? `Umbral de obra atrasada actualizado a ${val} %` : 'No se pudo guardar el parámetro en el servidor',
+        ok ? 'success' : 'error',
+      );
+    });
+  }
+
+  onUpdateDfPct(event: Event): void {
+    const val = Number((event.target as HTMLInputElement).value);
+    if (Number.isNaN(val) || val < 1 || val > 50) {
+      this.layout.showToast('El umbral de desfase debe estar entre 1 y 50 puntos.', 'warning');
+      return;
+    }
+    this.store.updateParametros((pr) => ({ ...pr, dfPct: val })).subscribe((ok) => {
+      this.layout.showToast(
+        ok
+          ? `Umbral de desfase físico vs. financiero actualizado a ${val} pts.`
+          : 'No se pudo guardar el parámetro en el servidor',
         ok ? 'success' : 'error',
       );
     });
@@ -214,7 +232,7 @@ export class ParametrosPageComponent {
     const byCui = this.store.projectByCui();
     return Object.keys(exc).map((cui) => ({
       cui,
-      corto: byCui[cui]?.corto || cui,
+      corto: byCui[cui]?.nombre || byCui[cui]?.corto || cui,
       hito: exc[cui].hito,
       accion: exc[cui].accion,
     }));

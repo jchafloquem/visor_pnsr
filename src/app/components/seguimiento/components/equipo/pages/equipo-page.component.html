@@ -1,0 +1,255 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <nav class="text-xs text-ink-muted mb-1" aria-label="Ruta de navegación">
+        <span>Inicio</span> / <span class="text-gris-estructura font-semibold">Mi equipo y asignación</span>
+      </nav>
+      <h1 class="font-merriweather text-xl md:text-2xl font-bold text-rojo-nacional m-0">
+        Mi equipo y asignación
+      </h1>
+      <p class="text-sm text-ink-muted mt-1 mb-0">
+        Asigna responsable de registro y validador por proyecto o departamento (personas distintas; sin validador explícito, valida el coordinador).
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" (click)="activeTab.set('zona')" [class]="activeTab() === 'zona' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'">
+        <app-icon name="geo-alt" [size]="15" />
+        <span>Asignación por zona</span>
+      </button>
+      <button type="button" (click)="activeTab.set('eqp')" [class]="activeTab() === 'eqp' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'">
+        <app-icon name="people" [size]="15" />
+        <span>Equipo y perfiles</span>
+      </button>
+      @if (auth.canManageEquipo()) {
+        <button type="button" (click)="activeTab.set('xl')" [class]="activeTab() === 'xl' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'">
+          <app-icon name="upload" [size]="15" />
+          <span>Carga por Excel</span>
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_260px] gap-4 items-start">
+    <div class="min-w-0 flex flex-col gap-3">
+      @if (activeTab() === 'zona') {
+        <div class="rounded-2xl border border-border-base bg-surface-card p-3.5 flex flex-wrap items-center gap-2.5">
+          <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Buscar por CUI, nombre, región o provincia..." class="flex-1 min-w-52 rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura" />
+          <select [ngModel]="filterUo()" (ngModelChange)="filterUo.set($event)" aria-label="Filtrar por unidad" class="rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura">
+            <option value="">Todas las unidades</option>
+            <option value="UTP">UTP</option>
+            <option value="PIASAR">PIASAR</option>
+            <option value="AMAZONÍA RURAL">Amazonía Rural</option>
+          </select>
+          <select [ngModel]="filterEstado()" (ngModelChange)="filterEstado.set($event)" aria-label="Filtrar estado" class="rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura">
+            <option value="all">Todos ({{ scopedProjects().length }})</option>
+            <option value="unassigned">Sin registrador</option>
+            <option value="noVal">Sin validador explícito</option>
+            <option value="assigned">Con registrador</option>
+          </select>
+          @if (selectedUserId()) {
+            <button type="button" (click)="selectedUserId.set('')" class="btn-primario btn-texto btn-chico">Limpiar filtro</button>
+          }
+        </div>
+
+        <div class="flex flex-col gap-3">
+          @for (group of groupedByDept(); track group.dep) {
+            <div class="rounded-2xl border border-border-base bg-surface-card overflow-hidden">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-surface-bg px-3.5 py-2.5 border-b border-border-base">
+                <button type="button" (click)="toggleDept(group.dep)" class="inline-flex items-center gap-2 bg-transparent border-0 text-xs font-bold text-gris-estructura cursor-pointer p-0">
+                  <app-icon [name]="collapsedDepts()[group.dep] ? 'chevron-right' : 'chevron-down'" [size]="14" />
+                  <span>{{ group.dep }}</span>
+                  <span class="etiqueta etiqueta-info">{{ group.projects.length }}</span>
+                  @if (group.unassignedCount > 0) {
+                    <span class="etiqueta etiqueta-media">{{ group.unassignedCount }} sin asignar</span>
+                  }
+                </button>
+
+                @if (auth.canManageEquipo()) {
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <select
+                      [ngModel]="groupBulkReg()[group.dep] || ''"
+                      (ngModelChange)="setGroupBulkReg(group.dep, $event)"
+                      aria-label="Asignación grupal por departamento"
+                      class="rounded-lg border border-border-base bg-surface-card px-2 py-1 text-xs"
+                    >
+                      <option value="">Asignar grupo a...</option>
+                      @for (u of teamUsers(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }
+                    </select>
+                    <button type="button" (click)="assignGroupDept(group, true)" class="btn-primario btn-secundario btn-chico">Solo sin asignar</button>
+                    <button type="button" (click)="assignGroupDept(group, false)" class="btn-primario btn-chico">Todos</button>
+                  </div>
+                }
+              </div>
+
+              @if (!collapsedDepts()[group.dep]) {
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="border-b border-border-base text-ink-muted">
+                        <th class="py-2 px-3 font-semibold">CUI / Proyecto</th>
+                        <th class="py-2 px-3 font-semibold">Provincia</th>
+                        <th class="py-2 px-3 font-semibold">Registrador</th>
+                        <th class="py-2 px-3 font-semibold">Validador</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border-base">
+                      @for (p of group.projects.slice(0, 40); track p.cui) {
+                        <tr class="hover:bg-surface-bg/60">
+                          <td class="py-2 px-3 align-top max-w-md">
+                            <div class="flex items-start gap-1.5">
+                              <span class="etiqueta etiqueta-info shrink-0">{{ p.cui }}</span>
+                              <span class="font-semibold text-gris-estructura leading-snug" [title]="p.nombre || p.corto">{{ p.nombre || p.corto }}</span>
+                            </div>
+                          </td>
+                          <td class="py-2 px-3 align-top text-ink-muted whitespace-nowrap">{{ p.prov || '—' }}</td>
+                          <td class="py-2 px-3 align-top">
+                            <select [disabled]="!auth.canManageEquipo()" [ngModel]="p.asig" (ngModelChange)="updateAssignment(p, $event, p.asigV || '')" class="w-full min-w-36 rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
+                              <option value="">Sin asignar</option>
+                              @for (u of teamUsers(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }
+                            </select>
+                          </td>
+                          <td class="py-2 px-3 align-top">
+                            <select [disabled]="!auth.canManageEquipo()" [ngModel]="p.asigV || ''" (ngModelChange)="updateAssignment(p, p.asig, $event)" class="w-full min-w-36 rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
+                              <option value="">Coordinador (automático)</option>
+                              @for (u of validatorUsers(); track u.id) {
+                                @if (u.id !== p.asig) { <option [value]="u.id">{{ u.nombre }}</option> }
+                              }
+                            </select>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="rounded-2xl border border-border-base bg-surface-card p-8 text-center text-xs text-ink-muted">
+              No hay proyectos que coincidan con los filtros seleccionados.
+            </div>
+          }
+        </div>
+      } @else if (activeTab() === 'eqp') {
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          @for (item of userLoad(); track item.user.id) {
+            <article class="rounded-2xl border border-border-base bg-surface-card p-4 flex flex-col gap-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-bold text-gris-estructura m-0">{{ item.user.nombre }}</h2>
+                  <p class="text-xs text-ink-muted m-0">{{ item.user.cargo || 'Especialista' }} · {{ item.user.area }}</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  @if (item.user.coord) { <span class="etiqueta etiqueta-info">Coordinador</span> }
+                  @else if (item.user.valida) { <span class="etiqueta etiqueta-baja">Validador</span> }
+                  @else { <span class="etiqueta etiqueta-neutra">Registrador</span> }
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-xs pt-2 border-t border-border-base">
+                <div class="flex items-center gap-3">
+                  <span>Registra: <strong>{{ item.regCount }}</strong></span>
+                  <span>Valida: <strong>{{ item.valCount }}</strong></span>
+                </div>
+                @if (auth.canManageEquipo() && !item.user.coord) {
+                  <button type="button" (click)="toggleValidatorRole(item.user)" class="btn-primario btn-secundario btn-chico">
+                    {{ item.user.valida ? 'Pasar a Registrador' : 'Habilitar Validador' }}
+                  </button>
+                }
+              </div>
+            </article>
+          } @empty {
+            <div class="col-span-full rounded-2xl border border-border-base bg-surface-card p-6 text-center text-xs text-ink-muted">
+              No hay especialistas registrados en tu unidad operativa.
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="rounded-2xl border border-border-base bg-surface-card p-5 flex flex-col gap-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-gris-estructura m-0">Carga masiva de asignaciones (.xlsx / .csv)</h2>
+              <p class="text-xs text-ink-muted mt-1 mb-0">
+                Descarga la plantilla prellenada con tu subunidad, asigna columnas <code>Registrador</code> y <code>Validador</code> y súbela aquí.
+              </p>
+            </div>
+            <button type="button" (click)="downloadTemplate()" class="btn-primario btn-secundario btn-chico">
+              <app-icon name="download" [size]="14" />
+              <span>Descargar plantilla</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="btn-primario btn-secundario btn-chico cursor-pointer">
+              <app-icon name="upload" [size]="15" />
+              <span>Seleccionar archivo Excel o CSV</span>
+              <input type="file" accept=".xlsx,.csv,.tsv" class="hidden" (change)="onBulkFileSelected($event)" />
+            </label>
+            @if (bulkFileName()) { <span class="text-xs font-semibold text-gris-estructura">{{ bulkFileName() }}</span> }
+            @if (validBulkCount() > 0) {
+              <button type="button" (click)="applyBulk()" class="btn-primario btn-chico">
+                <app-icon name="check" [size]="14" />
+                <span>Aplicar {{ validBulkCount() }} asignaciones</span>
+              </button>
+            }
+          </div>
+
+          @if (bulkError()) {
+            <p class="text-xs text-risk-high-text bg-risk-high-bg rounded-lg p-3 m-0">{{ bulkError() }}</p>
+          }
+
+          @if (bulkRows().length > 0) {
+            <div class="overflow-x-auto border border-border-base rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
+                    <th class="py-2 px-3">CUI</th>
+                    <th class="py-2 px-3">Registrador</th>
+                    <th class="py-2 px-3">Validador</th>
+                    <th class="py-2 px-3">Estado</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-base">
+                  @for (row of bulkRows(); track $index) {
+                    <tr>
+                      <td class="py-2 px-3 font-semibold">{{ row.cui }}</td>
+                      <td class="py-2 px-3">{{ row.asigNombre || '—' }}</td>
+                      <td class="py-2 px-3">{{ row.asigVNombre || 'Coordinador' }}</td>
+                      <td class="py-2 px-3">
+                        @if (row.ok) { <span class="etiqueta etiqueta-baja">Válido</span> }
+                        @else { <span class="etiqueta etiqueta-alta">{{ row.error }}</span> }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <aside class="rounded-2xl border border-border-base bg-surface-card p-4 flex flex-col gap-2.5">
+      <h2 class="text-sm font-bold text-gris-estructura m-0">Carga del equipo</h2>
+      <p class="text-xs text-ink-muted m-0">Haz clic en un integrante para filtrar la tabla.</p>
+      <div class="flex flex-col gap-1.5 mt-1">
+        @for (item of userLoad(); track item.user.id) {
+          <button
+            type="button"
+            (click)="toggleUserFilter(item.user.id)"
+            class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors cursor-pointer"
+            [class.border-azul-institucional]="selectedUserId() === item.user.id"
+            [class.bg-azul-soft]="selectedUserId() === item.user.id"
+            [class.border-border-base]="selectedUserId() !== item.user.id"
+            [class.bg-surface-bg]="selectedUserId() !== item.user.id"
+          >
+            <span class="font-semibold text-gris-estructura truncate">{{ item.user.nombre }}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              @if (item.cargaAlta) { <span class="etiqueta etiqueta-alta">Alta</span> }
+              <span class="etiqueta etiqueta-neutra">{{ item.regCount }}</span>
+            </div>
+          </button>
+        }
+      </div>
+    </aside>
+  </div>
+</section>

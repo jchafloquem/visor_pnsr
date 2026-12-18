@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { SspV25FeaturesService } from '../../../core/api/ssp-v25-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
+import { ExternalSourceBadgeComponent } from '../../shared/ui/external-source-badge/external-source-badge.component';
 import { computeAlertas } from '../../alertas/domain/alert.rules';
 import {
   PriFilterValue,
@@ -47,7 +49,7 @@ const NIVLAB: Record<string, string> = {
 @Component({
   selector: 'app-proyectos-page',
   standalone: true,
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, ExternalSourceBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4.5 w-full min-w-0' },
   templateUrl: './proyectos-page.component.html',
@@ -55,6 +57,7 @@ const NIVLAB: Record<string, string> = {
 })
 export class ProyectosPageComponent {
   readonly store = inject(SspDomainStore);
+  readonly v25 = inject(SspV25FeaturesService);
   readonly auth = inject(SspAuthService);
   readonly layout = inject(LayoutStore);
   private readonly route = inject(ActivatedRoute);
@@ -65,6 +68,22 @@ export class ProyectosPageComponent {
   private readonly handledDeepLink = signal<string | null>(null);
 
   constructor() {
+    effect(() => {
+      const drill = this.v25.pendingDrillFilter();
+      if (!drill) return;
+      this.store.projectFilters.update((curr) => ({
+        ...curr,
+        uo: (drill.uo as '' | (typeof UNIDADES_OPERATIVAS)[number]) ?? curr.uo,
+        est: drill.estado ?? curr.est,
+        niv: drill.riesgo ?? curr.niv,
+        culm: drill.culm ?? curr.culm,
+        dep: drill.dep ?? curr.dep,
+      }));
+      if (drill.quick === 'par') this.eoFilter.set('Paralizada');
+      else if (drill.eo) this.eoFilter.set(drill.eo);
+      this.v25.pendingDrillFilter.set(null);
+    });
+
     effect(() => {
       const cuiParam =
         this.routeParams()?.get('cui')?.trim() ||
@@ -115,6 +134,9 @@ export class ProyectosPageComponent {
 
   readonly unidades = UNIDADES_OPERATIVAS;
   readonly filters = this.store.projectFilters;
+  readonly eoFilter = signal<string>('');
+  readonly calFilter = signal<'' | 'completo' | 'incompleto'>('');
+  readonly saldoOnly = signal<boolean>(false);
 
   readonly sortOptions: ReadonlyArray<{ value: ProjectSortField; label: string }> = [
     { value: 'riesgo', label: 'Mayor riesgo primero' },
@@ -150,12 +172,11 @@ export class ProyectosPageComponent {
   readonly baseProjects = computed<ProyectoSsp[]>(() => {
     const me = this.auth.currentUser();
     const f = this.filters();
+    const all = this.v25.projectsEnriched();
     if (me.rol === 'reg') {
-      return this.store
-        .proyectos()
-        .filter((p) => p.uo === me.area && (me.valida || f.mine !== '1' || p.asig === me.id));
+      return all.filter((p) => p.uo === me.area && (me.valida || f.mine !== '1' || p.asig === me.id));
     }
-    return this.store.proyectos();
+    return all;
   });
 
   readonly pageSubtitle = computed(() => {
@@ -203,10 +224,20 @@ export class ProyectosPageComponent {
   readonly filteredProjects = computed<ProyectoSsp[]>(() => {
     const f = this.filters();
     const pri = this.store.priFilter();
+    const eo = this.eoFilter();
+    const cal = this.calFilter();
+    const saldo = this.saldoOnly();
     const q = normalizeSearchText(f.q.trim());
 
     return this.baseProjects().filter((p) => {
       if (pri && !(pri === 'todos' ? !!p.pri : p.pri === pri)) return false;
+      if (eo && (p.eo || (p.par ? 'Paralizada' : '')) !== eo) return false;
+      if (saldo && !p.saldo) return false;
+      if (cal) {
+        const isComplete = p.lat != null && p.lng != null && p.fis != null && Boolean(p.asig);
+        if (cal === 'completo' && !isComplete) return false;
+        if (cal === 'incompleto' && isComplete) return false;
+      }
       if (f.uo && p.uo !== f.uo) return false;
       if (f.dep && p.dep !== f.dep) return false;
       if (f.prov && p.prov !== f.prov) return false;
@@ -254,7 +285,7 @@ export class ProyectosPageComponent {
       desv: (x, y) => dv(y) - dv(x),
       ejec: (x, y) => ex(x) - ex(y),
       avance: (x, y) => (y.fis == null ? -1 : y.fis) - (x.fis == null ? -1 : x.fis),
-      nombre: (x, y) => x.corto.localeCompare(y.corto, 'es'),
+      nombre: (x, y) => (x.nombre || x.corto).localeCompare(y.nombre || y.corto, 'es'),
       cui: (x, y) => x.cui.localeCompare(y.cui),
     };
 

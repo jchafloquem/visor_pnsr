@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { SspAuthService } from '../../core/auth/auth.service';
+import { SspV25FeaturesService } from '../../core/api/ssp-v25-features.service';
 import { LayoutStore, NavMode } from '../../core/layout/layout.store';
 import { IconComponent } from '../shared/icons/icon.component';
 import { IconName } from '../shared/icons/icon-registry';
@@ -18,7 +19,7 @@ export interface NavItemConfig {
   label: string;
   icon: IconName;
   iconColorClass?: string;
-  badgeType?: 'seg' | 'alertas';
+  badgeType?: 'seg' | 'alertas' | 'validar' | 'equipo';
   uppOnly?: boolean;
 }
 
@@ -37,11 +38,14 @@ export interface NavSectionConfig {
 })
 export class SspSidebarComponent {
   readonly auth = inject(SspAuthService);
+  readonly v25 = inject(SspV25FeaturesService);
   readonly layout = inject(LayoutStore);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pendingSegCount = input<number>(0);
   readonly criticalAlertsCount = input<number>(0);
+  readonly pendingValidarCount = input<number>(0);
+  readonly pendingEquipoCount = input<number>(0);
 
   readonly isHovered = signal<boolean>(false);
   readonly isDesktop = signal<boolean>(
@@ -109,31 +113,123 @@ export class SspSidebarComponent {
   ];
 
   /**
-   * Menú dinámico alimentado desde GET /api/v1/auth/me (Sección 8.2).
-   * Agrupa los ítems ordenados por `seccion`.
+   * Menú dinámico alimentado desde GET /api/v1/auth/me adaptado a reglas y terminología v25 (`navProf`).
    */
   readonly sections = computed<readonly NavSectionConfig[]>(() => {
     const apiMenus = this.auth.menu();
-    if (!apiMenus || apiMenus.length === 0) {
-      return [];
+    const isReg = this.auth.isRegistrador();
+    const isCoord = this.auth.isCoord();
+    const isLec = this.auth.isLector();
+
+    const seenPaths = new Set<string>();
+    const grouped = new Map<string, NavItemConfig[]>();
+
+    if (apiMenus && apiMenus.length > 0) {
+      const sorted = [...apiMenus].sort((a, b) => a.orden - b.orden);
+      for (const item of sorted) {
+        let ruta = item.ruta;
+        let label = item.etiqueta;
+        if (ruta.includes('priorizados')) {
+          ruta = '/seguimiento/vmcs';
+          label = 'Compromisos ante el VMCS';
+        } else if (isReg && ruta.includes('cartera')) {
+          label = 'Proyectos de mi unidad';
+        } else if (isReg && ruta.includes('avance-semanal')) {
+          label = isCoord ? 'Registro semanal (unidad)' : 'Registro semanal';
+        } else if (isReg && ruta.includes('riesgos')) {
+          label = isCoord ? 'Riesgos de mi unidad' : 'Mis riesgos';
+        } else if (isReg && ruta.includes('alertas')) {
+          label = isCoord ? 'Alertas de mi unidad' : 'Mis alertas';
+        } else if (isReg && ruta.includes('compromisos')) {
+          label = isCoord ? 'Compromisos de mi unidad' : 'Mis compromisos';
+        } else if (ruta.endsWith('/equipo')) {
+          label = isCoord || this.auth.isJefe() ? 'Mi equipo' : 'Equipos y asignación';
+        }
+
+        const normalizedPath = ruta.replace(/\/+$/, '');
+        if (seenPaths.has(normalizedPath)) {
+          continue;
+        }
+        seenPaths.add(normalizedPath);
+
+        const inferredBadge: NavItemConfig['badgeType'] =
+          item.tipoBadge ??
+          (normalizedPath.endsWith('/validar')
+            ? 'validar'
+            : normalizedPath.endsWith('/equipo')
+              ? 'equipo'
+              : undefined);
+
+        const mapped: NavItemConfig = {
+          path: normalizedPath,
+          label,
+          icon: item.icono as IconName,
+          iconColorClass: item.claseIcono ?? undefined,
+          badgeType: inferredBadge ?? undefined,
+        };
+        const list = grouped.get(item.seccion) ?? [];
+        list.push(mapped);
+        grouped.set(item.seccion, list);
+      }
     }
 
-    const grouped = new Map<string, NavItemConfig[]>();
-    const sorted = [...apiMenus].sort((a, b) => a.orden - b.orden);
-    for (const item of sorted) {
-      const list = grouped.get(item.seccion) ?? [];
+    const hasPath = (suffix: string): boolean =>
+      Array.from(seenPaths).some((p) => p.endsWith(suffix));
+
+    // Respaldo solo si el backend aún no ejecutó 09_Seeds_RBAC_Menus_v25.sql
+    const segTitle = grouped.has('SEGUIMIENTO')
+      ? 'SEGUIMIENTO'
+      : Array.from(grouped.keys())[0] ?? 'SEGUIMIENTO';
+    const gestTitle = grouped.has('GESTIÓN') ? 'GESTIÓN' : segTitle;
+
+    if (
+      (this.auth.hasPermission('seguimiento.validar') ||
+        (isReg && (this.pendingValidarCount() > 0 || isCoord || this.auth.currentUser().valida))) &&
+      !hasPath('/validar')
+    ) {
+      const list = grouped.get(segTitle) ?? [];
       list.push({
-        path: item.ruta,
-        label: item.etiqueta,
-        icon: item.icono as IconName,
-        iconColorClass: item.claseIcono ?? undefined,
-        badgeType: item.tipoBadge ?? undefined,
+        path: '/seguimiento/validar',
+        label: 'Por validar',
+        icon: 'shield-check',
+        badgeType: 'validar',
       });
-      grouped.set(item.seccion, list);
+      seenPaths.add('/seguimiento/validar');
+      grouped.set(segTitle, list);
+    }
+
+    if ((this.auth.hasPermission('equipo.ver') || this.auth.canSeeEquipo()) && !hasPath('/equipo')) {
+      const list = grouped.get(gestTitle) ?? [];
+      list.push({
+        path: '/seguimiento/equipo',
+        label: isCoord || this.auth.isJefe() ? 'Mi equipo' : 'Equipos y asignación',
+        icon: 'people',
+        badgeType: 'equipo',
+      });
+      seenPaths.add('/seguimiento/equipo');
+      grouped.set(gestTitle, list);
+    }
+
+    if (
+      (this.auth.hasPermission('destrabe.ver') || (!isLec && this.auth.canAccessDestrabe())) &&
+      !hasPath('/destrabe')
+    ) {
+      const list = grouped.get(gestTitle) ?? [];
+      list.push({
+        path: '/seguimiento/destrabe',
+        label: 'Obras paralizadas',
+        icon: 'pause-circle',
+      });
+      seenPaths.add('/seguimiento/destrabe');
+      grouped.set(gestTitle, list);
     }
 
     return Array.from(grouped.entries()).map(([title, items]) => ({ title, items }));
   });
+
+  readonly hasAdminInSections = computed<boolean>(() =>
+    this.sections().some((s) => s.items.some((i) => i.path.includes('/admin'))),
+  );
 
   setMode(mode: NavMode): void {
     this.layout.setNavMode(mode);

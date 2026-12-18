@@ -18,6 +18,7 @@ export interface UsuarioPerfilApiDto {
   rol: 'reg' | 'upp' | 'dir' | 'admin';
   valida: boolean;
   preferenciaNav: 'fijo' | 'iconos' | 'oculto';
+  coord?: boolean;
 }
 
 export interface AlcanceUnidadApiDto {
@@ -34,7 +35,7 @@ export interface MenuItemApiDto {
   ruta: string;
   icono: string;
   claseIcono?: string | null;
-  tipoBadge?: 'seg' | 'alertas' | null;
+  tipoBadge?: 'seg' | 'alertas' | 'validar' | 'equipo' | null;
   orden: number;
 }
 
@@ -110,6 +111,16 @@ export interface ProyectoResumenApiDto {
   comprometido?: number;
   contratoJson?: string | null;
   asig?: string | null;
+  asigV?: string | null;
+  subunidad?: string | null;
+  estadoObra?: string | null;
+  paralizada?: boolean;
+  esSaldoObra?: boolean;
+  proyeccionFinAnio?: number | null;
+  fuentePresupuesto?: string | null;
+  fechaActualizacionPresupuesto?: string | null;
+  fuenteCurvaS?: string | null;
+  fechaActualizacionCurvaS?: string | null;
   hitos?: HitoApiDto[] | null;
   curvaS?: CurvaSPuntoApiDto[] | null;
 }
@@ -131,6 +142,13 @@ export interface RiesgoResumenApiDto {
   cats: string[];
   accionesCount: number;
   version: number;
+  hito?: string | null;
+  resp?: string | null;
+  flim?: string | null;
+  accionesAtendidasCount?: number;
+  usuarioRegistro?: string | null;
+  valUsuario?: string | null;
+  valFecha?: string | null;
 }
 
 export interface CompromisoApiDto {
@@ -148,6 +166,7 @@ export interface CompromisoApiDto {
   archivoIds: number[];
   version: number;
   tipo?: 'Compromiso' | 'Contingencia';
+  usuarioRegistro?: string | null;
 }
 
 export interface CompromisosBandejaApiResponse {
@@ -172,6 +191,12 @@ export interface SeguimientoBandejaItemApiDto {
   detalle?: string | null;
   revisoRiesgos: boolean;
   tieneDiscrepancia: boolean;
+  usuario?: string | null;
+  evidencia?: string | null;
+  valEstado?: 'pendiente' | 'validado' | 'observado' | string | null;
+  valUsuario?: string | null;
+  valFecha?: string | null;
+  valObs?: string | null;
 }
 
 export interface SeguimientoBandejaApiResponse {
@@ -193,6 +218,7 @@ export interface PriorizadoItemApiDto {
   sustento: string;
   fechaInicioVigencia: string;
   version: number;
+  usuarioRegistro?: string | null;
 }
 
 export interface PriorizacionHistorialApiDto {
@@ -484,6 +510,15 @@ export interface LoteCargaApiDto {
   detalle?: string | null;
 }
 
+export interface CorteCerradoApiDto {
+  id: number;
+  tipoCorte: 'SEMANAL' | 'MENSUAL' | string;
+  periodoClave: string;
+  fechaApertura: string;
+  fechaCierre: string;
+  cerradoAutomatico: boolean;
+}
+
 export interface CalendarioCortesApiDto {
   semA: number;
   semAH: string;
@@ -492,6 +527,7 @@ export interface CalendarioCortesApiDto {
   menN: number;
   menH: string;
   feriados: string[];
+  cortesCerrados?: CorteCerradoApiDto[] | null;
 }
 
 export interface ProyeccionMensualApiDto {

@@ -209,6 +209,7 @@ export class SspDomainStore {
                   cert: ficha.presupuesto.certificado,
                   comp: ficha.presupuesto.comprometido,
                   dev: ficha.presupuesto.devengado,
+                  gir: ficha.presupuesto.girado ?? 0,
                 }
               : p.pres,
             hitos: ficha.hitos.map((h) => ({
@@ -225,6 +226,12 @@ export class SspDomainStore {
               fis: pt.fis,
               fin: pt.fin,
             })),
+            fuentePresupuesto: ficha.resumen?.fuentePresupuesto ?? p.fuentePresupuesto ?? null,
+            fechaActualizacionPresupuesto:
+              ficha.resumen?.fechaActualizacionPresupuesto ?? p.fechaActualizacionPresupuesto ?? null,
+            fuenteCurvaS: ficha.resumen?.fuenteCurvaS ?? p.fuenteCurvaS ?? null,
+            fechaActualizacionCurvaS:
+              ficha.resumen?.fechaActualizacionCurvaS ?? p.fechaActualizacionCurvaS ?? null,
           };
         })
       );

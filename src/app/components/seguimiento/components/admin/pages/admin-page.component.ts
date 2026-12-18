@@ -19,6 +19,7 @@ interface UserDraft {
   unidadCodigo: string;
   subunidad: string;
   esValidador: boolean;
+  esCoordinador: boolean;
   claveInicial: string;
   roles: string[];
   activo: boolean;
@@ -151,6 +152,7 @@ export class AdminPageComponent implements OnInit {
       unidadCodigo: 'UTP',
       subunidad: '',
       esValidador: false,
+      esCoordinador: false,
       claveInicial: '',
       roles: [defaultRole],
       activo: true,
@@ -167,6 +169,7 @@ export class AdminPageComponent implements OnInit {
       unidadCodigo: u.unidadCodigo || 'UTP',
       subunidad: u.subunidad ?? '',
       esValidador: u.esValidador,
+      esCoordinador: Boolean(u.esCoordinador),
       claveInicial: '',
       roles: [...u.roles],
       activo: u.activo,
@@ -242,6 +245,7 @@ export class AdminPageComponent implements OnInit {
         unidadCodigo: d.unidadCodigo,
         subunidad: d.subunidad.trim() || null,
         esValidador: d.esValidador,
+        esCoordinador: d.esCoordinador,
         claveInicial: d.claveInicial.trim() || null,
         roles: d.roles,
         activo: d.activo,

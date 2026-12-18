@@ -59,6 +59,7 @@ export class SspAuthService {
   readonly isDirector = computed<boolean>(() => this.currentUser().rol === 'dir');
   readonly isJefe = computed<boolean>(() => this.currentUser().rol === 'jefe');
   readonly isLector = computed<boolean>(() => this.currentUser().rol === 'lec');
+  readonly isCoord = computed<boolean>(() => this.isCoordUser(this.currentUser()));
   readonly isAdmin = computed<boolean>(() => {
     const u = this.currentUser();
     return (
@@ -69,7 +70,9 @@ export class SspAuthService {
   });
 
   constructor() {
-    if (this.accessToken() && this.isLoggedIn() && this.http) {
+    if (!this.accessToken() && this.isLoggedIn()) {
+      this.clearLocalSession();
+    } else if (this.accessToken() && this.isLoggedIn() && this.http) {
       this.loadMe().subscribe();
     }
   }
@@ -124,6 +127,7 @@ export class SspAuthService {
       sub: me.usuario.sub ?? '',
       rol: (me.usuario.rol as RolUsuario) ?? 'reg',
       valida: me.usuario.valida,
+      coord: (me.usuario as { coord?: boolean }).coord ?? Boolean(me.usuario.valida && /coordinador/i.test(me.usuario.cargo || '')),
     };
 
     this.currentUser.set(mappedUser);
@@ -286,5 +290,44 @@ export class SspAuthService {
   isAssignedToMe(projectUo: string, assignedUserId: string): boolean {
     const me = this.currentUser();
     return me.valida ? projectUo === me.area : assignedUserId === me.id;
+  }
+
+  /** v25: ¿El usuario es coordinador activo de subunidad? */
+  isCoordUser(u: Usuario | null | undefined): boolean {
+    return (
+      !!u &&
+      u.rol === 'reg' &&
+      Boolean(u.coord) &&
+      u.activo !== false &&
+      (u.area === 'UTP' || u.area === 'PIASAR' || u.area === 'AMAZONÍA RURAL')
+    );
+  }
+
+  /** v25: Código de subunidad del usuario ('E' Estudios, 'EP' Ejecución de Proyectos, '*' otras unidades). */
+  subOfUser(u: Usuario | null | undefined): 'E' | 'EP' | '*' | '' {
+    if (!u) return '';
+    if (u.area !== 'UTP') return '*';
+    const sub = u.sub || '';
+    if (/estudio/i.test(sub)) return 'E';
+    if (/ejecuc/i.test(sub)) return 'EP';
+    return '';
+  }
+
+  /** v25: ¿Puede ver la pestaña "Mi equipo y asignación"? */
+  canSeeEquipo(): boolean {
+    const me = this.currentUser();
+    return this.isCoordUser(me) || me.rol === 'jefe' || me.rol === 'upp' || this.isAdmin();
+  }
+
+  /** v25: ¿Puede editar asignaciones en "Mi equipo y asignación"? */
+  canManageEquipo(): boolean {
+    const me = this.currentUser();
+    return this.isCoordUser(me) || me.rol === 'jefe' || this.isAdmin();
+  }
+
+  /** v25: ¿Puede acceder a "Obras paralizadas" (Destrabe)? */
+  canAccessDestrabe(): boolean {
+    const me = this.currentUser();
+    return me.rol !== 'lec';
   }
 }

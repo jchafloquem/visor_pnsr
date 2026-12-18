@@ -3,35 +3,31 @@
 }
 
 .ssp-login {
+  align-items: safe center;
+  justify-content: center;
   padding: 4vh 4vw;
 }
 
 .ssp-login-img {
-  object-position: center;
+  object-position: center 30%;
 }
 
 .ssp-login-overlay {
-  background: linear-gradient(0deg, rgba(8, 40, 80, 0.18), rgba(8, 40, 80, 0) 45%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(8, 40, 80, 0.28),
+    rgba(8, 40, 80, 0.08) 70%
+  );
 }
 
-.ssp-login-details summary::-webkit-details-marker {
-  display: none;
-}
-
-.ssp-login-details summary::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(-45deg);
-  transition: transform 0.15s ease;
-  margin-right: 2px;
-}
-
-.ssp-login-details[open] summary::before {
-  transform: rotate(45deg);
+.ssp-login-box {
+  flex: 0 1 480px;
+  max-width: 480px;
+  margin: auto 0;
+  padding: 24px 26px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 24px 60px rgba(8, 79, 145, 0.28);
+  backdrop-filter: blur(4px);
 }
 
 @media (max-width: 1000px) and (orientation: portrait) {
@@ -40,6 +36,7 @@
     align-items: center;
     justify-content: flex-start;
     padding: 0 14px 24px;
+    gap: 0;
   }
 
   .ssp-login::before {
@@ -57,13 +54,16 @@
     background: linear-gradient(
       180deg,
       rgba(255, 255, 255, 0) 45%,
-      rgba(232, 242, 252, 0.55) 75%,
-      rgba(232, 242, 252, 0.85)
+      rgba(234, 243, 252, 0.55) 75%,
+      rgba(234, 243, 252, 0.85)
     );
   }
 
   .ssp-login-box {
+    flex: 0 0 auto;
+    width: 100%;
     max-width: 560px;
     padding: 22px;
+    backdrop-filter: blur(8px);
   }
 }

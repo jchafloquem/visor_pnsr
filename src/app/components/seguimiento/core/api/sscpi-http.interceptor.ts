@@ -22,7 +22,28 @@ import { StorageService } from '../storage/storage.service';
 import { LoginApiResponse, ProblemDetails } from './sscpi-api.models';
 
 let isRefreshing = false;
+let lastExpiredRedirectAt = 0;
 const refreshTokenSubject = new BehaviorSubject<string | null>(null);
+
+function handleSessionExpired(auth: SspAuthService, layout: LayoutStore, router: Router): void {
+  auth.clearLocalSession();
+  layout.closeDrawer();
+
+  const now = Date.now();
+  if (now - lastExpiredRedirectAt > 2000) {
+    lastExpiredRedirectAt = now;
+    layout.showToast('Tu sesión ha expirado. Inicia sesión nuevamente.', 'error');
+  }
+
+  const currentUrl = router.url || '';
+  if (!currentUrl.startsWith('/seguimiento/acceso')) {
+    const queryParams =
+      currentUrl && currentUrl.startsWith('/seguimiento')
+        ? { returnUrl: currentUrl }
+        : undefined;
+    router.navigate(['/seguimiento/acceso'], { queryParams, replaceUrl: true });
+  }
+}
 
 function generateUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -45,7 +66,7 @@ function extractProblemMessage(err: HttpErrorResponse): string {
     if (body.detail) return body.detail;
     if (body.title) return body.title;
   }
-  if (err.status === 0) return 'No se pudo conectar con el servidor SSCPI.';
+  if (err.status === 0) return 'No se pudo conectar con el servidor SIGEPIR.';
   if (err.status === 401) return 'Sesión expirada o credenciales inválidas.';
   if (err.status === 403) return 'No cuenta con permisos para realizar esta acción.';
   if (err.status === 409) return 'El registro fue modificado por otro usuario. Actualice e intente nuevamente.';
@@ -122,9 +143,7 @@ export const sscpiHttpInterceptor: HttpInterceptorFn = (req, next) => {
                 }),
                 catchError((refreshErr) => {
                   refreshTokenSubject.next('');
-                  injector.get(SspAuthService).clearLocalSession();
-                  layout.showToast('Sesión expirada. Inicie sesión nuevamente.', 'error');
-                  router.navigate(['/seguimiento/acceso']);
+                  handleSessionExpired(injector.get(SspAuthService), layout, router);
                   return throwError(() => refreshErr);
                 }),
                 finalize(() => {
@@ -144,9 +163,7 @@ export const sscpiHttpInterceptor: HttpInterceptorFn = (req, next) => {
           );
         }
 
-        injector.get(SspAuthService).clearLocalSession();
-        layout.showToast('Sesión expirada. Inicie sesión nuevamente.', 'error');
-        router.navigate(['/seguimiento/acceso']);
+        handleSessionExpired(injector.get(SspAuthService), layout, router);
         return throwError(() => err);
       }
 

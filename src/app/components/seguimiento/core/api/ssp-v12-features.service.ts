@@ -5,6 +5,7 @@ import { environment } from '../../../../../environments/environment';
 import {
   CalendarioCortesConfig,
   CartaFianzaSsp,
+  CorteVentanaCerrada,
   ProyeccionMensualRegistro,
   ProyectoSsp,
   ValorizacionSsp,
@@ -131,17 +132,13 @@ export class SspV12FeaturesService {
 
   readonly isProduction = environment.production;
 
-  readonly calendario = signal<CalendarioCortesConfig>(
-    this.storage.get<CalendarioCortesConfig>('v12_plz', DEFAULT_CALENDARIO),
-  );
-  readonly feriados = signal<string[]>(this.storage.get<string[]>('v12_feriados', []));
+  readonly calendario = signal<CalendarioCortesConfig>(DEFAULT_CALENDARIO);
+  readonly feriados = signal<string[]>([]);
   readonly reloj = signal<string>(
     environment.production ? 'real' : this.storage.get<string>('v12_reloj', 'real'),
   );
 
-  readonly proyeccionesMensuales = signal<Record<string, Record<string, ProyeccionMensualRegistro>>>(
-    this.storage.get<Record<string, Record<string, ProyeccionMensualRegistro>>>('v12_prm', {}),
-  );
+  readonly proyeccionesMensuales = signal<Record<string, Record<string, ProyeccionMensualRegistro>>>({});
   readonly cartasFianzaByCui = signal<Record<string, CartaFianzaSsp[]>>({});
   readonly valorizacionesByCui = signal<Record<string, ValorizacionSsp[]>>({});
   readonly cartasFianzaOverrides = signal<Record<string, Record<string, string>>>({});
@@ -157,6 +154,9 @@ export class SspV12FeaturesService {
       if (this.auth.hasBackendSession()) {
         this.hydrateCalendarioFromApi();
       } else {
+        this.calendario.set(DEFAULT_CALENDARIO);
+        this.feriados.set([]);
+        this.proyeccionesMensuales.set({});
         this.cartasFianzaByCui.set({});
         this.valorizacionesByCui.set({});
       }
@@ -185,6 +185,25 @@ export class SspV12FeaturesService {
       .pipe(catchError(() => of(null)))
       .subscribe((dto) => {
         if (!dto) return;
+        const semCerr: Record<string, CorteVentanaCerrada> = {};
+        const menCerr: Record<string, CorteVentanaCerrada> = {};
+        for (const c of dto.cortesCerrados ?? []) {
+          const apIso = (c.fechaApertura || '').slice(0, 16);
+          const ciIso = (c.fechaCierre || '').slice(0, 16);
+          const entry: CorteVentanaCerrada = {
+            ab: apIso.slice(0, 10),
+            abH: apIso.slice(11, 16) || dto.semAH,
+            ve: ciIso.slice(0, 10),
+            veH: ciIso.slice(11, 16) || dto.semVH,
+            dl: ciIso.slice(0, 10),
+            dlH: ciIso.slice(11, 16) || dto.menH,
+          };
+          if ((c.tipoCorte || '').toUpperCase() === 'MENSUAL') {
+            menCerr[c.periodoClave] = entry;
+          } else {
+            semCerr[c.periodoClave] = entry;
+          }
+        }
         const cfg: CalendarioCortesConfig = {
           semA: dto.semA,
           semAH: dto.semAH,
@@ -192,12 +211,10 @@ export class SspV12FeaturesService {
           semVH: dto.semVH,
           menN: dto.menN,
           menH: dto.menH,
-          cerr: this.calendario().cerr ?? { sem: {}, men: {} },
+          cerr: { sem: semCerr, men: menCerr },
         };
         this.calendario.set(cfg);
-        this.storage.set('v12_plz', cfg);
         this.feriados.set(dto.feriados ?? []);
-        this.storage.set('v12_feriados', dto.feriados ?? []);
       });
   }
 
@@ -342,7 +359,6 @@ export class SspV12FeaturesService {
     const next: CalendarioCortesConfig = { ...this.calendario(), ...patch };
     if (!this.canCallApi || !this.http) {
       this.calendario.set(next);
-      this.storage.set('v12_plz', next);
       this.recordAudit('Parámetros', 'Calendario de cortes', descripcion);
       return of(true);
     }
@@ -369,9 +385,7 @@ export class SspV12FeaturesService {
             menH: dto.menH,
           };
           this.calendario.set(updated);
-          this.storage.set('v12_plz', updated);
           this.feriados.set(dto.feriados ?? []);
-          this.storage.set('v12_feriados', dto.feriados ?? []);
           this.recordAudit('Parámetros', 'Calendario de cortes', descripcion);
           return true;
         }),
@@ -403,11 +417,7 @@ export class SspV12FeaturesService {
             sem: r.semanas.map((s) => ({ c: s.fecha, fis: s.fis ?? null, h: s.hito })),
           };
         }
-        this.proyeccionesMensuales.update((cur) => {
-          const next = { ...cur, [cui]: mapByYm };
-          this.storage.set('v12_prm', next);
-          return next;
-        });
+        this.proyeccionesMensuales.update((cur) => ({ ...cur, [cui]: mapByYm }));
       });
   }
 
@@ -430,7 +440,6 @@ export class SspV12FeaturesService {
       const current = this.proyeccionesMensuales();
       const next = { ...current, [cui]: { ...(current[cui] || {}), [ym]: registro } };
       this.proyeccionesMensuales.set(next);
-      this.storage.set('v12_prm', next);
       this.recordAudit('Seguimiento', 'Proyección mensual', `Proyección ${ym} · ${proyectoCorto} (CUI ${cui})`, { cui });
       return of(true);
     }
@@ -454,11 +463,10 @@ export class SspV12FeaturesService {
             u: registro.u,
             sem: dto.semanas.map((s) => ({ c: s.fecha, fis: s.fis ?? null, h: s.hito })),
           };
-          this.proyeccionesMensuales.update((current) => {
-            const next = { ...current, [cui]: { ...(current[cui] || {}), [ym]: saved } };
-            this.storage.set('v12_prm', next);
-            return next;
-          });
+          this.proyeccionesMensuales.update((current) => ({
+            ...current,
+            [cui]: { ...(current[cui] || {}), [ym]: saved },
+          }));
           this.recordAudit('Seguimiento', 'Proyección mensual', `Proyección ${ym} · ${proyectoCorto} (CUI ${cui})`, { cui });
           return true;
         }),

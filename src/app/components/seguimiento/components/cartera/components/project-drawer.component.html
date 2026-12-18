@@ -67,14 +67,15 @@
 
   <!-- Tabs (.tabs) -->
   <div
-    class="flex gap-1 pt-2 px-5 sm:px-6 pb-0 border-b border-border-base bg-surface-subtle overflow-x-auto"
+    class="flex shrink-0 gap-1 pt-2 px-5 sm:px-6 pb-1 border-b border-border-base bg-surface-subtle overflow-x-auto"
     role="tablist"
   >
     @for (t of tabs(); track t.key) {
       <button
         type="button"
         role="tab"
-        class="bg-transparent border-0 border-b-[3px] py-2.5 px-3.5 font-semibold text-[13px] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-lg transition-colors hover:text-azul-institucional hover:bg-azul-soft/40"
+        [attr.aria-selected]="activeTab() === t.key"
+        class="bg-transparent border-0 border-b-[3px] py-2 px-3 font-semibold text-[12.5px] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-t-lg transition-colors hover:text-azul-institucional hover:bg-azul-soft/40"
         [class.text-azul-institucional]="activeTab() === t.key"
         [class.border-azul-institucional]="activeTab() === t.key"
         [class.bg-surface-card]="activeTab() === t.key"
@@ -157,7 +158,7 @@
           @if (canEditProject()) {
             <button
               type="button"
-              class="mt-2.5 py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer inline-flex items-center gap-1.75 bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
+              class="btn-primario btn-chico mt-2.5"
               (click)="openSeguimientoDrawer()"
             >
               Registrar avance de la semana
@@ -277,18 +278,34 @@
                 </div>
               </div>
             } @else {
-              <p class="text-[12px] text-ink-muted mt-0 mb-3">
-                Etapa de {{ p.etapa.toLowerCase() }}: la proyección física se hace por
-                entregables, no por porcentaje.
-              </p>
+              @if (p.etapa.toLowerCase().includes('ejecución') || p.etapa.toLowerCase().includes('ejecucion')) {
+                <p class="text-[12px] text-ink-muted mt-0 mb-3">
+                  @if (p.par || p.estado === 'Paralizada' || p.estado === 'Suspendida') {
+                    Obra paralizada o suspendida: sin proyección física activa hasta su reactivación.
+                  } @else {
+                    Obra en ejecución sin avance físico o ritmo semanal registrado para proyectar al cierre del año.
+                  }
+                </p>
+              } @else {
+                <p class="text-[12px] text-ink-muted mt-0 mb-3">
+                  Etapa de {{ p.etapa.toLowerCase() }}: la proyección física se hace por
+                  entregables, no por porcentaje.
+                </p>
+              }
             }
 
             <!-- Budget execution projection bar -->
             <div class="mb-3.5">
-              <div class="flex justify-between text-[13px] mb-1">
-                <span>Ejecución presupuestal (devengado / PIM)</span>
+              <div class="flex justify-between items-center gap-2 flex-wrap text-[13px] mb-1">
+                <span class="inline-flex items-center gap-2 flex-wrap">
+                  <span>Ejecución presupuestal (devengado / PIM)</span>
+                  <app-external-source-badge
+                    [source]="p.fuentePresupuesto"
+                    [updatedAt]="p.fechaActualizacionPresupuesto"
+                  />
+                </span>
                 <span>
-                  Hoy <b>{{ ((p.dev / p.pim) * 100).toFixed(0) }} %</b> → 31/12
+                  Hoy <b>{{ devPctOf(p.dev, p.pim).toFixed(0) }} %</b> → 31/12
                   <b
                     [class]="
                       o.devPct >= 90
@@ -324,7 +341,7 @@
                 <rect
                   x="0"
                   y="0"
-                  [attr.width]="(p.dev / p.pim) * 100 + '%'"
+                  [attr.width]="devPctOf(p.dev, p.pim) + '%'"
                   height="14"
                   [attr.fill]="
                     o.devPct >= 90
@@ -368,11 +385,23 @@
           >
             <div class="flex justify-between gap-2.5 flex-wrap items-center mb-2.5">
               <h4 class="m-0! text-[14px] font-bold">Lectura del proyecto (IA)</h4>
-              <span
-                class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-azul-soft text-azul-institucional-dark"
-              >
-                EJEMPLO · HOY SE ARMA CON REGLAS
-              </span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span
+                  class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
+                  [class]="ia.usaIa ? 'bg-verde-eficiencia/15 text-risk-low-text' : 'bg-azul-soft text-azul-institucional-dark'"
+                >
+                  {{ iaLoading() ? 'Analizando…' : ia.badge }}
+                </span>
+                <button
+                  type="button"
+                  [disabled]="iaLoading()"
+                  (click)="loadLecturaIa(p.cui, true)"
+                  class="btn-primario btn-texto btn-chico"
+                  title="Regenerar lectura del proyecto"
+                >
+                  Regenerar
+                </button>
+              </div>
             </div>
             <p class="mt-0 mb-2.5 leading-[1.55]">{{ ia.t }}</p>
             @if (ia.acc.length > 0) {
@@ -386,8 +415,7 @@
               </ul>
             }
             <p class="text-[12px] text-ink-muted mt-2.5 mb-0">
-              En el sistema este texto lo redactará la IA local del PNSR. La IA sugiere; decide
-              el responsable.
+              Análisis asistido generado sobre datos oficiales del corte vigente. La IA sugiere; decide el responsable.
             </p>
           </div>
         }
@@ -416,15 +444,15 @@
             </h4>
             <div class="text-[12.5px] text-ink-muted mt-0.5">
               {{ p.dist }}, {{ p.prov }}, {{ p.dep }}
-              @if (p.lat != null && p.lng != null) {
+              <!-- @if (p.lat != null && p.lng != null) {
                 · {{ p.lat.toFixed(4) }}, {{ p.lng.toFixed(4) }}
               } @else {
                 · Sin coordenadas registradas
-              }
+              } -->
             </div>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            @if (p.lat != null && p.lng != null) {
+            <!-- @if (p.lat != null && p.lng != null) {
               <a
                 [href]="googleMapsUrl()"
                 target="_blank"
@@ -433,12 +461,12 @@
               >
                 Google Maps <app-icon name="external-link" [size]="12" />
               </a>
-            }
+            } -->
             <a
               routerLink="/visor"
               [queryParams]="{ cui: p.cui }"
               (click)="close()"
-              class="py-1.5 px-3 text-[12px] rounded-lg font-semibold no-underline inline-flex items-center gap-1.5 bg-azul-institucional text-white hover:bg-azul-institucional-dark"
+              class="btn-primario btn-chico"
             >
               Abrir en SIGEPIR
             </a>
@@ -448,6 +476,12 @@
 
       <!-- TAB 2: AVANCE (CURVA S + CONCILIACIÓN DE FUENTES) -->
       @case ('av') {
+        <div class="flex justify-end -mb-2">
+          <app-external-source-badge
+            [source]="p.fuenteCurvaS"
+            [updatedAt]="p.fechaActualizacionCurvaS"
+          />
+        </div>
         <app-curva-s
           [projectName]="p.corto"
           [etapa]="p.etapa"
@@ -504,14 +538,14 @@
                       />
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-azul-institucional text-white border-0"
+                        class="btn-primario btn-chico"
                         (click)="resolverContraste(ct.id, 'ACEPTADA')"
                       >
                         Aceptar diferencia
                       </button>
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
+                        class="btn-primario btn-secundario btn-chico"
                         (click)="resolverContraste(ct.id, 'CORREGIDA')"
                       >
                         Marcar corregida
@@ -552,7 +586,7 @@
                     @if (!item.done && canEditProject()) {
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                        class="btn-primario btn-secundario btn-chico"
                         (click)="startReprogramHito(item.h.id, item.h.f)"
                       >
                         Reprogramar
@@ -561,7 +595,7 @@
                     @if (item.linkedRisk; as rk) {
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                        class="btn-primario btn-secundario btn-chico"
                         (click)="openRiskDrawer(rk.id)"
                       >
                         {{ rk.id }}
@@ -569,7 +603,7 @@
                     } @else if (!item.done && canEditProject()) {
                       <button
                         type="button"
-                        class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong inline-flex items-center gap-1 hover:bg-azul-soft/50"
+                        class="btn-primario btn-secundario btn-chico"
                         (click)="openNewRiskForHito(item.h.id)"
                       >
                         <app-icon name="plus" [size]="12" /> Riesgo
@@ -595,7 +629,7 @@
                     />
                     <button
                       type="button"
-                      class="py-1.25 px-2.5 rounded-lg font-semibold bg-azul-institucional text-white border-0 cursor-pointer"
+                      class="btn-primario btn-chico"
                       (click)="saveReprogramHito(item.h.id)"
                     >
                       Guardar
@@ -618,7 +652,13 @@
       <!-- TAB 4: PRESUPUESTO Y CONTRATO -->
       @case ('pc') {
         <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
-          <h4 class="m-0 mb-2 text-[14px] font-bold">Presupuesto {{ corte.slice(0, 4) }}</h4>
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+            <h4 class="m-0 text-[14px] font-bold">Presupuesto {{ corte.slice(0, 4) }}</h4>
+            <app-external-source-badge
+              [source]="p.fuentePresupuesto"
+              [updatedAt]="p.fechaActualizacionPresupuesto"
+            />
+          </div>
           @for (st of budgetRows(); track st.label) {
             <div class="grid grid-cols-1 sm:grid-cols-[120px_1fr_130px] gap-2.5 items-center text-[13px] mb-2">
               <span>{{ st.label }}</span>
@@ -646,8 +686,7 @@
             </div>
           }
           <div class="text-[12px] text-ink-muted mt-1">
-            Saldo por devengar: <b>{{ formatSoles(p.pres.pim - p.pres.dev) }}</b> · Fuente en el
-            sistema: SIAF / SSI.
+            Saldo por devengar: <b>{{ formatSoles(p.pres.pim - p.pres.dev) }}</b>
           </div>
         </div>
 
@@ -685,7 +724,7 @@
             </div>
             <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Adicionales</div>
-              <b>{{ p.contrato.adic }}</b>
+              <b>{{ p.contrato.adic > 100 ? formatSoles(p.contrato.adic) : p.contrato.adic }}</b>
             </div>
             <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Carta fianza vence</div>
@@ -700,9 +739,6 @@
                 }
               </b>
             </div>
-          </div>
-          <div class="text-[12px] text-ink-muted mt-2">
-            Fuente en el sistema: API oficial SSP-MVCS (secciones 2, 3, 5, 6, 7 y 9) y registro del administrador de contrato.
           </div>
           @if (p.ssp; as ssp) {
             @if (ssp.nroConvenio || ssp.nroSegunDecretos || p.contrato.nroContrato || p.contrato.nroContratoSupervisor) {
@@ -908,7 +944,7 @@
             </span>
             <button
               type="button"
-              class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-azul-institucional text-white border-0"
+              class="btn-primario btn-chico"
               (click)="openNewRiskForHito('')"
             >
               Notificar riesgo
@@ -966,7 +1002,7 @@
                 </span>
                 <button
                   type="button"
-                  class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                  class="btn-primario btn-secundario btn-chico"
                   (click)="openNewRiskWithSuggestion(sug.k)"
                 >
                   Registrar
@@ -1021,6 +1057,39 @@
         }
       }
 
+      <!-- TAB: DESTRABE (v25) -->
+      @case ('dtb') {
+        <div class="rounded-xl border border-border-base bg-surface-card p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="m-0 text-[15px] font-bold text-gris-estructura">Situación de destrabe y paralización</h4>
+              <p class="m-0 text-xs text-ink-muted">Seguimiento temporal de obras paralizadas (desacoplado del API SSP).</p>
+            </div>
+            <a
+              routerLink="/seguimiento/destrabe"
+              (click)="close()"
+              class="btn-primario btn-secundario btn-chico no-underline"
+            >
+              Ir a Obras paralizadas →
+            </a>
+          </div>
+          @if (destrabeFicha(); as dtb) {
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-surface-bg rounded-xl p-3 border border-border-base">
+              <div><span class="text-ink-muted block">Estado</span><strong>{{ dtb.es }}</strong></div>
+              <div><span class="text-ink-muted block">Fecha estimada reactivación</span><strong>{{ dtb.fEst || '—' }}</strong></div>
+              <div class="sm:col-span-2"><span class="text-ink-muted block">Causal principal</span><strong>{{ dtb.mot || '—' }}</strong></div>
+              <div class="sm:col-span-2"><span class="text-ink-muted block">Acción de destrabe</span><strong>{{ dtb.acc || '—' }}</strong></div>
+              <div><span class="text-ink-muted block">Responsable</span><strong>{{ dtb.resp || '—' }}</strong></div>
+              <div><span class="text-ink-muted block">Última actualización</span><strong>{{ dtb.fUpd || '—' }}</strong></div>
+            </div>
+          } @else {
+            <p class="text-xs text-ink-muted m-0">
+              Este proyecto no registra ficha de destrabe o paralización en la matriz actual.
+            </p>
+          }
+        </div>
+      }
+
       <!-- TAB 7: AYUDA MEMORIA -->
       @case ('am') {
         <div class="flex justify-between gap-2.5 items-center flex-wrap">
@@ -1062,6 +1131,14 @@
                 (click)="copyAyudaMemoriaText()"
               >
                 <app-icon name="copy" [size]="16" /> Copiar texto
+              </button>
+              <button
+                type="button"
+                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                title="Descargar texto plano (.txt) de la ayuda memoria"
+                (click)="exportOfficialTxt()"
+              >
+                <app-icon name="file-text" [size]="16" /> Descargar TXT
               </button>
               @if (auth.canExportWordDraft()) {
                 <button

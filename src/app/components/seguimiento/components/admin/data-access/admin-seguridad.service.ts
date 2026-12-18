@@ -12,6 +12,7 @@ export interface UsuarioAdminApiDto {
   unidadCodigo: string;
   subunidad?: string | null;
   esValidador: boolean;
+  esCoordinador?: boolean;
   activo: boolean;
   roles: string[];
 }
@@ -24,6 +25,7 @@ export interface UsuarioAdminUpsertPayload {
   unidadCodigo: string;
   subunidad?: string | null;
   esValidador: boolean;
+  esCoordinador?: boolean;
   claveInicial?: string | null;
   roles: string[];
   activo: boolean;

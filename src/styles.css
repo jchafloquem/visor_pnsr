@@ -123,3 +123,62 @@ app-seguimiento :is(button, a, input, select, textarea, summary, [role='button']
   outline: 2px solid var(--color-azul-institucional);
   outline-offset: 2px;
 }
+
+/* Sistema unificado de botones y etiquetas para el módulo Seguimiento */
+@layer components {
+  .btn-primario {
+    @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-[10px] text-[13.5px] font-semibold border border-azul-institucional bg-azul-institucional text-white no-underline whitespace-nowrap cursor-pointer transition-colors duration-150;
+  }
+  .btn-primario:hover:not(:disabled) {
+    @apply bg-azul-institucional-dark border-azul-institucional-dark;
+  }
+  .btn-primario:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+  .btn-secundario {
+    @apply bg-surface-card text-azul-institucional border-border-strong;
+  }
+  .btn-secundario:hover:not(:disabled) {
+    @apply bg-azul-soft border-azul-institucional;
+  }
+  .btn-peligro {
+    @apply bg-rojo-nacional border-rojo-nacional text-white;
+  }
+  .btn-peligro:hover:not(:disabled) {
+    @apply bg-rojo-nacional-dark border-rojo-nacional-dark;
+  }
+  .btn-texto {
+    @apply bg-transparent border-transparent text-azul-institucional;
+  }
+  .btn-texto:hover:not(:disabled) {
+    @apply bg-azul-soft/70;
+  }
+  .btn-chico {
+    @apply min-h-8 px-3 text-[12px] rounded-lg gap-1.5;
+  }
+  .btn-icono {
+    @apply min-h-9 w-9 p-0 rounded-lg;
+  }
+
+  .etiqueta {
+    @apply inline-flex items-center gap-1 py-0.5 px-2.5 rounded-full text-[11px] font-bold whitespace-nowrap leading-tight;
+  }
+  .etiqueta-alta {
+    @apply bg-risk-high-bg text-risk-high-text;
+  }
+  .etiqueta-media {
+    @apply bg-risk-mid-bg text-risk-mid-text;
+  }
+  .etiqueta-baja {
+    @apply bg-risk-low-bg text-risk-low-text;
+  }
+  .etiqueta-info {
+    @apply bg-azul-soft text-azul-institucional-dark;
+  }
+  .etiqueta-neutra {
+    @apply bg-surface-bg text-gris-estructura border border-border-base;
+  }
+  .etiqueta-critica {
+    @apply bg-risk-crit text-white;
+  }
+}

@@ -15,9 +15,9 @@
     <!-- Header -->
     <div class="flex items-start justify-between gap-3 py-4 px-6 border-b border-border-base bg-surface-subtle">
       <div>
-        <div class="text-[12px] font-semibold text-azul-institucional">Guía del sistema</div>
-        <h2 class="m-0 mt-0.5 text-[20px] font-bold text-gris-estructura">
-          Sistema de Seguimiento de Proyectos de Inversión — PNSR
+        <div class="text-[12px] font-semibold text-azul-institucional">Guía del sistema · SIGEPIR</div>
+        <h2 class="m-0 mt-0.5 text-[19px] font-bold text-gris-estructura leading-snug">
+          Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos — PNSR
         </h2>
       </div>
       <button
@@ -141,17 +141,27 @@
     </div>
 
     <!-- Footer -->
-    <div class="py-3 px-6 border-t border-border-base bg-surface-subtle flex items-center justify-between gap-2">
+    <div class="py-3 px-6 border-t border-border-base bg-surface-subtle flex flex-wrap items-center justify-between gap-2">
       <span class="text-[12px] text-ink-muted">
         Puedes volver a abrir esta guía desde el menú lateral: <b>Guía del sistema</b>.
       </span>
-      <button
-        type="button"
-        class="py-2 px-4 rounded-lg font-semibold text-[13px] cursor-pointer bg-azul-institucional text-white border-0 hover:bg-azul-institucional-dark"
-        (click)="layout.closeGuia()"
-      >
-        Cerrar
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="btn-primario btn-secundario btn-chico"
+          (click)="startGuidedTour()"
+        >
+          <app-icon name="play" [size]="14" />
+          <span>Iniciar recorrido guiado</span>
+        </button>
+        <button
+          type="button"
+          class="btn-primario btn-chico"
+          (click)="layout.closeGuia()"
+        >
+          Cerrar
+        </button>
+      </div>
     </div>
   </div>
 }

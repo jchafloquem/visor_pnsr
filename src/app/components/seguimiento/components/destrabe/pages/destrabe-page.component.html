@@ -1,0 +1,338 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <nav class="text-xs text-ink-muted mb-1" aria-label="Ruta de navegación">
+        <span>Inicio</span> / <span class="text-gris-estructura font-semibold">Obras paralizadas</span>
+      </nav>
+      <h1 class="font-merriweather text-xl md:text-2xl font-bold text-rojo-nacional m-0">
+        Obras paralizadas y destrabe
+      </h1>
+      <p class="text-sm text-ink-muted mt-1 mb-0">
+        Seguimiento estructurado de causales, hitos de destrabe, proceso de selección de saldo y carga desde matriz Excel VMCS.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" (click)="showIncludePanel.set(!showIncludePanel())" class="btn-primario btn-secundario btn-chico">
+        <app-icon name="plus" [size]="15" />
+        <span>Incluir proyecto</span>
+      </button>
+      <button type="button" (click)="downloadTemplate()" class="btn-primario btn-secundario btn-chico">
+        <app-icon name="download" [size]="15" />
+        <span>Plantilla</span>
+      </button>
+      <label class="btn-primario btn-secundario btn-chico cursor-pointer" [class.opacity-60]="seaceUploading()">
+        <app-icon name="upload" [size]="15" />
+        <span>{{ seaceUploading() ? 'Procesando OECE...' : 'Cargar OECE / SEACE' }}</span>
+        <input type="file" accept=".csv,.json,.zip" class="hidden" [disabled]="seaceUploading()" (change)="onOeceFileSelected($event)" />
+      </label>
+      <label class="btn-primario btn-chico cursor-pointer">
+        <app-icon name="upload" [size]="15" />
+        <span>Cargar Excel VMCS</span>
+        <input type="file" accept=".xlsx,.csv,.tsv" class="hidden" (change)="onExcelSelected($event)" />
+      </label>
+    </div>
+  </header>
+
+  @if (seaceSuccess()) {
+    <app-ssp-alert-banner tone="info" title="Cruce OECE / SEACE:" [dismissible]="true" (dismissed)="seaceSuccess.set('')">
+      <span class="mr-2">{{ seaceSuccess() }}</span>
+      <app-external-source-badge source="SEACE_OECE" [updatedAt]="seaceUpdatedAt()" />
+    </app-ssp-alert-banner>
+  }
+
+  @if (importError()) {
+    <app-ssp-alert-banner tone="danger" title="Error de importación:" [dismissible]="true" (dismissed)="importError.set('')">
+      {{ importError() }}
+    </app-ssp-alert-banner>
+  }
+
+  @if (showIncludePanel()) {
+    <div class="rounded-2xl border border-azul-institucional/40 bg-surface-card p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-gris-estructura m-0">Incluir proyecto al seguimiento de destrabe</h2>
+        <button type="button" (click)="showIncludePanel.set(false)" class="btn-primario btn-texto btn-chico">Cerrar</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Proyecto (CUI)</span>
+          <select [ngModel]="includeCui()" (ngModelChange)="includeCui.set($event)" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2">
+            <option value="">Selecciona un proyecto...</option>
+            @for (p of includableProjects().slice(0, 200); track p.cui) {
+              <option [value]="p.cui">{{ p.cui }} · {{ p.nombre || p.corto }}</option>
+            }
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Motivo / sustento de inclusión</span>
+          <input type="text" [ngModel]="includeMotivo()" (ngModelChange)="includeMotivo.set($event)" placeholder="Ej. Resolución de contrato o paralización formal" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2" />
+        </label>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" (click)="includeProject()" class="btn-primario btn-chico">Confirmar inclusión</button>
+      </div>
+    </div>
+  }
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="rounded-2xl border border-border-base bg-surface-card p-3.5">
+      <span class="text-xs text-ink-muted">Paralizadas</span>
+      <p class="text-2xl font-bold text-risk-high-text mt-1 mb-0">{{ kpis().paralizadas }}</p>
+    </div>
+    <div class="rounded-2xl border border-border-base bg-surface-card p-3.5">
+      <span class="text-xs text-ink-muted">Reactivadas</span>
+      <p class="text-2xl font-bold text-risk-low-text mt-1 mb-0">{{ kpis().reactivadas }}</p>
+    </div>
+    <div class="rounded-2xl border border-border-base bg-surface-card p-3.5">
+      <span class="text-xs text-ink-muted">Destrabadas</span>
+      <p class="text-2xl font-bold text-azul-institucional mt-1 mb-0">{{ kpis().destrabadas }}</p>
+    </div>
+    <div class="rounded-2xl border border-border-base bg-surface-card p-3.5">
+      <span class="text-xs text-ink-muted">&gt; 7 días sin actualizar</span>
+      <p class="text-2xl font-bold text-risk-mid-text mt-1 mb-0">{{ kpis().sinActualizar }}</p>
+    </div>
+  </div>
+
+  @if (showImportPanel() && workbook()) {
+    <div class="rounded-2xl border border-azul-institucional/30 bg-surface-card p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-gris-estructura m-0">Mapeo de columnas y vista previa — {{ workbook()!.fileName }}</h2>
+          <p class="text-xs text-ink-muted m-0">Válidas en cartera: <strong>{{ validPreviewCount() }}</strong> de {{ previewRows().length }} filas.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" (click)="showImportPanel.set(false)" class="btn-primario btn-texto btn-chico">Cancelar</button>
+          <button type="button" [disabled]="validPreviewCount() === 0" (click)="applyExcelImport()" class="btn-primario btn-chico">
+            <app-icon name="check" [size]="14" />
+            <span>Aplicar {{ validPreviewCount() }} registros</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <label class="text-[11px] flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Hoja</span>
+          <select [ngModel]="selectedSheetIdx()" (ngModelChange)="onSheetChange(+$event)" class="rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
+            @for (s of workbook()!.sheets; track s.name; let i = $index) {
+              <option [value]="i">{{ s.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="text-[11px] flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Columna CUI</span>
+          <select [ngModel]="colMap().cui" (ngModelChange)="updateColMapping('cui', +$event)" class="rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
+            @for (h of sheetHeaders(); track $index; let i = $index) { <option [value]="i">{{ h || 'Col ' + (i + 1) }}</option> }
+          </select>
+        </label>
+        <label class="text-[11px] flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Columna Estado</span>
+          <select [ngModel]="colMap().es" (ngModelChange)="updateColMapping('es', +$event)" class="rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
+            @for (h of sheetHeaders(); track $index; let i = $index) { <option [value]="i">{{ h || 'Col ' + (i + 1) }}</option> }
+          </select>
+        </label>
+        <label class="text-[11px] flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Causal / Motivo</span>
+          <select [ngModel]="colMap().mot ?? -1" (ngModelChange)="updateColMapping('mot', +$event)" class="rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
+            <option [value]="-1">— No mapear —</option>
+            @for (h of sheetHeaders(); track $index; let i = $index) { <option [value]="i">{{ h || 'Col ' + (i + 1) }}</option> }
+          </select>
+        </label>
+        <label class="text-[11px] flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Acción destrabe</span>
+          <select [ngModel]="colMap().acc ?? -1" (ngModelChange)="updateColMapping('acc', +$event)" class="rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
+            <option [value]="-1">— No mapear —</option>
+            @for (h of sheetHeaders(); track $index; let i = $index) { <option [value]="i">{{ h || 'Col ' + (i + 1) }}</option> }
+          </select>
+        </label>
+        <label class="text-[11px] flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Fecha estimada</span>
+          <select [ngModel]="colMap().fEst ?? -1" (ngModelChange)="updateColMapping('fEst', +$event)" class="rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
+            <option [value]="-1">— No mapear —</option>
+            @for (h of sheetHeaders(); track $index; let i = $index) { <option [value]="i">{{ h || 'Col ' + (i + 1) }}</option> }
+          </select>
+        </label>
+      </div>
+    </div>
+  }
+
+  @if (editingCui()) {
+    <div class="rounded-2xl border border-azul-institucional bg-surface-card p-4 flex flex-col gap-3.5">
+      <div class="flex items-center justify-between gap-2 border-b border-border-base pb-2">
+        <h2 class="text-sm font-bold text-gris-estructura m-0">Ficha de destrabe (15 campos) · CUI {{ editForm().cui }}</h2>
+        <button type="button" (click)="editingCui.set(null)" class="btn-primario btn-texto btn-chico">Cerrar</button>
+      </div>
+
+      @if (dateValidationError()) {
+        <app-ssp-alert-banner tone="danger" title="Validación de fechas:">
+          {{ dateValidationError() }}
+        </app-ssp-alert-banner>
+      }
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Estado de obra</span>
+          <select [(ngModel)]="editForm().es" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2">
+            <option value="Paralizada">Paralizada</option>
+            <option value="Destrabada">Destrabada</option>
+            <option value="Reactivada">Reactivada</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Hito actual de destrabe</span>
+          <select [(ngModel)]="editForm().hito" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2">
+            <option value="">Selecciona hito...</option>
+            @for (h of hitosOpciones; track h) { <option [value]="h">{{ h }}</option> }
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Subestado</span>
+          <input type="text" [(ngModel)]="editForm().sub" placeholder="Ej. En elaboración de expediente de saldo" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Fecha de paralización</span>
+          <input type="date" [(ngModel)]="editForm().fPar" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Fecha estimada de destrabe / reactivación</span>
+          <input type="date" [(ngModel)]="editForm().fEst" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Responsable</span>
+          <input type="text" [(ngModel)]="editForm().resp" placeholder="Especialista o coordinador" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2" />
+        </label>
+        <label class="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
+          <span class="font-semibold text-ink-muted">Causal principal</span>
+          <input type="text" [(ngModel)]="editForm().mot" placeholder="Ej. Resolución de contrato / interferencias" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2" />
+        </label>
+        <label class="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
+          <span class="font-semibold text-ink-muted">Estado situacional</span>
+          <textarea rows="2" [(ngModel)]="editForm().estSit" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2"></textarea>
+        </label>
+        <label class="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
+          <span class="font-semibold text-ink-muted">Acciones de destrabe</span>
+          <input type="text" [(ngModel)]="editForm().acc" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2" />
+        </label>
+        <label class="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
+          <span class="font-semibold text-ink-muted">Acciones de reactivación</span>
+          <input type="text" [(ngModel)]="editForm().accR" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">Presupuesto necesario 2027 (S/)</span>
+          <input type="number" [(ngModel)]="editForm().pres2027" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-semibold text-ink-muted">APM 2027 (S/)</span>
+          <input type="number" [(ngModel)]="editForm().apm2027" class="rounded-lg border border-border-base bg-surface-bg px-2.5 py-2" />
+        </label>
+      </div>
+
+      <div class="border border-border-base rounded-xl overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
+              <th class="py-2 px-3">Proceso de selección del saldo de obra</th>
+              <th class="py-2 px-3">Fecha programada</th>
+              <th class="py-2 px-3">Fecha real</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border-base">
+            @for (et of editForm().procesoSeleccion ?? []; track et.etapa) {
+              <tr>
+                <td class="py-2 px-3 font-semibold">{{ et.etapa }}</td>
+                <td class="py-1.5 px-3"><input type="date" [(ngModel)]="et.prog" class="rounded-lg border border-border-base bg-surface-bg px-2 py-1 text-xs" /></td>
+                <td class="py-1.5 px-3"><input type="date" [(ngModel)]="et.real" class="rounded-lg border border-border-base bg-surface-bg px-2 py-1 text-xs" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button type="button" (click)="editingCui.set(null)" class="btn-primario btn-secundario btn-chico">Cancelar</button>
+        <button type="button" (click)="saveEdit()" class="btn-primario btn-chico">
+          <app-icon name="check" [size]="14" />
+          <span>Guardar ficha</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="rounded-2xl border border-border-base bg-surface-card p-3.5 flex flex-wrap items-center gap-2.5">
+    <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Buscar por CUI, obra, región, hito o causal..." class="flex-1 min-w-56 rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura" />
+    <select [ngModel]="filterEstado()" (ngModelChange)="filterEstado.set($event)" aria-label="Filtrar estado" class="rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura">
+      <option value="all">Todos los estados</option>
+      <option value="Paralizada">Paralizada</option>
+      <option value="Destrabada">Destrabada</option>
+      <option value="Reactivada">Reactivada</option>
+    </select>
+  </div>
+
+  <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
+    <table class="w-full text-left border-collapse text-xs">
+      <thead>
+        <tr class="border-b border-border-base bg-surface-bg text-ink-muted">
+          <th class="py-2.5 px-3 font-semibold">CUI / Obra</th>
+          <th class="py-2.5 px-3 font-semibold">Estado</th>
+          <th class="py-2.5 px-3 font-semibold">Hito / Causal / Acción</th>
+          <th class="py-2.5 px-3 font-semibold">Actualización</th>
+          <th class="py-2.5 px-3 font-semibold text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border-base">
+        @for (row of filteredList(); track row.project.cui) {
+          <tr class="hover:bg-surface-bg/60">
+            <td class="py-2.5 px-3 align-top">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="etiqueta etiqueta-info">{{ row.project.cui }}</span>
+                <span class="etiqueta etiqueta-neutra">{{ row.project.uo }}</span>
+              </div>
+              <p class="font-semibold text-gris-estructura m-0 leading-snug">{{ row.project.nombre || row.project.corto }}</p>
+              <span class="text-[11px] text-ink-muted">{{ row.project.dep }} · {{ row.project.prov }}</span>
+            </td>
+            <td class="py-2.5 px-3 align-top">
+              <span [class]="row.estadoDestrabe === 'Paralizada' ? 'etiqueta etiqueta-alta' : row.estadoDestrabe === 'Reactivada' ? 'etiqueta etiqueta-baja' : 'etiqueta etiqueta-info'">
+                {{ row.estadoDestrabe }}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 align-top">
+              @if (row.ficha?.hito) { <span class="etiqueta etiqueta-neutra mb-1">{{ row.ficha?.hito }}</span> }
+              <p class="font-medium text-gris-estructura m-0">{{ row.ficha?.mot || 'Sin causal registrada' }}</p>
+              @if (row.ficha?.acc) { <p class="text-[11px] text-ink-muted mt-0.5 mb-0">{{ row.ficha?.acc }}</p> }
+            </td>
+            <td class="py-2.5 px-3 align-top whitespace-nowrap">
+              <span class="text-ink-muted block">{{ row.ficha?.fUpd || '—' }}</span>
+              @if (row.stale) { <span class="etiqueta etiqueta-media mt-0.5">&gt;7 días</span> }
+            </td>
+            <td class="py-2.5 px-3 align-top text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" (click)="openProject(row.project.cui)" class="btn-primario btn-secundario btn-chico">Ficha</button>
+                <button type="button" (click)="openEdit(row.project)" class="btn-primario btn-chico">Gestionar</button>
+                @if (row.ficha) {
+                  <button type="button" (click)="retireProject(row.project.cui)" class="btn-primario btn-texto btn-chico">Retirar</button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="py-8 text-center text-ink-muted">No hay obras paralizadas registradas.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (v25.destrabeCargas().length > 0) {
+    <div class="rounded-2xl border border-border-base bg-surface-card p-4">
+      <h2 class="text-sm font-bold text-gris-estructura mt-0 mb-2">Historial reciente de cargas Excel</h2>
+      <div class="flex flex-col gap-1.5 text-xs">
+        @for (log of v25.destrabeCargas().slice(0, 8); track log.id) {
+          <div class="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-border-base last:border-b-0">
+            <span><strong>{{ log.archivo }}</strong> ({{ log.hoja }}) · {{ log.usuario }}</span>
+            <span class="text-ink-muted">{{ log.fecha }} · {{ log.aplicadas }} aplicadas / {{ log.omitidas }} omitidas</span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>

@@ -78,7 +78,10 @@
   @if (filteredAlertas().length === 0) {
     <div class="text-center py-6.5 px-3 text-ink-muted">Sin alertas.</div>
   } @else {
-    @for (a of filteredAlertas(); track $index) {
+    <div class="flex items-center justify-between px-2.5 py-1.5 border-b border-border-base text-[12px] text-ink-muted">
+      <span>Mostrando {{ pagedAlertas().length }} de {{ filteredAlertas().length }} alertas</span>
+    </div>
+    @for (a of pagedAlertas(); track $index) {
       <div
         class="flex items-center gap-3 py-2.75 px-2.5 border-b border-border-base last:border-b-0 flex-wrap sm:flex-nowrap"
       >
@@ -143,6 +146,17 @@
             Ver proyecto
           </button>
         }
+      </div>
+    }
+    @if (pagedAlertas().length < filteredAlertas().length) {
+      <div class="flex justify-center py-3">
+        <button
+          type="button"
+          class="btn-primario btn-secundario btn-chico"
+          (click)="showMoreAlertas()"
+        >
+          Ver 40 alertas más ({{ filteredAlertas().length - pagedAlertas().length }} restantes)
+        </button>
       </div>
     }
   }

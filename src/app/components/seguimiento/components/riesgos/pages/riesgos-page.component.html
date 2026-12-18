@@ -17,7 +17,7 @@
   @if (auth.canCreateRisk()) {
     <button
       type="button"
-      class="inline-flex items-center gap-1.75 py-2.5 px-4 rounded-lg font-semibold text-[13.5px] cursor-pointer bg-azul-institucional text-white border-0 shadow-sm transition-colors hover:bg-azul-institucional-dark shrink-0"
+      class="btn-primario shrink-0"
       (click)="openNewRisk()"
     >
       <app-icon name="plus" [size]="16" />
@@ -125,7 +125,7 @@
     </span>
     <button
       type="button"
-      class="py-1.5 px-2.5 text-[12px] rounded-lg font-semibold cursor-pointer bg-surface-card text-gris-estructura border border-border-strong"
+      class="btn-primario btn-secundario btn-chico"
       (click)="store.clearMatrixAndCatFilters()"
     >
       Quitar filtro

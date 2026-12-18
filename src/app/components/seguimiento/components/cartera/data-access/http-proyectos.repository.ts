@@ -233,7 +233,7 @@ export class HttpProyectosRepository implements ProyectosRepository {
         responseType: 'blob',
       })
       .pipe(
-        map((resp) => extractDownloadedFile(resp, `SSCPI_${tipo}.${formato}`)),
+        map((resp) => extractDownloadedFile(resp, `SIGEPIR_${tipo}.${formato}`)),
         catchError(() => of(null))
       );
   }
@@ -464,8 +464,17 @@ export class HttpProyectosRepository implements ProyectosRepository {
       });
     }
 
+    const parametrosGlobales: Record<string, string> = {};
+    if (typeof params.atrPct === 'number' && Number.isFinite(params.atrPct)) {
+      parametrosGlobales['proyeccion.umbral_obra_atrasada_pct'] = String(params.atrPct);
+    }
+    if (typeof params.dfPct === 'number' && Number.isFinite(params.dfPct)) {
+      parametrosGlobales['seguimiento.desfase_fis_fin_pct'] = String(params.dfPct);
+    }
+
     return this.http
       .put(`${this.apiBase}/parametros`, {
+        parametros: Object.keys(parametrosGlobales).length > 0 ? parametrosGlobales : undefined,
         escalasProbabilidad: params.P,
         escalasImpacto: params.I,
         corteBajaMax: params.cBaja,
