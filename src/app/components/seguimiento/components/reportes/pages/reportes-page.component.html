@@ -128,6 +128,15 @@
       </button>
       <button
         type="button"
+        class="btn-primario btn-secundario disabled:cursor-wait"
+        [disabled]="exportingKey() !== null"
+        (click)="downloadCsv('cart')"
+      >
+        <app-icon name="file-text" [size]="16" />
+        {{ exportingKey() === 'cart-csv' ? 'Generando CSV…' : 'Descargar CSV' }}
+      </button>
+      <button
+        type="button"
         class="btn-primario disabled:cursor-wait"
         [disabled]="exportingKey() !== null"
         (click)="downloadExcel('cart')"
@@ -165,6 +174,15 @@
         (click)="copyExcelTable('risk')"
       >
         <app-icon name="copy" [size]="16" /> Copiar para Excel
+      </button>
+      <button
+        type="button"
+        class="btn-primario btn-secundario disabled:cursor-wait"
+        [disabled]="exportingKey() !== null"
+        (click)="downloadCsv('risk')"
+      >
+        <app-icon name="file-text" [size]="16" />
+        {{ exportingKey() === 'risk-csv' ? 'Generando CSV…' : 'Descargar CSV' }}
       </button>
       <button
         type="button"

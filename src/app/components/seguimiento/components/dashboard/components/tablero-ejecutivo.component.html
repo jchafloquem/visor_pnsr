@@ -170,7 +170,7 @@
         >
           <app-icon [name]="tab.icon" [size]="18" [class]="subTabA() === tab.key ? 'text-white' : 'text-gris-estructura'" />
           <span class="text-[13px] font-bold leading-snug">{{ tab.title }}</span>
-          <span class="text-[11px] leading-tight" [class.text-white/85]="subTabA() === tab.key" [class.text-ink-muted]="subTabA() !== tab.key">
+          <span [class]="'text-[11px] leading-tight ' + (subTabA() === tab.key ? 'text-white/90' : 'text-ink-muted')">
             {{ tab.subtitle }}
           </span>
         </button>
@@ -575,7 +575,7 @@
         >
           <app-icon [name]="tab.icon" [size]="18" />
           <span class="text-[13px] font-bold leading-snug">{{ tab.title }}</span>
-          <span class="text-[11px]" [class.text-white/85]="subTabB() === tab.key" [class.text-ink-muted]="subTabB() !== tab.key">{{ tab.subtitle }}</span>
+          <span [class]="'text-[11px] leading-tight ' + (subTabB() === tab.key ? 'text-white/90' : 'text-ink-muted')">{{ tab.subtitle }}</span>
         </button>
       }
     </div>
@@ -672,7 +672,7 @@
         >
           <app-icon [name]="tab.icon" [size]="18" />
           <span class="text-[13px] font-bold leading-snug">{{ tab.title }}</span>
-          <span class="text-[11px]" [class.text-white/85]="subTabC() === tab.key" [class.text-ink-muted]="subTabC() !== tab.key">{{ tab.subtitle }}</span>
+          <span [class]="'text-[11px] leading-tight ' + (subTabC() === tab.key ? 'text-white/90' : 'text-ink-muted')">{{ tab.subtitle }}</span>
         </button>
       }
     </div>

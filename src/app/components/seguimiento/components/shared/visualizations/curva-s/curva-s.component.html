@@ -375,15 +375,15 @@
           >
             <div class="mb-1 font-bold">{{ hPt.tt }}</div>
             <div class="flex items-center gap-1.5 whitespace-nowrap">
-              <span class="inline-block h-2.5 w-2.5 rounded-xs border border-surface-card/60 bg-azul-institucional"></span>
+              <span class="inline-block h-2.5 w-2.5 rounded-xs border border-surface-card/60 bg-ink-muted"></span>
               <span>Programado: <b>{{ formatComma(hPt.prog, 1) }} %</b></span>
             </div>
             <div class="flex items-center gap-1.5 whitespace-nowrap">
-              <span class="inline-block h-2.5 w-2.5 rounded-xs border border-surface-card/60 bg-verde-eficiencia"></span>
+              <span class="inline-block h-2.5 w-2.5 rounded-xs border border-surface-card/60 bg-azul-institucional"></span>
               <span>Físico real: <b>{{ formatComma(hPt.fis, 1) }} %</b></span>
             </div>
             <div class="flex items-center gap-1.5 whitespace-nowrap">
-              <span class="inline-block h-2.5 w-2.5 rounded-xs border border-surface-card/60 bg-risk-mid-text"></span>
+              <span class="inline-block h-2.5 w-2.5 rounded-xs border border-surface-card/60 bg-verde-eficiencia"></span>
               <span>Financiero: <b>{{ formatComma(hPt.fin, 1) }} %</b></span>
             </div>
             <div class="flex items-center gap-1.5 whitespace-nowrap">
@@ -421,9 +421,9 @@
             <span
               class="inline-block w-5.5 border-t-[3px]"
               [class.border-dashed]="s.dashed"
-              [class.border-azul-institucional]="s.key === 'prog'"
-              [class.border-verde-eficiencia]="s.key === 'fis'"
-              [class.border-risk-mid-text]="s.key === 'fin'"
+              [class.border-ink-muted]="s.key === 'prog'"
+              [class.border-azul-institucional]="s.key === 'fis'"
+              [class.border-verde-eficiencia]="s.key === 'fin'"
             ></span>
             <span>{{ s.label }}</span>
           </button>

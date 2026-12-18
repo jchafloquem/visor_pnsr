@@ -342,6 +342,7 @@ export class ProjectDrawerComponent {
       { label: 'Certificado', amount: pr.cert },
       { label: 'Comprometido', amount: pr.comp },
       { label: 'Devengado', amount: pr.dev },
+      { label: 'Girado', amount: pr.gir ?? 0 },
     ];
     return rows.map((r) => ({
       ...r,
@@ -603,6 +604,36 @@ export class ProjectDrawerComponent {
         .catch(() => this.layout.showToast('No se pudo copiar'));
     } else {
       this.layout.showToast('No se pudo copiar');
+    }
+  }
+
+  async exportOfficialTxt(): Promise<void> {
+    const p = this.project();
+    const doc = this.amDocument();
+    if (!p || !doc) return;
+    if (!this.auth.canExportProject(p.uo)) {
+      this.layout.showToast(
+        `Solo ${this.auth.formatAreaLabel(p.uo)}, UPP y la Dirección Ejecutiva pueden exportar este proyecto`
+      );
+      return;
+    }
+    try {
+      if (this.auth.hasBackendSession()) {
+        const file = await firstValueFrom(
+          this.httpRepo.downloadAyudaMemoria(p.cui, this.amType(), 'txt')
+        );
+        if (file) {
+          this.triggerBlobDownload(file.blob, file.fileName);
+          this.store.refreshBitacora();
+          this.layout.showToast(`Descargando ${file.fileName}`);
+          return;
+        }
+      }
+      const blob = new Blob([buildAmPlainText(doc)], { type: 'text/plain;charset=utf-8' });
+      this.triggerBlobDownload(blob, `AyudaMemoria_${p.cui}.txt`);
+      this.layout.showToast(`Descargando AyudaMemoria_${p.cui}.txt`);
+    } catch {
+      this.layout.showToast('No se pudo generar el TXT de la ayuda memoria');
     }
   }
 

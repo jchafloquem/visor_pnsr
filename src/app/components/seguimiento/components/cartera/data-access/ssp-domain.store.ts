@@ -209,6 +209,7 @@ export class SspDomainStore {
                   cert: ficha.presupuesto.certificado,
                   comp: ficha.presupuesto.comprometido,
                   dev: ficha.presupuesto.devengado,
+                  gir: ficha.presupuesto.girado ?? 0,
                 }
               : p.pres,
             hitos: ficha.hitos.map((h) => ({

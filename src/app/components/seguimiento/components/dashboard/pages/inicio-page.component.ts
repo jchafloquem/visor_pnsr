@@ -389,6 +389,7 @@ export class InicioPageComponent {
       suffix: string;
       sub: string;
       route: string;
+      drillFilter?: { quick?: 'all' | 'pri' | 'comp' | 'cont' | 'par'; culm?: string };
       goText: string;
     }>
   >(() => {
@@ -455,6 +456,7 @@ export class InicioPageComponent {
         suffix: '',
         sub: `${atr} atrasados más de 10 puntos`,
         route: '/seguimiento/cartera',
+        drillFilter: { quick: 'par' as const },
         goText: 'Ver cuáles',
       },
       {
@@ -467,6 +469,7 @@ export class InicioPageComponent {
         suffix: '',
         sub: `en 30 días · ${pc(60)} en 60 · ${pc(90)} en 90`,
         route: '/seguimiento/cartera',
+        drillFilter: { culm: 'Sí' },
         goText: 'Ver cuáles',
       },
       {
@@ -584,7 +587,10 @@ export class InicioPageComponent {
     return !!iso && diffDays(iso, this.corte) < 0;
   }
 
-  navigateTo(route: string): void {
+  navigateTo(route: string, drillFilter?: { quick?: 'all' | 'pri' | 'comp' | 'cont' | 'par'; culm?: string }): void {
+    if (drillFilter) {
+      this.v25.pendingDrillFilter.set(drillFilter);
+    }
     this.router.navigate([route]);
   }
 

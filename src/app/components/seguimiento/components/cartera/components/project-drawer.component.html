@@ -724,7 +724,7 @@
             </div>
             <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Adicionales</div>
-              <b>{{ p.contrato.adic }}</b>
+              <b>{{ p.contrato.adic > 100 ? formatSoles(p.contrato.adic) : p.contrato.adic }}</b>
             </div>
             <div class="bg-surface-subtle rounded-[10px] py-2.5 px-3">
               <div class="text-[12px] text-ink-muted">Carta fianza vence</div>
@@ -1131,6 +1131,14 @@
                 (click)="copyAyudaMemoriaText()"
               >
                 <app-icon name="copy" [size]="16" /> Copiar texto
+              </button>
+              <button
+                type="button"
+                class="py-2.25 px-3.5 rounded-lg font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75 bg-surface-card text-gris-estructura border border-border-strong hover:bg-azul-soft/50"
+                title="Descargar texto plano (.txt) de la ayuda memoria"
+                (click)="exportOfficialTxt()"
+              >
+                <app-icon name="file-text" [size]="16" /> Descargar TXT
               </button>
               @if (auth.canExportWordDraft()) {
                 <button

@@ -164,6 +164,7 @@ export interface PresupuestoSsp {
   cert: number;
   comp: number;
   dev: number;
+  gir?: number;
 }
 
 export type PriorizadoTipo = 'Compromiso' | 'Contingencia';
