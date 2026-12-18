@@ -49,6 +49,11 @@ export default [
           ),
       },
       {
+        path: 'registro-semanal',
+        redirectTo: 'avance-semanal',
+        pathMatch: 'full',
+      },
+      {
         path: 'avance-semanal',
         title: 'Registro semanal · SIGEPIR — PNSR',
         loadComponent: () =>

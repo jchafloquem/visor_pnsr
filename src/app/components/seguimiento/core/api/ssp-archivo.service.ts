@@ -7,20 +7,14 @@ import { ArchivoMetadataDto } from './sscpi-api.models';
 
 export const ALLOWED_EVIDENCE_EXTENSIONS = [
   '.pdf',
-  '.png',
   '.jpg',
   '.jpeg',
-  '.webp',
-  '.doc',
+  '.png',
   '.docx',
-  '.xls',
   '.xlsx',
-  '.csv',
-  '.zip',
-  '.txt',
 ] as const;
 
-export const MAX_EVIDENCE_FILE_BYTES = 25 * 1024 * 1024;
+export const MAX_EVIDENCE_FILE_BYTES = 5 * 1024 * 1024;
 
 /**
  * Servicio de carga y descarga de evidencias hacia Drive vía backend (Decisión D7).
@@ -37,7 +31,7 @@ export class SspArchivoService {
       return 'El archivo está vacío o no es válido';
     }
     if (file.size > MAX_EVIDENCE_FILE_BYTES) {
-      return 'El archivo supera el límite máximo permitido de 25 MB';
+      return 'El archivo supera el límite máximo permitido de 5 MB';
     }
     const lower = file.name.toLowerCase();
     const hasAllowedExt = ALLOWED_EVIDENCE_EXTENSIONS.some((ext) => lower.endsWith(ext));

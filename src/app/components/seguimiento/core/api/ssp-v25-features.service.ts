@@ -168,29 +168,32 @@ export class SspV25FeaturesService {
   hydrateFromBackend(): void {
     if (!this.http || !this.auth.hasBackendSession()) return;
 
-    this.http
-      .get<EquipoUsuarioApiDto[]>(`${this.apiBase}/equipo/usuarios`)
-      .pipe(catchError(() => of(null)))
-      .subscribe((rows) => {
-        if (!rows) return;
-        const mapped: Usuario[] = rows.map((u) => ({
-          id: String(u.id),
-          nombre: u.nombre,
-          cargo: u.cargo,
-          area: this.normalizeArea(u.area),
-          sub: u.sub ?? '',
-          rol: (u.rol as RolUsuario) || 'reg',
-          valida: u.valida,
-          coord: u.coord,
-          activo: u.activo,
-        }));
-        this.setTeamUsers(mapped);
-      });
+    if (this.auth.hasPermission('equipo.ver')) {
+      this.http
+        .get<EquipoUsuarioApiDto[]>(`${this.apiBase}/equipo/usuarios`)
+        .pipe(catchError(() => of(null)))
+        .subscribe((rows) => {
+          if (!rows) return;
+          const mapped: Usuario[] = rows.map((u) => ({
+            id: String(u.id),
+            nombre: u.nombre,
+            cargo: u.cargo,
+            area: this.normalizeArea(u.area),
+            sub: u.sub ?? '',
+            rol: (u.rol as RolUsuario) || 'reg',
+            valida: u.valida,
+            coord: u.coord,
+            activo: u.activo,
+          }));
+          this.setTeamUsers(mapped);
+        });
+    }
 
-    this.http
-      .get<DestrabeEstadoApiResponse>(`${this.apiBase}/destrabe`)
-      .pipe(catchError(() => of(null)))
-      .subscribe((res) => {
+    if (this.auth.hasPermission('destrabe.ver')) {
+      this.http
+        .get<DestrabeEstadoApiResponse>(`${this.apiBase}/destrabe`)
+        .pipe(catchError(() => of(null)))
+        .subscribe((res) => {
         if (!res) return;
         const nextMap: Record<string, DestrabeRegistro> = {};
         const nextEo: Record<string, { eo: string; sub?: string }> = {};
@@ -239,6 +242,7 @@ export class SspV25FeaturesService {
         }));
         this.destrabeCargas.set(logs);
       });
+    }
   }
 
   private normalizeArea(raw: string): AreaUsuario {
