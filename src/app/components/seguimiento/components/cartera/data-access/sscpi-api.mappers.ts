@@ -100,10 +100,70 @@ export function parseContratoJson(
       fin: String(obj['fechaTermino'] ?? obj['fin'] ?? fallbackFin ?? ''),
       adic: Number(obj['montoAdicionales'] ?? obj['adic'] ?? 0),
       garantia: String(obj['cartaFianzaVencimiento'] ?? obj['garantia'] ?? ''),
+      seaceOece: parseSeaceOeceNode(obj['seaceOece']),
+      sigaOgei: parseSigaOgeiNode(obj['sigaOgei']),
     };
   } catch {
     return empty;
   }
+}
+
+function parseSigaOgeiNode(raw: unknown): ProyectoSsp['contrato']['sigaOgei'] {
+  if (!raw || typeof raw !== 'object') return null;
+  const node = raw as Record<string, unknown>;
+  const procesosRaw = Array.isArray(node['procesos']) ? node['procesos'] : [];
+  if (procesosRaw.length === 0) return null;
+  const procesos = procesosRaw
+    .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+    .map((p) => ({
+      cui: String(p['cui'] ?? ''),
+      anioEje: Number(p['anioEje'] ?? 0),
+      tipoDocumento: String(p['tipoDocumento'] ?? 'CONTRATO'),
+      numeroDocumento: String(p['numeroDocumento'] ?? ''),
+      nomenclaturaProceso: p['nomenclaturaProceso'] ? String(p['nomenclaturaProceso']) : null,
+      proveedor: p['proveedor'] ? String(p['proveedor']) : null,
+      rucProveedor: p['rucProveedor'] ? String(p['rucProveedor']) : null,
+      montoContratado: Number(p['montoContratado'] ?? 0),
+      estado: String(p['estado'] ?? 'VIGENTE'),
+      fechaInicio: p['fechaInicio'] ? String(p['fechaInicio']) : null,
+      fechaFin: p['fechaFin'] ? String(p['fechaFin']) : null,
+    }));
+  if (procesos.length === 0) return null;
+  return {
+    fuente: String(node['fuente'] ?? 'SIGA_OGEI'),
+    fechaActualizacion: node['fechaActualizacion'] ? String(node['fechaActualizacion']) : null,
+    procesos,
+  };
+}
+
+function parseSeaceOeceNode(raw: unknown): ProyectoSsp['contrato']['seaceOece'] {
+  if (!raw || typeof raw !== 'object') return null;
+  const node = raw as Record<string, unknown>;
+  const procesosRaw = Array.isArray(node['procesos']) ? node['procesos'] : [];
+  if (procesosRaw.length === 0) return null;
+  const procesos = procesosRaw
+    .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+    .map((p) => ({
+      cui: String(p['cui'] ?? ''),
+      codigoContrato: String(p['codigoContrato'] ?? ''),
+      ejecutor: String(p['ejecutor'] ?? ''),
+      rucEjecutor: p['rucEjecutor'] ? String(p['rucEjecutor']) : null,
+      montoContratado: Number(p['montoContratado'] ?? 0),
+      fechaInicio: p['fechaInicio'] ? String(p['fechaInicio']) : null,
+      fechaTermino: p['fechaTermino'] ? String(p['fechaTermino']) : null,
+      nomenclatura: p['nomenclatura'] ? String(p['nomenclatura']) : null,
+      estadoProceso: p['estadoProceso'] ? String(p['estadoProceso']) : null,
+      fechaConvocatoria: p['fechaConvocatoria'] ? String(p['fechaConvocatoria']) : null,
+      fechaBuenaPro: p['fechaBuenaPro'] ? String(p['fechaBuenaPro']) : null,
+      urlProceso: p['urlProceso'] ? String(p['urlProceso']) : null,
+    }));
+  if (procesos.length === 0) return null;
+  return {
+    fuente: String(node['fuente'] ?? 'SEACE_OECE'),
+    fechaActualizacion: node['fechaActualizacion'] ? String(node['fechaActualizacion']) : null,
+    fechaPaquete: node['fechaPaquete'] ? String(node['fechaPaquete']) : null,
+    procesos,
+  };
 }
 
 export function parseSspDetalleFromContratoJson(

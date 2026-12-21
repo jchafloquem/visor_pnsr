@@ -363,6 +363,41 @@ export class ProjectDrawerComponent {
     return diffDays(p.contrato.garantia, this.auth.fechaCorte()) <= 30;
   });
 
+  /** Antigüedad del paquete mensual OECE / SEACE: ámbar >= 35 días, rojo >= 50 días (regla funcional V1). */
+  readonly seaceFreshness = computed<{
+    label: string;
+    cls: string;
+    tooltip: string;
+  } | null>(() => {
+    const seace = this.project()?.contrato.seaceOece;
+    const rawDate = seace?.fechaPaquete || seace?.fechaActualizacion;
+    if (!rawDate) return null;
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const days = Math.max(0, -diffDays(rawDate, todayIso));
+    const ym = rawDate.length >= 7 ? `${rawDate.slice(5, 7)}/${rawDate.slice(0, 4)}` : rawDate;
+
+    if (days >= 50) {
+      return {
+        label: `Paquete OECE ${ym} · ${days} d`,
+        cls: 'bg-risk-high-bg text-risk-high-text border-risk-high/30',
+        tooltip: `Paquete mensual OECE (${rawDate}) con ${days} días de antigüedad (umbral rojo ≥ 50 días).`,
+      };
+    }
+    if (days >= 35) {
+      return {
+        label: `Paquete OECE ${ym} · ${days} d`,
+        cls: 'bg-risk-mid-bg text-risk-mid-text border-risk-mid/30',
+        tooltip: `Paquete mensual OECE (${rawDate}) con ${days} días de antigüedad (umbral ámbar ≥ 35 días).`,
+      };
+    }
+    return {
+      label: `Paquete OECE ${ym}`,
+      cls: 'bg-risk-low-bg text-risk-low-text border-risk-low/30',
+      tooltip: `Paquete mensual OECE (${rawDate}) al día (${days} días; ámbar a los 35 d, rojo a los 50 d).`,
+    };
+  });
+
   readonly frequentSuggestions = computed(() => {
     return this.store.getSuggestionsForProject(this.cui());
   });

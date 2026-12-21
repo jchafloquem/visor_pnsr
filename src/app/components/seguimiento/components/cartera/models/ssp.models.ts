@@ -47,6 +47,48 @@ export interface HitoSsp {
   version?: number;
 }
 
+export interface SeaceOeceProcesoItem {
+  cui: string;
+  codigoContrato: string;
+  ejecutor: string;
+  rucEjecutor?: string | null;
+  montoContratado: number;
+  fechaInicio?: string | null;
+  fechaTermino?: string | null;
+  nomenclatura?: string | null;
+  estadoProceso?: string | null;
+  fechaConvocatoria?: string | null;
+  fechaBuenaPro?: string | null;
+  urlProceso?: string | null;
+}
+
+export interface SeaceOeceInfo {
+  fuente: string;
+  fechaActualizacion?: string | null;
+  fechaPaquete?: string | null;
+  procesos: SeaceOeceProcesoItem[];
+}
+
+export interface SigaOgeiProcesoItem {
+  cui: string;
+  anioEje: number;
+  tipoDocumento: string;
+  numeroDocumento: string;
+  nomenclaturaProceso?: string | null;
+  proveedor?: string | null;
+  rucProveedor?: string | null;
+  montoContratado: number;
+  estado: string;
+  fechaInicio?: string | null;
+  fechaFin?: string | null;
+}
+
+export interface SigaOgeiInfo {
+  fuente: string;
+  fechaActualizacion?: string | null;
+  procesos: SigaOgeiProcesoItem[];
+}
+
 export interface ContratoSsp {
   ejecutor: string;
   supervisor: string;
@@ -62,6 +104,8 @@ export interface ContratoSsp {
   fin: string;
   adic: number;
   garantia: string;
+  seaceOece?: SeaceOeceInfo | null;
+  sigaOgei?: SigaOgeiInfo | null;
 }
 
 export interface SspAdelantoItem {

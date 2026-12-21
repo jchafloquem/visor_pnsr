@@ -766,6 +766,156 @@
           }
         </div>
 
+        <!-- Procesos de selección y contratos OECE / SEACE (OCDS) -->
+        <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h4 class="m-0 text-[14px] font-bold">
+                Procesos de selección (OECE / SEACE)
+              </h4>
+              @if (seaceFreshness(); as sf) {
+                <span
+                  class="inline-flex items-center py-0.5 px-2 rounded-full border text-[10.5px] font-bold"
+                  [class]="sf.cls"
+                  [title]="sf.tooltip"
+                >
+                  {{ sf.label }}
+                </span>
+              }
+            </div>
+            <span
+              class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-border-strong bg-surface-subtle text-[11px] font-bold text-azul-institucional cursor-help"
+              [title]="'Fuente: Contrataciones Abiertas OECE / SEACE (paquete mensual OCDS; umbrales: ámbar ≥ 35 d, rojo ≥ 50 d)' + (p.contrato.seaceOece?.fechaActualizacion ? ' · Sincronizado ' + formatDate(p.contrato.seaceOece!.fechaActualizacion!) : '')"
+              aria-label="Fuente OECE / SEACE"
+            >
+              i
+            </span>
+          </div>
+          @if (p.contrato.seaceOece; as seace) {
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-[12px]">
+                <thead>
+                  <tr class="bg-surface-subtle text-ink-muted">
+                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Proceso / Contrato</th>
+                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Estado</th>
+                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Convocatoria / Buena Pro</th>
+                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Contratista</th>
+                    <th class="text-right py-1.5 px-2 border-b border-border-base font-bold">Monto</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (proc of seace.procesos; track proc.codigoContrato + '-' + (proc.nomenclatura || '')) {
+                    <tr class="border-b border-border-base last:border-b-0">
+                      <td class="py-1.5 px-2">
+                        <div class="font-semibold text-gris-estructura">
+                          {{ proc.nomenclatura || proc.codigoContrato }}
+                        </div>
+                        @if (proc.urlProceso) {
+                          <a
+                            [href]="proc.urlProceso"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-[11px] text-azul-institucional hover:underline"
+                          >
+                            Ver documento SEACE ↗
+                          </a>
+                        }
+                      </td>
+                      <td class="py-1.5 px-2">
+                        <span class="inline-flex items-center py-0.5 px-2 rounded-full text-[10.5px] font-bold bg-azul-soft text-azul-institucional-dark">
+                          {{ proc.estadoProceso || 'REGISTRADO' }}
+                        </span>
+                      </td>
+                      <td class="py-1.5 px-2 whitespace-nowrap text-ink-muted">
+                        <div>Conv.: <b class="text-gris-estructura">{{ proc.fechaConvocatoria ? formatDate(proc.fechaConvocatoria) : '—' }}</b></div>
+                        <div>B. Pro: <b class="text-gris-estructura">{{ proc.fechaBuenaPro ? formatDate(proc.fechaBuenaPro) : '—' }}</b></div>
+                      </td>
+                      <td class="py-1.5 px-2">
+                        <div class="font-medium text-gris-estructura">{{ proc.ejecutor || '—' }}</div>
+                        @if (proc.rucEjecutor) {
+                          <div class="text-[11px] text-ink-muted">RUC {{ proc.rucEjecutor }}</div>
+                        }
+                      </td>
+                      <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">
+                        {{ proc.montoContratado > 0 ? formatSoles(proc.montoContratado) : '—' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="text-[12.5px] text-ink-muted py-1">
+              Sin proceso publicado en la OECE.
+            </div>
+          }
+        </div>
+
+        <!-- Contratos y órdenes SIGA-MEF (Vistas OGEI) -->
+        @if (p.contrato.sigaOgei; as siga) {
+          <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <h4 class="m-0 text-[14px] font-bold">
+                Contratos y órdenes (SIGA-MEF · OGEI)
+              </h4>
+              <span
+                class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-border-strong bg-surface-subtle text-[11px] font-bold text-azul-institucional cursor-help"
+                [title]="'Fuente: Vista oficial SIGA-MEF (OGEI UE 001443)' + (siga.fechaActualizacion ? ' · Actualizado ' + formatDate(siga.fechaActualizacion) : '')"
+                aria-label="Fuente SIGA-MEF OGEI"
+              >
+                i
+              </span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-[12px]">
+                <thead>
+                  <tr class="bg-surface-subtle text-ink-muted">
+                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Tipo / Documento</th>
+                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Estado</th>
+                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Vigencia</th>
+                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Proveedor</th>
+                    <th class="text-right py-1.5 px-2 border-b border-border-base font-bold">Monto</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (doc of siga.procesos; track doc.tipoDocumento + '-' + doc.numeroDocumento + '-' + doc.anioEje) {
+                    <tr class="border-b border-border-base last:border-b-0">
+                      <td class="py-1.5 px-2">
+                        <div class="font-semibold text-gris-estructura">
+                          {{ doc.tipoDocumento }} {{ doc.numeroDocumento }} ({{ doc.anioEje }})
+                        </div>
+                        @if (doc.nomenclaturaProceso) {
+                          <div class="text-[11px] text-ink-muted">{{ doc.nomenclaturaProceso }}</div>
+                        }
+                      </td>
+                      <td class="py-1.5 px-2">
+                        <span class="inline-flex items-center py-0.5 px-2 rounded-full text-[10.5px] font-bold bg-azul-soft text-azul-institucional-dark">
+                          {{ doc.estado }}
+                        </span>
+                      </td>
+                      <td class="py-1.5 px-2 whitespace-nowrap text-ink-muted">
+                        {{ doc.fechaInicio ? formatDate(doc.fechaInicio) : '—' }}
+                        @if (doc.fechaFin) {
+                          → {{ formatDate(doc.fechaFin) }}
+                        }
+                      </td>
+                      <td class="py-1.5 px-2">
+                        <div class="font-medium text-gris-estructura">{{ doc.proveedor || '—' }}</div>
+                        @if (doc.rucProveedor) {
+                          <div class="text-[11px] text-ink-muted">RUC {{ doc.rucProveedor }}</div>
+                        }
+                      </td>
+                      <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">
+                        {{ doc.montoContratado > 0 ? formatSoles(doc.montoContratado) : '—' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
         <!-- Ampliaciones y modificaciones SSP (tipo 9, sin paralizados) -->
         @if (sspAmpliaciones(); as amp) {
           <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">

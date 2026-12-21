@@ -501,7 +501,7 @@ export class HttpProyectosRepository implements ProyectosRepository {
   }
 
   ejecutarSincronizacionFuente(
-    fuenteCodigo: 'SSP' | 'SSI_MEF' | 'INVIERTE_PE',
+    fuenteCodigo: 'SSP' | 'SSI_MEF' | 'INVIERTE_PE' | 'SEACE_OECE',
     csvFile?: File | null
   ): Observable<LoteCargaApiDto | null> {
     if (!this.canCallApi || !this.http) return of(null);
