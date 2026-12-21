@@ -49,6 +49,15 @@ describe('AuthLoginInstitutionalComponent', () => {
     const fixture = TestBed.createComponent(AuthLoginInstitutionalComponent);
     fixture.detectChanges();
 
+    const apiBase = environment.sscpiApiUrl || '/api/v1';
+    const capReq = httpMock.expectOne(`${apiBase}/auth/captcha`);
+    expect(capReq.request.method).toBe('GET');
+    capReq.flush({
+      captchaId: 'cap-123',
+      imageDataUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+      expiresInSeconds: 180,
+    });
+
     const comp = fixture.componentInstance;
     comp.enviar();
     expect(comp.error()).toContain('correo institucional válido');
@@ -56,12 +65,14 @@ describe('AuthLoginInstitutionalComponent', () => {
     comp.loginForm.setValue({
       correo: 'cmendoza@vivienda.gob.pe',
       clave: 'PasswordSegura2026!',
+      captchaCodigo: 'AB34K',
     });
     comp.enviar();
 
-    const apiBase = environment.sscpiApiUrl || '/api/v1';
     const req = httpMock.expectOne(`${apiBase}/auth/login`);
     expect(req.request.method).toBe('POST');
+    expect(req.request.body.captchaId).toBe('cap-123');
+    expect(req.request.body.captchaCodigo).toBe('AB34K');
     req.flush({
       accessToken: 'jwt-test',
       refreshToken: 'ref-test',

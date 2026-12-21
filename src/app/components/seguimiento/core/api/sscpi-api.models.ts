@@ -46,6 +46,8 @@ export interface MeApiResponse {
   alcanceUnidades: AlcanceUnidadApiDto[];
   menu: MenuItemApiDto[];
   fechaCorte: string;
+  sspUltimaActualizacion?: string | null;
+  sspProximaActualizacion?: string | null;
 }
 
 export interface LoginApiResponse {
@@ -503,7 +505,8 @@ export interface LoteCargaApiDto {
   fechaCorte: string;
   fechaInicio: string;
   fechaFin?: string | null;
-  estadoCodigo: string;
+  estado?: string;
+  estadoCodigo?: string;
   registrosLeidos: number;
   registrosAplicados: number;
   registrosError: number;

@@ -120,7 +120,10 @@ export const sscpiHttpInterceptor: HttpInterceptorFn = (req, next) => {
   const isAuthEndpoint =
     req.url.includes('/auth/login') ||
     req.url.includes('/auth/refresh') ||
-    req.url.includes('/auth/logout');
+    req.url.includes('/auth/logout') ||
+    req.url.includes('/auth/captcha') ||
+    req.url.includes('/auth/recuperar-clave') ||
+    req.url.includes('/auth/restablecer-clave');
 
   return next(cloned).pipe(
     catchError((err: unknown) => {

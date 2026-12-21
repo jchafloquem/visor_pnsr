@@ -41,6 +41,12 @@ export class SspAuthService {
     this.storage.get<AlcanceUnidadApiDto[]>('alcance_unidades', []),
   );
   readonly fechaCorte = corteFechaSignal.asReadonly();
+  readonly sspUltimaActualizacion = signal<string | null>(
+    this.storage.get<string | null>('ssp_ultima_act', null),
+  );
+  readonly sspProximaActualizacion = signal<string | null>(
+    this.storage.get<string | null>('ssp_proxima_act', null),
+  );
   readonly hasBackendSession = computed<boolean>(() => Boolean(this.accessToken()));
 
   readonly userInitials = computed<string>(() =>
@@ -78,14 +84,36 @@ export class SspAuthService {
   }
 
   /**
-   * Autenticación real contra POST /api/v1/auth/login (Sección 8.2).
+   * Obtiene un desafío CAPTCHA SVG generado por el servidor (GET /api/v1/auth/captcha).
    */
-  loginWithCredentials(correo: string, clave: string): Observable<LoginApiResponse> {
+  getCaptcha(): Observable<{ captchaId: string; imageDataUrl: string; expiresInSeconds: number }> {
+    if (!this.http) {
+      throw new Error('HttpClient no está disponible en este contexto.');
+    }
+    return this.http.get<{ captchaId: string; imageDataUrl: string; expiresInSeconds: number }>(
+      `${this.apiBase}/auth/captcha`,
+    );
+  }
+
+  /**
+   * Autenticación real contra POST /api/v1/auth/login (Sección 8.2) con validación CAPTCHA.
+   */
+  loginWithCredentials(
+    correo: string,
+    clave: string,
+    captchaId?: string,
+    captchaCodigo?: string,
+  ): Observable<LoginApiResponse> {
     if (!this.http) {
       throw new Error('HttpClient no está disponible en este contexto.');
     }
     return this.http
-      .post<LoginApiResponse>(`${this.apiBase}/auth/login`, { correo, clave })
+      .post<LoginApiResponse>(`${this.apiBase}/auth/login`, {
+        correo,
+        clave,
+        captchaId: captchaId ?? null,
+        captchaCodigo: captchaCodigo ?? null,
+      })
       .pipe(
         tap((res) => {
           this.accessToken.set(res.accessToken);
@@ -94,6 +122,40 @@ export class SspAuthService {
           this.applyMeResponse(res.perfil);
         }),
       );
+  }
+
+  /**
+   * Solicita el envío de un código de recuperación de 6 dígitos al correo institucional.
+   */
+  solicitarRecuperacionClave(
+    correo: string,
+    captchaId: string,
+    captchaCodigo: string,
+  ): Observable<{ enviado: boolean; mensaje: string }> {
+    if (!this.http) {
+      throw new Error('HttpClient no está disponible en este contexto.');
+    }
+    return this.http.post<{ enviado: boolean; mensaje: string }>(
+      `${this.apiBase}/auth/recuperar-clave`,
+      { correo, captchaId, captchaCodigo },
+    );
+  }
+
+  /**
+   * Restablece la contraseña validando el código de 6 dígitos enviado al correo.
+   */
+  restablecerClave(
+    correo: string,
+    codigo: string,
+    nuevaClave: string,
+  ): Observable<{ enviado: boolean; mensaje: string }> {
+    if (!this.http) {
+      throw new Error('HttpClient no está disponible en este contexto.');
+    }
+    return this.http.post<{ enviado: boolean; mensaje: string }>(
+      `${this.apiBase}/auth/restablecer-clave`,
+      { correo, codigo, nuevaClave },
+    );
   }
 
   /**
@@ -137,6 +199,10 @@ export class SspAuthService {
     this.menu.set(me.menu ?? []);
     this.alcanceUnidades.set(me.alcanceUnidades ?? []);
     setCorteFecha(me.fechaCorte);
+    const sspUlt = me.sspUltimaActualizacion ?? null;
+    const sspProx = me.sspProximaActualizacion ?? null;
+    this.sspUltimaActualizacion.set(sspUlt);
+    this.sspProximaActualizacion.set(sspProx);
 
     this.storage.set('me', mappedUser.id);
     this.storage.set('me_profile', mappedUser);
@@ -145,6 +211,8 @@ export class SspAuthService {
     this.storage.set('permisos', me.permisos ?? []);
     this.storage.set('menu', me.menu ?? []);
     this.storage.set('alcance_unidades', me.alcanceUnidades ?? []);
+    this.storage.set('ssp_ultima_act', sspUlt);
+    this.storage.set('ssp_proxima_act', sspProx);
   }
 
   private normalizeArea(raw: string): AreaUsuario {
@@ -207,6 +275,8 @@ export class SspAuthService {
     this.menu.set([]);
     this.roles.set([]);
     this.alcanceUnidades.set([]);
+    this.sspUltimaActualizacion.set(null);
+    this.sspProximaActualizacion.set(null);
     this.storage.clearAll();
     this.storage.set('logged', false);
   }
