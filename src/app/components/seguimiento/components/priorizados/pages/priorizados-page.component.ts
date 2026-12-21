@@ -1,4 +1,3 @@
-import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
@@ -6,6 +5,7 @@ import { SspV12FeaturesService } from '../../../core/api/ssp-v12-features.servic
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
+import { SspModalComponent } from '../../shared/ui/modal/ssp-modal.component';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
 import {
   computeProyeccion,
@@ -17,7 +17,7 @@ import { PriorizadoTipo, ProyectoSsp, UNIDADES_OPERATIVAS } from '../../cartera/
 @Component({
   selector: 'app-priorizados-page',
   standalone: true,
-  imports: [RouterLink, CdkTrapFocus, IconComponent],
+  imports: [RouterLink, IconComponent, SspModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'flex flex-col gap-4.5 w-full min-w-0',

@@ -294,28 +294,14 @@
 }
 
 <!-- MODAL: CREAR / EDITAR USUARIO -->
-@if (editingUser(); as d) {
-  <div class="fixed inset-0 z-90 bg-gris-estructura/45 backdrop-blur-[2px]" (click)="closeUserModal()"></div>
-  <div
-    class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-100 w-[min(680px,95vw)] max-h-[90vh] bg-surface-card rounded-[14px] border border-border-base shadow-2xl flex flex-col overflow-hidden"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Formulario de usuario"
-    cdkTrapFocus
-  >
-    <div class="flex items-center justify-between py-4 px-6 border-b border-border-base bg-surface-subtle">
-      <h2 class="m-0 text-[18px] font-bold text-gris-estructura">{{ d.id ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
-      <button
-        type="button"
-        aria-label="Cerrar modal de usuario"
-        class="w-8 h-8 rounded-full bg-surface-card border border-border-base text-gris-estructura grid place-items-center cursor-pointer hover:bg-azul-soft"
-        (click)="closeUserModal()"
-      >
-        <app-icon name="close" [size]="16" />
-      </button>
-    </div>
-
-    <div class="p-5 overflow-y-auto flex flex-col gap-3.5">
+<app-ssp-modal
+  [open]="!!editingUser()"
+  [title]="editingUser()?.id ? 'Editar usuario' : 'Nuevo usuario'"
+  subtitle="Configura datos institucionales, unidad operativa, subunidad y roles"
+  size="lg"
+  (closed)="closeUserModal()"
+>
+  @if (editingUser(); as d) {
       @if (formError(); as err) {
         <div class="rounded-lg py-2.5 px-3.5 text-[13px] bg-risk-high-bg text-risk-high-text border border-rojo-nacional/30">
           {{ err }}
@@ -422,47 +408,30 @@
           Usuario activo
         </label>
       </div>
-    </div>
-
-    <div class="py-3 px-6 border-t border-border-base bg-surface-subtle flex justify-end gap-2">
-      <button type="button" class="btn-primario btn-secundario" (click)="closeUserModal()">
-        Cancelar
-      </button>
-      <button
-        type="button"
-        [disabled]="saving()"
-        class="btn-primario"
-        (click)="saveUser()"
-      >
-        {{ saving() ? 'Guardando...' : (d.id ? 'Guardar cambios' : 'Crear usuario') }}
-      </button>
-    </div>
-  </div>
-}
+  }
+  <button modal-footer type="button" class="btn-primario btn-secundario btn-chico" (click)="closeUserModal()">
+    Cancelar
+  </button>
+  <button
+    modal-footer
+    type="button"
+    [disabled]="saving()"
+    class="btn-primario btn-chico"
+    (click)="saveUser()"
+  >
+    {{ saving() ? 'Guardando...' : (editingUser()?.id ? 'Guardar cambios' : 'Crear usuario') }}
+  </button>
+</app-ssp-modal>
 
 <!-- MODAL: CREAR / EDITAR ROL Y PERMISOS -->
-@if (editingRole(); as r) {
-  <div class="fixed inset-0 z-90 bg-gris-estructura/45 backdrop-blur-[2px]" (click)="closeRoleModal()"></div>
-  <div
-    class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-100 w-[min(780px,95vw)] max-h-[90vh] bg-surface-card rounded-[14px] border border-border-base shadow-2xl flex flex-col overflow-hidden"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Formulario de rol y permisos"
-    cdkTrapFocus
-  >
-    <div class="flex items-center justify-between py-4 px-6 border-b border-border-base bg-surface-subtle">
-      <h2 class="m-0 text-[18px] font-bold text-gris-estructura">{{ r.id ? 'Editar rol y permisos · ' + r.nombre : 'Nuevo rol' }}</h2>
-      <button
-        type="button"
-        aria-label="Cerrar modal de rol"
-        class="w-8 h-8 rounded-full bg-surface-card border border-border-base text-gris-estructura grid place-items-center cursor-pointer hover:bg-azul-soft"
-        (click)="closeRoleModal()"
-      >
-        <app-icon name="close" [size]="16" />
-      </button>
-    </div>
-
-    <div class="p-5 overflow-y-auto flex flex-col gap-4">
+<app-ssp-modal
+  [open]="!!editingRole()"
+  [title]="editingRole()?.id ? 'Editar rol y permisos · ' + editingRole()?.nombre : 'Nuevo rol'"
+  subtitle="Define alcance y permisos atómicos del rol"
+  size="lg"
+  (closed)="closeRoleModal()"
+>
+  @if (editingRole(); as r) {
       @if (formError(); as err) {
         <div class="rounded-lg py-2.5 px-3.5 text-[13px] bg-risk-high-bg text-risk-high-text border border-rojo-nacional/30">
           {{ err }}
@@ -539,20 +508,17 @@
           </div>
         }
       </div>
-    </div>
-
-    <div class="py-3 px-6 border-t border-border-base bg-surface-subtle flex justify-end gap-2">
-      <button type="button" class="btn-primario btn-secundario" (click)="closeRoleModal()">
-        Cancelar
-      </button>
-      <button
-        type="button"
-        [disabled]="saving()"
-        class="btn-primario"
-        (click)="saveRole()"
-      >
-        {{ saving() ? 'Guardando...' : (r.id ? 'Guardar permisos' : 'Crear rol') }}
-      </button>
-    </div>
-  </div>
-}
+  }
+  <button modal-footer type="button" class="btn-primario btn-secundario btn-chico" (click)="closeRoleModal()">
+    Cancelar
+  </button>
+  <button
+    modal-footer
+    type="button"
+    [disabled]="saving()"
+    class="btn-primario btn-chico"
+    (click)="saveRole()"
+  >
+    {{ saving() ? 'Guardando...' : (editingRole()?.id ? 'Guardar permisos' : 'Crear rol') }}
+  </button>
+</app-ssp-modal>

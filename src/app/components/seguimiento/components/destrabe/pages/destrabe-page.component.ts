@@ -20,7 +20,7 @@ import {
 } from '../../cartera/models/ssp.models';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { SspAlertBannerComponent } from '../../shared/ui/alert-banner/ssp-alert-banner.component';
-import { ExternalSourceBadgeComponent } from '../../shared/ui/external-source-badge/external-source-badge.component';
+import { SspModalComponent } from '../../shared/ui/modal/ssp-modal.component';
 
 const EO_HITOS: readonly string[] = [
   'Resolución / constatación física',
@@ -34,7 +34,7 @@ const EO_HITOS: readonly string[] = [
 @Component({
   selector: 'app-destrabe-page',
   standalone: true,
-  imports: [FormsModule, IconComponent, SspAlertBannerComponent, ExternalSourceBadgeComponent],
+  imports: [FormsModule, IconComponent, SspAlertBannerComponent, SspModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './destrabe-page.component.html',
 })

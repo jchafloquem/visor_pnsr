@@ -473,38 +473,70 @@
     <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
       <div>
         <h2 class="m-0 text-[16px] font-bold">
-          Sincronización de fuentes externas (SSP-MVCS / MEF)
+          Sincronización de fuentes externas (SSP-MVCS / MEF / OECE-SEACE)
         </h2>
         <p class="m-0 mt-1 text-[12.5px] text-ink-muted">
-          Actualiza bajo demanda la cartera activa del PNSR desde SSP-MVCS (proyectos, avance,
-          presupuesto y coordenadas) y el respaldo presupuestal MEF.
+          La cartera SSP-MVCS y los procesos OECE/SEACE (JSON OCDS con validación SHA) se actualizan
+          automáticamente a las <b>06:00 a. m.</b> y <b>01:20 p. m.</b> (hora Perú). En el resto de
+          horarios el sistema atiende desde base de datos y caché sin saturar el servicio SSP.
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          [disabled]="!!syncingFuente()"
-          class="btn-primario"
-          (click)="triggerSync('SSP')"
-        >
-          {{ syncingFuente() === 'SSP' ? 'Sincronizando cartera…' : 'Sincronizar Cartera SSP' }}
-        </button>
-        <button
-          type="button"
-          [disabled]="!!syncingFuente()"
-          class="btn-primario btn-secundario"
-          (click)="triggerSync('SSI_MEF')"
-        >
-          {{ syncingFuente() === 'SSI_MEF' ? 'Sincronizando SIAF…' : 'Sincronizar SIAF / MEF' }}
-        </button>
-        <button
-          type="button"
-          [disabled]="!!syncingFuente()"
-          class="btn-primario btn-secundario"
-          (click)="triggerSync('INVIERTE_PE')"
-        >
-          {{ syncingFuente() === 'INVIERTE_PE' ? 'Consultando F12-B…' : 'Actualizar Formato 12-B' }}
-        </button>
+      @if (auth.hasPermission('sincronizacion.ejecutar')) {
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            [disabled]="!!syncingFuente()"
+            class="btn-primario"
+            (click)="triggerSync('SSP')"
+          >
+            {{ syncingFuente() === 'SSP' ? 'Sincronizando cartera…' : 'Sincronizar Cartera SSP' }}
+          </button>
+          <button
+            type="button"
+            [disabled]="!!syncingFuente()"
+            class="btn-primario btn-secundario"
+            (click)="triggerSync('SEACE_OECE')"
+          >
+            {{ syncingFuente() === 'SEACE_OECE' ? 'Consultando OECE…' : 'Sincronizar SEACE / OECE' }}
+          </button>
+          <button
+            type="button"
+            [disabled]="!!syncingFuente()"
+            class="btn-primario btn-secundario"
+            (click)="triggerSync('SSI_MEF')"
+          >
+            {{ syncingFuente() === 'SSI_MEF' ? 'Sincronizando SIAF…' : 'Sincronizar SIAF / MEF' }}
+          </button>
+          <button
+            type="button"
+            [disabled]="!!syncingFuente()"
+            class="btn-primario btn-secundario"
+            (click)="triggerSync('INVIERTE_PE')"
+          >
+            {{ syncingFuente() === 'INVIERTE_PE' ? 'Consultando F12-B…' : 'Actualizar Formato 12-B' }}
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3 rounded-xl border border-border-base bg-surface-subtle px-3.5 py-2.5 text-[12.5px]">
+      <div>
+        <span class="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+          Ventanas automáticas SSP
+        </span>
+        <span class="font-bold text-gris-estructura">06:00 a. m. y 01:20 p. m. (Perú)</span>
+      </div>
+      <div>
+        <span class="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+          Última actualización SSP
+        </span>
+        <span class="font-bold text-azul-institucional">{{ sspUltimaActualizacionLabel() }}</span>
+      </div>
+      <div>
+        <span class="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+          Próxima ventana programada
+        </span>
+        <span class="font-bold text-gris-estructura">{{ sspProximaActualizacionLabel() }}</span>
       </div>
     </div>
 
@@ -560,12 +592,12 @@
                   <span
                     class="inline-flex items-center py-0.5 px-2 rounded-full text-[11px] font-bold"
                     [class]="
-                      lote.estadoCodigo === 'EXITOSO'
+                      (lote.estado || lote.estadoCodigo) === 'EXITOSO'
                         ? 'bg-risk-low-bg text-risk-low-text'
                         : 'bg-risk-high-bg text-risk-high-text'
                     "
                   >
-                    {{ lote.estadoCodigo }}
+                    {{ lote.estado || lote.estadoCodigo || '—' }}
                   </span>
                 </td>
                 <td class="py-2 px-3 border-b border-border-base">

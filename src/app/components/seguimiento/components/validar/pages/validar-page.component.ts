@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { SspV25FeaturesService } from '../../../core/api/ssp-v25-features.service';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
+import { SspDialogService } from '../../../core/layout/ssp-dialog.service';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
 import { ProyectoSsp, RiesgoSsp } from '../../cartera/models/ssp.models';
 import { IconComponent } from '../../shared/icons/icon.component';
@@ -28,10 +29,9 @@ export class ValidarPageComponent {
   readonly store = inject(SspDomainStore);
   readonly v25 = inject(SspV25FeaturesService);
   private readonly layout = inject(LayoutStore);
+  private readonly dialog = inject(SspDialogService);
 
   readonly activeTab = signal<'avances' | 'riesgos'>('avances');
-  readonly obsTargetCui = signal<string | null>(null);
-  readonly obsText = signal<string>('');
 
   readonly myValProjects = computed<ProyectoSsp[]>(() =>
     this.v25.projectsEnriched().filter((p) => this.v25.canValProject(p)),
@@ -72,24 +72,19 @@ export class ValidarPageComponent {
 
   approveAvance(cui: string): void {
     this.v25.validateWeeklyProgress(cui, 'validado');
-    this.obsTargetCui.set(null);
     this.layout.showToast(`Avance semanal del CUI ${cui} validado.`);
   }
 
-  openObsAvance(cui: string): void {
-    this.obsTargetCui.set(cui);
-    this.obsText.set('');
-  }
-
-  submitObsAvance(cui: string): void {
-    const txt = this.obsText().trim();
-    if (!txt) {
-      this.layout.showToast('Ingresa el motivo de la observación.');
-      return;
-    }
+  async openObsAvance(cui: string): Promise<void> {
+    const txt = await this.dialog.prompt({
+      title: `Observar avance · CUI ${cui}`,
+      message: 'Describe qué debe subsanar o sustentar el registrador para validar este avance.',
+      placeholder: 'Escribe el motivo de la observación...',
+      confirmLabel: 'Enviar observación',
+      tone: 'danger',
+    });
+    if (!txt) return;
     this.v25.validateWeeklyProgress(cui, 'observado', txt);
-    this.obsTargetCui.set(null);
-    this.obsText.set('');
     this.layout.showToast(`Avance semanal del CUI ${cui} observado.`);
   }
 

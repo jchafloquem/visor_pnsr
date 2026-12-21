@@ -154,6 +154,33 @@ export class ParametrosPageComponent {
   readonly syncingFuente = signal<string | null>(null);
   readonly mefCsvFile = signal<File | null>(null);
 
+  readonly sspUltimaActualizacionLabel = computed<string>(() =>
+    this.formatPeruDateTime(this.auth.sspUltimaActualizacion()) || 'Sin sincronización registrada',
+  );
+
+  readonly sspProximaActualizacionLabel = computed<string>(() =>
+    this.formatPeruDateTime(this.auth.sspProximaActualizacion()) || '06:00 a. m. / 01:20 p. m.',
+  );
+
+  private formatPeruDateTime(iso: string | null | undefined): string {
+    if (!iso) return '';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('es-PE', {
+        timeZone: 'America/Lima',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      }).format(date);
+    } catch {
+      return iso.slice(0, 16).replace('T', ' ');
+    }
+  }
+
   constructor() {
     effect(() => {
       if (this.auth.hasBackendSession() && this.auth.hasPermission('parametros.ver')) {
@@ -184,7 +211,7 @@ export class ParametrosPageComponent {
     this.mefCsvFile.set(file);
   }
 
-  triggerSync(fuente: 'SSP' | 'SSI_MEF' | 'INVIERTE_PE'): void {
+  triggerSync(fuente: 'SSP' | 'SSI_MEF' | 'INVIERTE_PE' | 'SEACE_OECE'): void {
     if (!this.httpRepo || this.syncingFuente()) return;
     this.syncingFuente.set(fuente);
     const csv = fuente === 'SSI_MEF' ? this.mefCsvFile() : null;
@@ -194,6 +221,9 @@ export class ParametrosPageComponent {
         this.mefCsvFile.set(null);
         this.refreshLotes();
         this.store.hydrateFromBackend();
+        if (fuente === 'SSP') {
+          this.auth.loadMe().subscribe();
+        }
         this.layout.showToast(
           `Sincronización ${fuente} completada: ${lote.registrosAplicados}/${lote.registrosLeidos} registros aplicados`
         );

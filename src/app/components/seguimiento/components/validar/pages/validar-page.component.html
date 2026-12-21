@@ -100,32 +100,6 @@
                 </button>
               </div>
             </div>
-
-            @if (obsTargetCui() === item.project.cui) {
-              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-border-base">
-                <input
-                  type="text"
-                  [ngModel]="obsText()"
-                  (ngModelChange)="obsText.set($event)"
-                  placeholder="Describe qué debe subsanar el registrador..."
-                  class="flex-1 min-w-52 rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura"
-                />
-                <button
-                  type="button"
-                  (click)="submitObsAvance(item.project.cui)"
-                  class="btn-primario btn-peligro btn-chico"
-                >
-                  Enviar observación
-                </button>
-                <button
-                  type="button"
-                  (click)="obsTargetCui.set(null)"
-                  class="btn-primario btn-texto btn-chico"
-                >
-                  Cancelar
-                </button>
-              </div>
-            }
           </article>
         }
       </div>

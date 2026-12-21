@@ -1,9 +1,9 @@
-import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { IconComponent } from '../../shared/icons/icon.component';
+import { SspModalComponent } from '../../shared/ui/modal/ssp-modal.component';
 import {
   AdminSeguridadService,
   PermisoAdminApiDto,
@@ -37,7 +37,7 @@ interface RoleDraft {
 @Component({
   selector: 'app-admin-page',
   standalone: true,
-  imports: [RouterLink, CdkTrapFocus, IconComponent],
+  imports: [RouterLink, IconComponent, SspModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'flex flex-col gap-4.5 w-full min-w-0',
