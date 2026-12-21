@@ -102,15 +102,19 @@
 
   <!-- ZONA DERECHA: Chip único de Corte/SSP, Campana y Usuario alineados a h-9.5 -->
   <div class="flex shrink-0 items-center gap-2">
-    <!-- Chip unificado: Estado SSP + Fecha de corte (sin duplicar fechas) -->
+    <!-- Chip unificado: Fecha de corte + Última actualización SSP (horario 06:00 a. m. y 01:20 p. m.) -->
     <button
       type="button"
       (click)="onRelojClick()"
-      [title]="'SSP en vivo · ' + v12.relojLabel() + (auth.hasPermission('parametros.ver') ? ' (clic para configurar cortes)' : '')"
+      [title]="sspChipTooltip()"
       class="hidden lg:inline-flex h-9.5 items-center gap-2 rounded-full border border-border-base bg-surface-subtle px-3 text-[12px] font-semibold text-gris-estructura transition-colors hover:border-azul-institucional hover:text-azul-institucional cursor-pointer whitespace-nowrap"
     >
       <span class="h-2 w-2 shrink-0 rounded-full bg-risk-low" aria-hidden="true"></span>
       <span>Corte {{ corteFormatted() }}</span>
+      @if (sspUpdatedShort()) {
+        <span class="h-3.5 w-px bg-border-strong" aria-hidden="true"></span>
+        <span class="text-[11.5px] font-medium text-ink-muted">SSP {{ sspUpdatedShort() }}</span>
+      }
     </button>
 
     <!-- Campana -->

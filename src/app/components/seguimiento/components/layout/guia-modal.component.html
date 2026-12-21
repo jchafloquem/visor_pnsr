@@ -1,37 +1,10 @@
-@if (layout.guiaOpen()) {
-  <div
-    class="fixed inset-0 bg-gris-estructura/45 z-90 backdrop-blur-[2px]"
-    (click)="layout.closeGuia()"
-  ></div>
-
-  <div
-    cdkTrapFocus
-    [cdkTrapFocusAutoCapture]="true"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Guía del sistema"
-    class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(920px,95vw)] max-h-[90vh] bg-surface-card rounded-2xl shadow-[0_24px_60px_rgba(8,25,48,0.32)] z-100 flex flex-col overflow-hidden"
-  >
-    <!-- Header -->
-    <div class="flex items-start justify-between gap-3 py-4 px-6 border-b border-border-base bg-surface-subtle">
-      <div>
-        <div class="text-[12px] font-semibold text-azul-institucional">Guía del sistema · SIGEPIR</div>
-        <h2 class="m-0 mt-0.5 text-[19px] font-bold text-gris-estructura leading-snug">
-          Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos — PNSR
-        </h2>
-      </div>
-      <button
-        type="button"
-        class="w-8 h-8 rounded-full bg-surface-card border border-border-base text-gris-estructura grid place-items-center cursor-pointer hover:bg-azul-soft"
-        aria-label="Cerrar guía"
-        (click)="layout.closeGuia()"
-      >
-        <app-icon name="close" [size]="16" />
-      </button>
-    </div>
-
-    <!-- Body -->
-    <div class="p-6 overflow-y-auto flex-1 min-h-0 flex flex-col gap-5">
+<app-ssp-modal
+  [open]="layout.guiaOpen()"
+  title="Sistema Georreferenciado de Seguimiento de Proyectos de Inversión y Riesgos — PNSR"
+  subtitle="Guía del sistema · SIGEPIR"
+  size="xl"
+  (closed)="layout.closeGuia()"
+>
       <div>
         <h3 class="m-0 mb-1 text-[15px] font-bold text-azul-institucional-dark">¿Qué es?</h3>
         <p class="m-0 text-[13.5px] text-gris-estructura leading-relaxed">
@@ -138,30 +111,25 @@
           }
         </div>
       </div>
-    </div>
 
-    <!-- Footer -->
-    <div class="py-3 px-6 border-t border-border-base bg-surface-subtle flex flex-wrap items-center justify-between gap-2">
-      <span class="text-[12px] text-ink-muted">
+      <span modal-footer-note>
         Puedes volver a abrir esta guía desde el menú lateral: <b>Guía del sistema</b>.
       </span>
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          class="btn-primario btn-secundario btn-chico"
-          (click)="startGuidedTour()"
-        >
-          <app-icon name="play" [size]="14" />
-          <span>Iniciar recorrido guiado</span>
-        </button>
-        <button
-          type="button"
-          class="btn-primario btn-chico"
-          (click)="layout.closeGuia()"
-        >
-          Cerrar
-        </button>
-      </div>
-    </div>
-  </div>
-}
+      <button
+        modal-footer
+        type="button"
+        class="btn-primario btn-secundario btn-chico"
+        (click)="startGuidedTour()"
+      >
+        <app-icon name="play" [size]="14" />
+        <span>Iniciar recorrido guiado</span>
+      </button>
+      <button
+        modal-footer
+        type="button"
+        class="btn-primario btn-chico"
+        (click)="layout.closeGuia()"
+      >
+        Cerrar
+      </button>
+</app-ssp-modal>

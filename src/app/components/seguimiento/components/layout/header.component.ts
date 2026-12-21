@@ -65,6 +65,41 @@ export class SspHeaderComponent {
     return `${d}/${m}/${y}`;
   });
 
+  readonly sspUpdatedShort = computed<string>(() => {
+    const iso = this.auth.sspUltimaActualizacion();
+    if (!iso) return '';
+    return this.formatPeruDateTime(iso, false);
+  });
+
+  readonly sspChipTooltip = computed<string>(() => {
+    const ult = this.auth.sspUltimaActualizacion();
+    const prox = this.auth.sspProximaActualizacion();
+    const ultTxt = ult ? this.formatPeruDateTime(ult, true) : 'sin sincronización registrada';
+    const proxTxt = prox ? this.formatPeruDateTime(prox, true) : '06:00 a. m. / 01:20 p. m.';
+    const extra = this.auth.hasPermission('parametros.ver')
+      ? ' · Clic para ver cortes y sincronización'
+      : '';
+    return `Última actualización SSP: ${ultTxt} · Próxima ventana: ${proxTxt} (horario automático 06:00 a. m. y 01:20 p. m., hora Perú)${extra}`;
+  });
+
+  private formatPeruDateTime(iso: string, includeYear: boolean): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('es-PE', {
+        timeZone: 'America/Lima',
+        day: '2-digit',
+        month: '2-digit',
+        ...(includeYear ? { year: 'numeric' } : {}),
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      }).format(date);
+    } catch {
+      return iso.slice(0, 16).replace('T', ' ');
+    }
+  }
+
   onRelojClick(): void {
     if (this.auth.hasPermission('parametros.ver')) {
       this.router.navigate(['/seguimiento/parametros']);

@@ -1,4 +1,3 @@
-import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { driver } from 'driver.js';
@@ -9,11 +8,12 @@ import {
 import { SspAuthService } from '../../core/auth/auth.service';
 import { LayoutStore } from '../../core/layout/layout.store';
 import { IconComponent } from '../shared/icons/icon.component';
+import { SspModalComponent } from '../shared/ui/modal/ssp-modal.component';
 
 @Component({
   selector: 'app-guia-modal',
   standalone: true,
-  imports: [CdkTrapFocus, IconComponent],
+  imports: [IconComponent, SspModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onEscape()',
