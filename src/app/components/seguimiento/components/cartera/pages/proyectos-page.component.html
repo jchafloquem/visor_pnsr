@@ -1,10 +1,10 @@
 <!-- Page Header (.ph) -->
 <div class="flex flex-wrap items-end justify-between gap-3.5">
   <div>
-    <div class="text-[12px] text-ink-muted mb-1">
+    <nav aria-label="Ruta de navegación" class="text-[12px] text-ink-muted mb-1">
       <a routerLink="/seguimiento/dashboard" class="text-azul-institucional font-semibold hover:underline">Inicio</a>
       / Proyectos
-    </div>
+    </nav>
     <h1 class="m-0 text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-rojo-nacional">
       Proyectos
     </h1>
@@ -32,7 +32,7 @@
         [value]="filters().q"
         placeholder="Buscar por CUI, nombre del proyecto o localidad"
         aria-label="Buscar proyectos"
-        class="w-full py-2.5 pr-3 pl-9.5 border border-border-strong rounded-lg text-[14px] bg-surface-card text-gris-estructura outline-none focus:border-azul-institucional focus:ring-2 focus:ring-azul-institucional/15"
+        class="w-full py-2.5 pr-3 pl-9.5 border border-border-strong rounded-lg text-[14px] bg-surface-card text-gris-estructura focus:border-azul-institucional focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-institucional"
         (input)="onFilterEvent('q', $event)"
       />
     </div>
@@ -297,7 +297,8 @@
             [class.border-azul-institucional]="store.priFilter() === opt.value && !opt.value"
             [class.bg-risk-mid]="store.priFilter() === opt.value && !!opt.value"
             [class.border-risk-mid]="store.priFilter() === opt.value && !!opt.value"
-            [class.text-white]="store.priFilter() === opt.value"
+            [class.text-white]="store.priFilter() === opt.value && !opt.value"
+            [class.text-gris-estructura]="store.priFilter() === opt.value && !!opt.value"
             [class.bg-surface-card]="store.priFilter() !== opt.value"
             [class.border-border-base]="store.priFilter() !== opt.value"
             [class.text-ink-muted]="store.priFilter() !== opt.value"
@@ -381,10 +382,11 @@
       class="bg-surface-card border border-border-base rounded-lg shadow-[0_1px_2px_rgba(15,35,60,0.05)] overflow-hidden"
     >
       <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-[13.5px]">
+        <table class="w-full border-collapse text-[13.5px]" aria-label="Cartera de proyectos de inversión">
           <thead>
             <tr>
               <th
+                scope="col"
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
                 <button
@@ -397,6 +399,7 @@
                 </button>
               </th>
               <th
+                scope="col"
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
                 <button
@@ -409,16 +412,19 @@
                 </button>
               </th>
               <th
+                scope="col"
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
                 Región
               </th>
               <th
+                scope="col"
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
                 Unidad · etapa
               </th>
               <th
+                scope="col"
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
                 <button
@@ -431,6 +437,7 @@
                 </button>
               </th>
               <th
+                scope="col"
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
                 <button
@@ -443,6 +450,7 @@
                 </button>
               </th>
               <th
+                scope="col"
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
                 <button
@@ -455,16 +463,19 @@
                 </button>
               </th>
               <th
+                scope="col"
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
                 Alertas críticas
               </th>
               <th
+                scope="col"
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
                 Culmina {{ anioFiscal }}
               </th>
               <th
+                scope="col"
                 class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
               >
                 <span class="sr-only">Ayuda memoria</span>
@@ -473,20 +484,20 @@
           </thead>
           <tbody>
             @for (row of pagedRows(); track row.p.cui) {
-              <tr
-                class="cursor-pointer hover:bg-azul-soft/50 transition-colors"
-                tabindex="0"
-                role="button"
-                (click)="openProject(row.p.cui)"
-                (keydown.enter)="openProject(row.p.cui)"
-              >
+              <tr class="hover:bg-azul-soft/50 transition-colors">
                 <td
                   class="py-2.75 px-3 border-b border-border-base text-[12px] whitespace-nowrap align-middle"
                 >
                   {{ row.p.cui }}
                 </td>
                 <td class="py-2.75 px-3 border-b border-border-base align-middle">
-                  <b>{{ row.p.nombre }}</b>
+                  <button
+                    type="button"
+                    class="bg-transparent border-0 p-0 text-left font-bold text-gris-estructura hover:text-azul-institucional hover:underline cursor-pointer"
+                    (click)="openProject(row.p.cui)"
+                  >
+                    {{ row.p.nombre }}
+                  </button>
                   @if (row.p.pri) {
                     <span
                       class="text-[11.5px] font-semibold text-risk-mid-text inline-flex items-center gap-0.75 ml-1.5"
@@ -627,21 +638,21 @@
     </div>
   } @else {
     <!-- CARDS VIEW -->
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(310px,1fr))] gap-3.5">
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,310px),1fr))] gap-3.5">
       @for (row of pagedRows(); track row.p.cui) {
-        <div
-          class="bg-surface-card border border-border-base rounded-lg flex flex-col cursor-pointer transition-all hover:border-azul-institucional hover:shadow-[0_6px_16px_rgba(11,106,194,0.09)] shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
-          role="button"
-          tabindex="0"
-          (click)="openProject(row.p.cui)"
-          (keydown.enter)="openProject(row.p.cui)"
+        <article
+          class="bg-surface-card border border-border-base rounded-lg flex flex-col transition-all hover:border-azul-institucional hover:shadow-[0_6px_16px_rgba(11,106,194,0.09)] shadow-[0_1px_2px_rgba(15,35,60,0.05)]"
         >
           <div class="pt-4 px-4.5 pb-3.5 flex-1 flex flex-col gap-2.5">
             <div class="flex justify-between gap-2.5 items-start">
               <div class="min-w-0">
-                <div class="text-[15.5px] font-bold leading-tight text-gris-estructura">
+                <button
+                  type="button"
+                  class="bg-transparent border-0 p-0 text-left text-[15.5px] font-bold leading-tight text-gris-estructura hover:text-azul-institucional hover:underline cursor-pointer"
+                  (click)="openProject(row.p.cui)"
+                >
                   {{ row.p.nombre }}
-                </div>
+                </button>
                 <div class="text-[12px] text-ink-muted">
                   {{ row.p.dist }}, {{ row.p.dep }} · CUI {{ row.p.cui }}
                 </div>
@@ -751,7 +762,11 @@
                 <div class="text-[16px] font-bold mt-0.5">
                   {{ row.execPct.toFixed(0) }} %
                 </div>
-                <svg class="block w-full h-1.25 mt-1.25 overflow-visible" role="img">
+                <svg
+                  class="block w-full h-1.25 mt-1.25 overflow-visible"
+                  role="img"
+                  [attr.aria-label]="'Ejecución presupuestal ' + row.execPct.toFixed(0) + '%'"
+                >
                   <rect
                     x="0"
                     y="0"
@@ -812,7 +827,7 @@
               <app-icon name="file-text" [size]="14" /> Ayuda memoria
             </button>
           </div>
-        </div>
+        </article>
       }
     </div>
   }

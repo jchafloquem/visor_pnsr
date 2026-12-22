@@ -55,51 +55,58 @@
   class="bg-surface-card border border-border-base rounded-lg shadow-[0_1px_2px_rgba(15,35,60,0.05)] overflow-hidden"
 >
   <div class="overflow-x-auto">
-    <table class="w-full border-collapse text-[13.5px]">
+    <table class="w-full border-collapse text-[13.5px]" aria-label="Registro semanal de avance">
       <thead>
         <tr>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Proyecto
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Unidad
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Último registro
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Avance físico
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Estado del corte
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
-          ></th>
+          >
+            <span class="sr-only">Acciones</span>
+          </th>
         </tr>
       </thead>
       <tbody>
         @for (row of displayedRows(); track row.p.cui) {
-          <tr
-            tabindex="0"
-            role="button"
-            class="cursor-pointer hover:bg-azul-soft/50 transition-colors"
-            (click)="openSeguimiento(row.p.cui)"
-            (keydown.enter)="openSeguimiento(row.p.cui)"
-            (keydown.space)="$event.preventDefault(); openSeguimiento(row.p.cui)"
-          >
+          <tr class="hover:bg-azul-soft/50 transition-colors">
             <td class="py-2.75 px-3 border-b border-border-base align-top">
-              <b>{{ row.p.nombre }}</b>
+              <button
+                type="button"
+                class="bg-transparent border-0 p-0 text-left font-bold text-gris-estructura hover:text-azul-institucional hover:underline cursor-pointer"
+                (click)="openSeguimiento(row.p.cui)"
+              >
+                {{ row.p.nombre }}
+              </button>
               <div class="text-[12px] text-ink-muted">{{ row.p.etapa }}</div>
             </td>
             <td class="py-2.75 px-3 border-b border-border-base text-[12px] align-top">

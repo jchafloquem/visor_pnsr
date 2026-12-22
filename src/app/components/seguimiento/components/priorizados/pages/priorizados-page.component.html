@@ -91,43 +91,52 @@
     </h2>
   </div>
   <div class="overflow-x-auto">
-    <table class="w-full border-collapse text-[13.5px]">
+    <table class="w-full border-collapse text-[13.5px]" aria-label="Compromisos ante el VMCS">
       <thead>
         <tr>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Proyecto
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Meta priorizada
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Fecha meta
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             ¿Llega?
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Sustento
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Desde
           </th>
           @if (auth.canPrioritize()) {
             <th
+              scope="col"
               class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
-            ></th>
+            >
+              <span class="sr-only">Acciones</span>
+            </th>
           }
         </tr>
       </thead>
@@ -295,12 +304,14 @@
       <div class="flex flex-wrap items-center gap-2.5">
         <input
           type="search"
+          aria-label="Buscar proyectos para priorizar"
           [value]="multiQuery()"
           placeholder="Busca por CUI, nombre, distrito o región"
           class="flex-[1_1_240px] border border-border-strong rounded-lg py-2 px-3 text-[13.5px] bg-surface-card text-gris-estructura"
           (input)="onMultiInput(multiQuery, $event)"
         />
         <select
+          aria-label="Filtrar proyectos por unidad"
           [value]="multiUo()"
           class="border border-border-strong rounded-lg py-2 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
           (change)="onMultiInput(multiUo, $event)"

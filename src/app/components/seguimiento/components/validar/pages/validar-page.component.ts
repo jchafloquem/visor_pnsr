@@ -4,8 +4,9 @@ import { SspV25FeaturesService } from '../../../core/api/ssp-v25-features.servic
 import { SspAuthService } from '../../../core/auth/auth.service';
 import { LayoutStore } from '../../../core/layout/layout.store';
 import { SspDialogService } from '../../../core/layout/ssp-dialog.service';
+import { HttpProyectosRepository } from '../../cartera/data-access/http-proyectos.repository';
 import { SspDomainStore } from '../../cartera/data-access/ssp-domain.store';
-import { ProyectoSsp, RiesgoSsp } from '../../cartera/models/ssp.models';
+import { HitoSsp, ProyectoSsp, RiesgoSsp } from '../../cartera/models/ssp.models';
 import { IconComponent } from '../../shared/icons/icon.component';
 
 interface PendingSegItem {
@@ -15,6 +16,11 @@ interface PendingSegItem {
   detalle: string;
   estadoVal: 'pendiente' | 'validado' | 'observado';
   obs: string;
+}
+
+interface PendingHitoItem {
+  project: ProyectoSsp;
+  hito: HitoSsp;
 }
 
 @Component({
@@ -28,10 +34,12 @@ export class ValidarPageComponent {
   readonly auth = inject(SspAuthService);
   readonly store = inject(SspDomainStore);
   readonly v25 = inject(SspV25FeaturesService);
+  private readonly httpRepo = inject(HttpProyectosRepository);
   private readonly layout = inject(LayoutStore);
   private readonly dialog = inject(SspDialogService);
 
-  readonly activeTab = signal<'avances' | 'riesgos'>('avances');
+  readonly activeTab = signal<'avances' | 'hitos' | 'riesgos'>('avances');
+  readonly busyHitoId = signal<string | null>(null);
 
   readonly myValProjects = computed<ProyectoSsp[]>(() =>
     this.v25.projectsEnriched().filter((p) => this.v25.canValProject(p)),
@@ -61,6 +69,18 @@ export class ValidarPageComponent {
     return out;
   });
 
+  readonly pendingHitos = computed<PendingHitoItem[]>(() => {
+    const out: PendingHitoItem[] = [];
+    for (const project of this.myValProjects()) {
+      for (const hito of project.hitos ?? []) {
+        if ((hito.estadoValidacion ?? 'VALIDADO').toUpperCase() === 'POR_VALIDAR') {
+          out.push({ project, hito });
+        }
+      }
+    }
+    return out;
+  });
+
   readonly pendingRiesgos = computed<Array<{ risk: RiesgoSsp; project: ProyectoSsp | undefined }>>(() => {
     const allowedCuis = new Set(this.myValProjects().map((p) => p.cui));
     const byCui = this.store.projectByCui();
@@ -86,6 +106,36 @@ export class ValidarPageComponent {
     if (!txt) return;
     this.v25.validateWeeklyProgress(cui, 'observado', txt);
     this.layout.showToast(`Avance semanal del CUI ${cui} observado.`);
+  }
+
+  async validarHito(item: PendingHitoItem, aprobar: boolean): Promise<void> {
+    let motivo: string | undefined;
+    if (!aprobar) {
+      const txt = await this.dialog.prompt({
+        title: `Retirar hito · CUI ${item.project.cui}`,
+        message: `Indica el motivo para retirar el hito "${item.hito.h}".`,
+        placeholder: 'Escribe el motivo del retiro (mín. 3 caracteres)...',
+        confirmLabel: 'Retirar hito',
+        tone: 'danger',
+      });
+      if (!txt || txt.trim().length < 3) return;
+      motivo = txt.trim();
+    }
+    this.busyHitoId.set(item.hito.id);
+    this.httpRepo.validarHito(item.project.cui, item.hito.id, { aprobar, motivo }).subscribe((ok) => {
+      this.busyHitoId.set(null);
+      if (!ok) {
+        this.layout.showToast('No se pudo procesar la validación del hito.', 'error');
+        return;
+      }
+      this.store.hydrateFromBackend();
+      this.layout.showToast(
+        aprobar
+          ? `Hito "${item.hito.h}" validado.`
+          : `Hito "${item.hito.h}" retirado.`,
+        'success',
+      );
+    });
   }
 
   openProject(cui: string): void {

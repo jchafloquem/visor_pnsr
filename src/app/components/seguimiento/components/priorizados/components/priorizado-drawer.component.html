@@ -1,6 +1,6 @@
 <!-- Drawer Header (.dh) -->
 <div
-  class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_75%,#09569e_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
+  class="header-institucional-gradient text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
 >
   <div class="flex-1 min-w-0">
     @if (previousDrawer(); as prev) {
@@ -13,10 +13,10 @@
         {{ prev.label }}
       </button>
     }
-    <div class="text-[12px] opacity-90">Cartera priorizada</div>
-    <h3 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
+    <div class="text-[12px] opacity-90">Compromisos ante el VMCS</div>
+    <h2 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
       {{ title() }}
-    </h3>
+    </h2>
   </div>
 
   <button
@@ -87,16 +87,18 @@
       Sustento (acta, oficio o presentación)
       <input
         type="text"
+        [attr.aria-required]="modo() !== 'out' ? 'true' : null"
         class="border rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
         [class.border-rojo-nacional]="submitted() && modo() !== 'out' && !sust().trim() && !ev()"
         [class.border-border-strong]="!(submitted() && modo() !== 'out' && !sust().trim() && !ev())"
         [attr.aria-invalid]="submitted() && modo() !== 'out' && !sust().trim() && !ev()"
+        [attr.aria-describedby]="submitted() && modo() !== 'out' && !sust().trim() && !ev() ? 'pri-sust-err' : null"
         [value]="sust()"
         placeholder="Ej.: Acta de reunión DE – Viceministerio del 12/11"
         (input)="onSustInput($event)"
       />
       @if (submitted() && modo() !== 'out' && !sust().trim() && !ev()) {
-        <span class="text-[11.5px] font-normal text-risk-high-text">
+        <span id="pri-sust-err" role="alert" class="text-[11.5px] font-normal text-risk-high-text">
           Indica el sustento o adjunta un documento
         </span>
       }
@@ -114,16 +116,18 @@
     Motivo {{ modo() === 'nuevo' ? '(opcional)' : '(obligatorio)' }}
     <textarea
       rows="3"
+      [attr.aria-required]="modo() !== 'nuevo' ? 'true' : null"
       class="border rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
       [class.border-rojo-nacional]="submitted() && modo() !== 'nuevo' && !mot().trim()"
       [class.border-border-strong]="!(submitted() && modo() !== 'nuevo' && !mot().trim())"
       [attr.aria-invalid]="submitted() && modo() !== 'nuevo' && !mot().trim()"
+      [attr.aria-describedby]="submitted() && modo() !== 'nuevo' && !mot().trim() ? 'pri-mot-err' : null"
       [value]="mot()"
       placeholder="¿Por qué se hace este cambio?"
       (input)="onMotInput($event)"
     ></textarea>
     @if (submitted() && modo() !== 'nuevo' && !mot().trim()) {
-      <span class="text-[11.5px] font-normal text-risk-high-text">
+      <span id="pri-mot-err" role="alert" class="text-[11.5px] font-normal text-risk-high-text">
         Escribe el motivo del cambio
       </span>
     }

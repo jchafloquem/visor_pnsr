@@ -21,9 +21,9 @@
   <section class="rounded-2xl border border-border-base bg-surface-card p-4 md:p-5 shadow-xs flex flex-col gap-3.5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-base md:text-lg font-bold text-gris-estructura m-0">
+        <h1 class="text-base md:text-lg font-bold text-gris-estructura m-0">
           {{ auth.isCoord() ? 'Supervisión de mi subunidad' : 'Mis proyectos asignados' }}
-        </h2>
+        </h1>
         <p class="text-xs text-ink-muted m-0">
           {{ misProjects().length }} proyectos a cargo · {{ v25.pendingValidarCount() }} pendientes por validar · {{ misSinSegCount() }} sin avance semanal
         </p>
@@ -55,6 +55,7 @@
 
     <input
       type="search"
+      aria-label="Buscar en mis proyectos por CUI, nombre o región"
       [ngModel]="misSearch()"
       (ngModelChange)="misSearch.set($event)"
       placeholder="Buscar en mis proyectos por CUI, nombre o región..."
@@ -504,7 +505,7 @@
 <!-- Píldora flotante v25 de primer recorrido -->
 @if (!tourOfferDismissed()) {
   <div
-    class="no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-20 hidden sm:flex items-center gap-3 rounded-full border border-border-base bg-surface-card px-4 py-2 shadow-xl text-xs"
+    class="no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-20 hidden lg:flex items-center gap-3 rounded-full border border-border-base bg-surface-card px-4 py-2 shadow-xl text-xs max-w-[calc(100vw-2rem)]"
   >
     <span class="w-7 h-7 rounded-full bg-azul-institucional text-white grid place-items-center shrink-0">
       <app-icon name="play" [size]="12" />

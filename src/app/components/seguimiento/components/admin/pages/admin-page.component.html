@@ -1,17 +1,17 @@
 <div class="flex flex-wrap items-end justify-between gap-3.5">
   <div>
-    <div class="text-[12px] text-ink-muted mb-1">
+    <nav aria-label="Ruta de navegación" class="text-[12px] text-ink-muted mb-1">
       <a routerLink="/seguimiento/dashboard" class="text-azul-institucional font-semibold hover:underline">
         Inicio
       </a>
       / Administración del sistema
-    </div>
+    </nav>
     <h1 class="m-0 text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-rojo-nacional">
       Administración de usuarios, roles y permisos
     </h1>
     <div class="w-14 h-1 rounded-xs bg-azul-institucional my-2"></div>
     <p class="m-0 text-[13.5px] text-ink-muted max-w-195">
-      Gestiona cuentas de acceso, roles funcionales y permisos atómicos directamente en SQL Server.
+      Gestiona cuentas de acceso institucional, roles funcionales y permisos de los usuarios del sistema.
     </p>
   </div>
 
@@ -41,10 +41,10 @@
 
 @if (!canManageAdmin()) {
   <div class="bg-surface-card border border-border-base rounded-[14px] p-6 text-center text-ink-muted">
-    Esta sección requiere el permiso <b>admin.usuarios_roles</b>.
+    Esta sección está restringida a administradores de usuarios y roles.
   </div>
 } @else {
-  <div class="flex gap-2 border-b border-border-base flex-wrap" role="tablist">
+  <div class="flex gap-2 border-b border-border-base flex-wrap" role="tablist" aria-label="Secciones de administración">
     <button
       type="button"
       role="tab"
@@ -108,6 +108,7 @@
           <app-icon name="search" [size]="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" />
           <input
             type="search"
+            aria-label="Buscar usuarios por nombre, correo, cargo o rol"
             [value]="userQuery()"
             placeholder="Buscar por nombre, correo, cargo o rol"
             class="w-full py-2 pr-3 pl-9 border border-border-strong rounded-lg text-[13.5px] bg-surface-card text-gris-estructura"
@@ -116,6 +117,7 @@
         </div>
 
         <select
+          aria-label="Filtrar usuarios por unidad"
           [value]="userUo()"
           class="border border-border-strong rounded-lg py-2 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
           (change)="onInputSignal(userUo, $event)"
@@ -127,6 +129,7 @@
         </select>
 
         <select
+          aria-label="Filtrar usuarios por estado"
           [value]="userEstado()"
           class="border border-border-strong rounded-lg py-2 px-2.5 text-[13px] bg-surface-card text-gris-estructura"
           (change)="onInputSignal(userEstado, $event)"
@@ -138,14 +141,14 @@
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-[13px]">
+        <table class="w-full border-collapse text-[13px]" aria-label="Usuarios del sistema">
           <thead>
             <tr>
-              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Usuario</th>
-              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Unidad</th>
-              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Roles asignados</th>
-              <th class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Estado</th>
-              <th class="text-right py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Acciones</th>
+              <th scope="col" class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Usuario</th>
+              <th scope="col" class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Unidad</th>
+              <th scope="col" class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Roles asignados</th>
+              <th scope="col" class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Estado</th>
+              <th scope="col" class="text-right py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -198,7 +201,7 @@
                     type="button"
                     class="btn-primario btn-texto btn-chico border border-border-base"
                     [class.text-rojo-nacional]="u.activo"
-                    [class.text-verde-eficiencia]="!u.activo"
+                    [class.text-risk-low-text]="!u.activo"
                     (click)="toggleUserActive(u)"
                   >
                     {{ u.activo ? 'Desactivar' : 'Activar' }}
@@ -259,6 +262,7 @@
       <div class="p-4 border-b border-border-base">
         <input
           type="search"
+          aria-label="Filtrar eventos de auditoría"
           [value]="audQuery()"
           placeholder="Filtrar eventos por usuario, entidad o acción"
           class="w-full max-w-md py-2 px-3 border border-border-strong rounded-lg text-[13.5px] bg-surface-card text-gris-estructura"
@@ -266,14 +270,14 @@
         />
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-[12.5px]">
+        <table class="w-full border-collapse text-[12.5px]" aria-label="Bitácora de auditoría">
           <thead>
             <tr>
-              <th class="text-left py-2.5 px-3 border-b border-border-base text-ink-muted bg-surface-subtle">Fecha</th>
-              <th class="text-left py-2.5 px-3 border-b border-border-base text-ink-muted bg-surface-subtle">Usuario</th>
-              <th class="text-left py-2.5 px-3 border-b border-border-base text-ink-muted bg-surface-subtle">Entidad</th>
-              <th class="text-left py-2.5 px-3 border-b border-border-base text-ink-muted bg-surface-subtle">Acción</th>
-              <th class="text-left py-2.5 px-3 border-b border-border-base text-ink-muted bg-surface-subtle">Registro</th>
+              <th scope="col" class="text-left py-2.5 px-3 border-b border-border-base text-ink-muted bg-surface-subtle">Fecha</th>
+              <th scope="col" class="text-left py-2.5 px-3 border-b border-border-base text-ink-muted bg-surface-subtle">Usuario</th>
+              <th scope="col" class="text-left py-2.5 px-3 border-b border-border-base text-ink-muted bg-surface-subtle">Entidad</th>
+              <th scope="col" class="text-left py-2.5 px-3 border-b border-border-base text-ink-muted bg-surface-subtle">Acción</th>
+              <th scope="col" class="text-left py-2.5 px-3 border-b border-border-base text-ink-muted bg-surface-subtle">Registro</th>
             </tr>
           </thead>
           <tbody>
@@ -281,7 +285,7 @@
               <tr class="border-b border-border-base last:border-b-0">
                 <td class="py-2 px-3 whitespace-nowrap">{{ ev.fechaCreacion.slice(0, 19).replace('T', ' ') }}</td>
                 <td class="py-2 px-3">{{ ev.usuarioCorreo || 'Sistema' }}</td>
-                <td class="py-2 px-3">{{ ev.esquemaEntidad }}.{{ ev.nombreEntidad }}</td>
+                <td class="py-2 px-3">{{ ev.nombreEntidad }}</td>
                 <td class="py-2 px-3 font-semibold">{{ ev.accion }}</td>
                 <td class="py-2 px-3">{{ ev.entidadId }}</td>
               </tr>
@@ -303,7 +307,7 @@
 >
   @if (editingUser(); as d) {
       @if (formError(); as err) {
-        <div class="rounded-lg py-2.5 px-3.5 text-[13px] bg-risk-high-bg text-risk-high-text border border-rojo-nacional/30">
+        <div id="admin-user-err" role="alert" class="rounded-lg py-2.5 px-3.5 text-[13px] bg-risk-high-bg text-risk-high-text border border-rojo-nacional/30">
           {{ err }}
         </div>
       }
@@ -313,6 +317,9 @@
           Correo institucional
           <input
             type="email"
+            required
+            aria-required="true"
+            [attr.aria-describedby]="formError() ? 'admin-user-err' : null"
             [value]="d.correo"
             [disabled]="!!d.id"
             placeholder="usuario@vivienda.gob.pe"
@@ -433,7 +440,7 @@
 >
   @if (editingRole(); as r) {
       @if (formError(); as err) {
-        <div class="rounded-lg py-2.5 px-3.5 text-[13px] bg-risk-high-bg text-risk-high-text border border-rojo-nacional/30">
+        <div id="admin-role-err" role="alert" class="rounded-lg py-2.5 px-3.5 text-[13px] bg-risk-high-bg text-risk-high-text border border-rojo-nacional/30">
           {{ err }}
         </div>
       }
@@ -443,6 +450,9 @@
           Código de rol
           <input
             type="text"
+            required
+            aria-required="true"
+            [attr.aria-describedby]="formError() ? 'admin-role-err' : null"
             [value]="r.codigo"
             [disabled]="!!r.id"
             placeholder="EJ: COORDINADOR_REGIONAL"
@@ -467,7 +477,7 @@
             (change)="updateRoleField('alcanceDefecto', $event)"
           >
             @for (a of alcances; track a) {
-              <option [value]="a">{{ a === 'TODO' ? 'Nacional (TODO)' : a }}</option>
+              <option [value]="a">{{ a === 'TODO' ? 'Nacional (toda la cartera)' : a }}</option>
             }
           </select>
         </label>

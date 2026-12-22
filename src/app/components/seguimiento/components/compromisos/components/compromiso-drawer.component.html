@@ -1,7 +1,7 @@
 @if (draft(); as c) {
   <!-- Drawer Header (.dh) -->
   <div
-    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_75%,#09569e_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
+    class="header-institucional-gradient text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
   >
     <div class="flex-1 min-w-0">
       @if (previousDrawer(); as prev) {
@@ -17,9 +17,9 @@
       <div class="text-[12px] opacity-90">
         {{ c.id ? 'Compromiso ' + c.id : 'Nuevo compromiso' }}
       </div>
-      <h3 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
+      <h2 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
         {{ c.dec || 'Registrar un compromiso' }}
-      </h3>
+      </h2>
     </div>
 
     <button
@@ -82,16 +82,19 @@
         Responsable
         <input
           type="text"
+          required
+          aria-required="true"
           class="border rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           [class.border-rojo-nacional]="submitted() && !c.resp.trim()"
           [class.border-border-strong]="!(submitted() && !c.resp.trim())"
           [attr.aria-invalid]="submitted() && !c.resp.trim()"
+          [attr.aria-describedby]="submitted() && !c.resp.trim() ? 'comp-resp-err' : null"
           [value]="c.resp"
           [disabled]="readOnly()"
           (input)="updateFieldFromEvent('resp', $event)"
         />
         @if (submitted() && !c.resp.trim()) {
-          <span class="text-[11.5px] font-normal text-risk-high-text">Campo obligatorio</span>
+          <span id="comp-resp-err" role="alert" class="text-[11.5px] font-normal text-risk-high-text">Campo obligatorio</span>
         }
       </label>
 
@@ -99,16 +102,19 @@
         Fecha compromiso
         <input
           type="date"
+          required
+          aria-required="true"
           class="border rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card"
           [class.border-rojo-nacional]="submitted() && !c.f"
           [class.border-border-strong]="!(submitted() && !c.f)"
           [attr.aria-invalid]="submitted() && !c.f"
+          [attr.aria-describedby]="submitted() && !c.f ? 'comp-fecha-err' : null"
           [value]="c.f"
           [disabled]="readOnly()"
           (change)="updateFieldFromEvent('f', $event)"
         />
         @if (submitted() && !c.f) {
-          <span class="text-[11.5px] font-normal text-risk-high-text">Campo obligatorio</span>
+          <span id="comp-fecha-err" role="alert" class="text-[11.5px] font-normal text-risk-high-text">Campo obligatorio</span>
         }
       </label>
 
@@ -131,16 +137,19 @@
       Problema
       <textarea
         rows="3"
+        required
+        aria-required="true"
         class="border rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
         [class.border-rojo-nacional]="submitted() && !c.prob.trim()"
         [class.border-border-strong]="!(submitted() && !c.prob.trim())"
         [attr.aria-invalid]="submitted() && !c.prob.trim()"
+        [attr.aria-describedby]="submitted() && !c.prob.trim() ? 'comp-prob-err' : null"
         [value]="c.prob"
         [disabled]="readOnly()"
         (input)="updateFieldFromEvent('prob', $event)"
       ></textarea>
       @if (submitted() && !c.prob.trim()) {
-        <span class="text-[11.5px] font-normal text-risk-high-text">Describe el problema</span>
+        <span id="comp-prob-err" role="alert" class="text-[11.5px] font-normal text-risk-high-text">Describe el problema</span>
       }
     </label>
 
@@ -148,21 +157,24 @@
       Decisión o compromiso
       <textarea
         rows="3"
+        required
+        aria-required="true"
         class="border rounded-lg py-2.25 px-2.75 font-dm-sans text-[14px] text-gris-estructura bg-surface-card min-h-17.5 resize-y"
         [class.border-rojo-nacional]="submitted() && !c.dec.trim()"
         [class.border-border-strong]="!(submitted() && !c.dec.trim())"
         [attr.aria-invalid]="submitted() && !c.dec.trim()"
+        [attr.aria-describedby]="submitted() && !c.dec.trim() ? 'comp-dec-err' : null"
         [value]="c.dec"
         [disabled]="readOnly()"
         (input)="updateFieldFromEvent('dec', $event)"
       ></textarea>
       @if (submitted() && !c.dec.trim()) {
-        <span class="text-[11.5px] font-normal text-risk-high-text">Indica el compromiso acordado</span>
+        <span id="comp-dec-err" role="alert" class="text-[11.5px] font-normal text-risk-high-text">Indica el compromiso acordado</span>
       }
     </label>
 
     <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
-      <h4 class="m-0 mb-2 text-[14px] font-bold">Evidencia de cumplimiento</h4>
+      <h3 class="m-0 mb-2 text-[14px] font-bold">Evidencia de cumplimiento</h3>
       @if (c.ev) {
         <span class="inline-flex items-center gap-1.5 text-[13px]">
           <app-icon name="check" [size]="16" />

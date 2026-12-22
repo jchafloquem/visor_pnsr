@@ -7,9 +7,9 @@
   [class.p-6]="presentationMode()"
   [class.overflow-y-auto]="presentationMode()"
 >
-  <!-- Barra superior de selector de Tablero (estilo exacto prototipo v25) -->
+  <!-- Barra superior de selector de Tablero -->
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Selector de tablero ejecutivo">
       <span class="text-xs font-medium text-ink-muted mr-1">Tablero de:</span>
 
       @if (canSwitchTableros()) {
@@ -28,7 +28,7 @@
           [class.hover:border-azul-institucional]="activeTablero() !== 'A'"
         >
           <span class="block text-[12.5px] font-bold leading-tight">Dirección y Coordinación Técnica</span>
-          <span class="block text-[11px] leading-tight mt-0.5" [class.text-white/85]="activeTablero() === 'A'" [class.text-ink-muted]="activeTablero() !== 'A'">
+          <span class="block text-[11px] leading-tight mt-0.5" [class.text-white/95]="activeTablero() === 'A'" [class.text-ink-muted]="activeTablero() !== 'A'">
             Responder ahora
           </span>
         </button>
@@ -48,7 +48,7 @@
           [class.hover:border-azul-institucional]="activeTablero() !== 'B'"
         >
           <span class="block text-[12.5px] font-bold leading-tight">UPP</span>
-          <span class="block text-[11px] leading-tight mt-0.5" [class.text-white/85]="activeTablero() === 'B'" [class.text-ink-muted]="activeTablero() !== 'B'">
+          <span class="block text-[11px] leading-tight mt-0.5" [class.text-white/95]="activeTablero() === 'B'" [class.text-ink-muted]="activeTablero() !== 'B'">
             Cadena de valor
           </span>
         </button>
@@ -69,7 +69,7 @@
         [class.hover:border-azul-institucional]="activeTablero() !== 'C'"
       >
         <span class="block text-[12.5px] font-bold leading-tight">Unidades</span>
-        <span class="block text-[11px] leading-tight mt-0.5" [class.text-white/85]="activeTablero() === 'C'" [class.text-ink-muted]="activeTablero() !== 'C'">
+        <span class="block text-[11px] leading-tight mt-0.5" [class.text-white/95]="activeTablero() === 'C'" [class.text-ink-muted]="activeTablero() !== 'C'">
           Alerta temprana
         </span>
       </button>
@@ -85,10 +85,10 @@
     </button>
   </div>
 
-  <!-- Cabecera de título v25 + Ámbito -->
+  <!-- Cabecera de título institucional + Ámbito -->
   <div class="flex flex-col gap-2">
     <div class="text-[11.5px] text-ink-muted">
-      Inicio · corte oficial SSP / BD al {{ corteFormatted() }}
+      Inicio · corte oficial del <abbr title="Sistema de Seguimiento de Proyectos">SSP</abbr> al {{ corteFormatted() }}
     </div>
     <h1 class="m-0 text-[26px] md:text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-rojo-nacional">
       @switch (activeTablero()) {
@@ -106,6 +106,7 @@
           @case ('C') { Jefaturas de Unidades Operativas ({{ auth.formatAreaLabel(selectedUo()) }}) }
         }
       </strong>
+      · Seguimiento de proyectos de agua segura y saneamiento para familias rurales del Perú
     </div>
 
     <!-- Ámbito pills -->
@@ -268,8 +269,8 @@
         <!-- Franja "¿Con cuánto cerramos {año}?" (exacto v25 con cálculo real) -->
         <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs grid grid-cols-1 md:grid-cols-[220px_1fr_auto] items-center gap-4">
           <div>
-            <h3 class="m-0 text-sm font-bold text-gris-estructura">¿Con cuánto cerramos {{ anioFiscal() }}?</h3>
-            <p class="m-0 mt-0.5 text-[11.5px] text-ink-muted">% del PIM devengado real y proyección al ritmo actual</p>
+            <h2 class="m-0 text-sm font-bold text-gris-estructura">¿Con cuánto cerramos {{ anioFiscal() }}?</h2>
+            <p class="m-0 mt-0.5 text-[11.5px] text-ink-muted">% del <abbr title="Presupuesto Institucional Modificado">PIM</abbr> devengado real y proyección al ritmo actual</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
@@ -303,11 +304,12 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
           <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2.5">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-xs font-bold uppercase tracking-[.05em] text-azul-institucional m-0">Responder ahora</h3>
+              <h2 class="text-xs font-bold uppercase tracking-[.05em] text-azul-institucional m-0">Responder ahora</h2>
               <span class="text-[11px] text-ink-muted">Consulta inmediata por CUI, obra o región</span>
             </div>
             <input
               type="search"
+              aria-label="Consulta inmediata por CUI, obra o región"
               [ngModel]="responderQuery()"
               (ngModelChange)="responderQuery.set($event)"
               placeholder="Ej. 2215953, Ayacucho, Belén..."
@@ -337,7 +339,7 @@
           </div>
 
           <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2">
-            <h3 class="text-xs font-bold uppercase tracking-[.05em] text-rojo-nacional m-0">Requiere atención inmediata</h3>
+            <h2 class="text-xs font-bold uppercase tracking-[.05em] text-rojo-nacional m-0">Requiere atención inmediata</h2>
             <div class="flex flex-col gap-1.5">
               @for (item of attentionTop5(); track item.p.cui) {
                 <button
@@ -363,20 +365,24 @@
       @case ('prio') {
         <div class="rounded-2xl border border-border-base bg-surface-card p-4 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-gris-estructura m-0">Prioridades de la gestión ({{ metrics().vmcsCount }})</h3>
+            <h2 class="text-sm font-bold text-gris-estructura m-0">Prioridades de la gestión ({{ metrics().vmcsCount }})</h2>
             <button type="button" (click)="drillTo('/seguimiento/vmcs')" class="btn-primario btn-chico">Abrir Compromisos ante el VMCS →</button>
           </div>
           <div class="overflow-x-auto border border-border-base rounded-xl">
-            <table class="w-full text-left border-collapse text-xs">
+            <table class="w-full text-left border-collapse text-xs" aria-label="Prioridades de la gestión">
               <thead>
                 <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
-                  <th class="py-2 px-3">CUI</th><th class="py-2 px-3">Proyecto</th><th class="py-2 px-3">Tipo</th><th class="py-2 px-3">Meta</th><th class="py-2 px-3">Físico</th>
+                  <th scope="col" class="py-2 px-3">CUI</th><th scope="col" class="py-2 px-3">Proyecto</th><th scope="col" class="py-2 px-3">Tipo</th><th scope="col" class="py-2 px-3">Meta</th><th scope="col" class="py-2 px-3">Físico</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border-base">
                 @for (p of vmcsProjects(); track p.cui) {
-                  <tr class="hover:bg-surface-bg/60 cursor-pointer" (click)="openProject(p.cui)">
-                    <td class="py-2 px-3 font-semibold">{{ p.cui }}</td>
+                  <tr class="hover:bg-surface-bg/60">
+                    <td class="py-2 px-3 font-semibold">
+                      <button type="button" class="bg-transparent border-0 p-0 font-semibold text-azul-institucional hover:underline cursor-pointer" (click)="openProject(p.cui)">
+                        {{ p.cui }}
+                      </button>
+                    </td>
                     <td class="py-2 px-3">{{ p.nombre || p.corto }}</td>
                     <td class="py-2 px-3"><span class="etiqueta etiqueta-media">{{ p.pri }}</span></td>
                     <td class="py-2 px-3 text-ink-muted">{{ p.priX?.meta || '—' }}</td>
@@ -415,26 +421,26 @@
           <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="m-0 text-sm font-bold text-gris-estructura">Tendencia mensual de avance financiero</h3>
+                <h2 class="m-0 text-sm font-bold text-gris-estructura">Tendencia mensual de avance financiero</h2>
                 <p class="m-0 text-[11.5px] text-ink-muted">Promedio real por periodo de corte registrado en Curva S oficial</p>
               </div>
               <span class="etiqueta etiqueta-info">Serie histórica real</span>
             </div>
             @if (monthlyDevTrend().points.length >= 2) {
               <svg viewBox="0 0 520 160" class="w-full h-44 overflow-visible" role="img" aria-label="Tendencia mensual de avance financiero">
-                <line x1="36" y1="16" x2="504" y2="16" stroke="#e2e8f0" stroke-dasharray="3 3" />
-                <line x1="36" y1="75" x2="504" y2="75" stroke="#e2e8f0" stroke-dasharray="3 3" />
-                <line x1="36" y1="134" x2="504" y2="134" stroke="#cbd5e1" />
-                <text x="6" y="20" font-size="10" fill="#64748b">100%</text>
-                <text x="12" y="79" font-size="10" fill="#64748b">50%</text>
-                <text x="18" y="138" font-size="10" fill="#64748b">0%</text>
-                <path [attr.d]="monthlyDevTrend().areaPath" fill="#0b6ac2" fill-opacity="0.12" />
-                <polyline [attr.points]="monthlyDevTrend().polyline" fill="none" stroke="#0b6ac2" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+                <line x1="36" y1="16" x2="504" y2="16" stroke="var(--color-border-base)" stroke-dasharray="3 3" />
+                <line x1="36" y1="75" x2="504" y2="75" stroke="var(--color-border-base)" stroke-dasharray="3 3" />
+                <line x1="36" y1="134" x2="504" y2="134" stroke="var(--color-border-strong)" />
+                <text x="6" y="20" font-size="10" fill="var(--color-ink-muted)">100%</text>
+                <text x="12" y="79" font-size="10" fill="var(--color-ink-muted)">50%</text>
+                <text x="18" y="138" font-size="10" fill="var(--color-ink-muted)">0%</text>
+                <path [attr.d]="monthlyDevTrend().areaPath" fill="var(--color-azul-institucional)" fill-opacity="0.12" />
+                <polyline [attr.points]="monthlyDevTrend().polyline" fill="none" stroke="var(--color-azul-institucional)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
                 @for (pt of monthlyDevTrend().points; track pt.ym) {
-                  <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="4" fill="#ffffff" stroke="#084f91" stroke-width="2">
+                  <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="4" fill="var(--color-surface-card)" stroke="var(--color-azul-institucional-dark)" stroke-width="2">
                     <title>{{ pt.ym }}: {{ pt.pct }}%</title>
                   </circle>
-                  <text [attr.x]="pt.x" y="152" text-anchor="middle" font-size="9.5" fill="#64748b">{{ pt.label }}</text>
+                  <text [attr.x]="pt.x" y="152" text-anchor="middle" font-size="9.5" fill="var(--color-ink-muted)">{{ pt.label }}</text>
                 }
               </svg>
             } @else {
@@ -453,7 +459,7 @@
             <div class="flex flex-col items-center justify-center rounded-xl border border-border-base bg-surface-bg/60 p-4">
               @if (paralizadasDonut().total > 0) {
                 <svg viewBox="0 0 120 120" class="w-32 h-32" role="img" aria-label="Distribución de obras paralizadas y destrabadas">
-                  <circle cx="60" cy="60" r="42" fill="none" stroke="#e2e8f0" stroke-width="14" />
+                  <circle cx="60" cy="60" r="42" fill="none" stroke="var(--color-border-base)" stroke-width="14" />
                   @for (seg of paralizadasDonut().segments; track seg.label) {
                     <circle
                       cx="60"
@@ -469,8 +475,8 @@
                       <title>{{ seg.label }}: {{ seg.count }} ({{ seg.pct }}%)</title>
                     </circle>
                   }
-                  <text x="60" y="57" text-anchor="middle" font-size="18" font-weight="700" fill="#2b3341">{{ paralizadasDonut().total }}</text>
-                  <text x="60" y="71" text-anchor="middle" font-size="9" fill="#64748b">en destrabe</text>
+                  <text x="60" y="57" text-anchor="middle" font-size="18" font-weight="700" fill="var(--color-gris-estructura)">{{ paralizadasDonut().total }}</text>
+                  <text x="60" y="71" text-anchor="middle" font-size="9" fill="var(--color-ink-muted)">en destrabe</text>
                 </svg>
                 <div class="mt-2 flex flex-wrap justify-center gap-2 text-[11px] text-ink-muted">
                   @for (seg of paralizadasDonut().segments; track seg.label) {
@@ -504,20 +510,24 @@
       @case ('vmcs') {
         <div class="rounded-2xl border border-border-base bg-surface-card p-4 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-gris-estructura m-0">Compromisos ante el VMCS ({{ metrics().vmcsCount }})</h3>
+            <h2 class="text-sm font-bold text-gris-estructura m-0">Compromisos ante el <abbr title="Viceministerio de Construcción y Saneamiento">VMCS</abbr> ({{ metrics().vmcsCount }})</h2>
             <button type="button" (click)="drillTo('/seguimiento/vmcs')" class="btn-primario btn-chico">Ir a vista completa →</button>
           </div>
           <div class="overflow-x-auto border border-border-base rounded-xl">
-            <table class="w-full text-left border-collapse text-xs">
+            <table class="w-full text-left border-collapse text-xs" aria-label="Compromisos ante el VMCS">
               <thead>
                 <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
-                  <th class="py-2 px-3">CUI</th><th class="py-2 px-3">Proyecto</th><th class="py-2 px-3">Tipo</th><th class="py-2 px-3">Meta</th><th class="py-2 px-3">Físico</th>
+                  <th scope="col" class="py-2 px-3">CUI</th><th scope="col" class="py-2 px-3">Proyecto</th><th scope="col" class="py-2 px-3">Tipo</th><th scope="col" class="py-2 px-3">Meta</th><th scope="col" class="py-2 px-3">Físico</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border-base">
                 @for (p of vmcsProjects(); track p.cui) {
-                  <tr class="hover:bg-surface-bg/60 cursor-pointer" (click)="openProject(p.cui)">
-                    <td class="py-2 px-3 font-semibold">{{ p.cui }}</td>
+                  <tr class="hover:bg-surface-bg/60">
+                    <td class="py-2 px-3 font-semibold">
+                      <button type="button" class="bg-transparent border-0 p-0 font-semibold text-azul-institucional hover:underline cursor-pointer" (click)="openProject(p.cui)">
+                        {{ p.cui }}
+                      </button>
+                    </td>
                     <td class="py-2 px-3">{{ p.nombre || p.corto }}</td>
                     <td class="py-2 px-3"><span class="etiqueta etiqueta-media">{{ p.pri }}</span></td>
                     <td class="py-2 px-3 text-ink-muted">{{ p.priX?.meta || '—' }}</td>
@@ -534,16 +544,20 @@
 
       @case ('terr') {
         <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
+          <table class="w-full text-left border-collapse text-xs" aria-label="Distribución territorial de proyectos">
             <thead>
               <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
-                <th class="py-2.5 px-3">Departamento</th><th class="py-2.5 px-3">Proyectos</th><th class="py-2.5 px-3">PIM</th><th class="py-2.5 px-3">Avance Fin.</th><th class="py-2.5 px-3">Paralizadas</th>
+                <th scope="col" class="py-2.5 px-3">Departamento</th><th scope="col" class="py-2.5 px-3">Proyectos</th><th scope="col" class="py-2.5 px-3">PIM</th><th scope="col" class="py-2.5 px-3">Avance Fin.</th><th scope="col" class="py-2.5 px-3">Paralizadas</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border-base">
               @for (row of territorialRows(); track row.dep) {
-                <tr class="hover:bg-surface-bg/60 cursor-pointer" (click)="drillTo('/seguimiento/cartera', { dep: row.dep })">
-                  <td class="py-2.5 px-3 font-semibold">{{ row.dep }}</td>
+                <tr class="hover:bg-surface-bg/60">
+                  <td class="py-2.5 px-3 font-semibold">
+                    <button type="button" class="bg-transparent border-0 p-0 font-semibold text-azul-institucional hover:underline cursor-pointer" (click)="drillTo('/seguimiento/cartera', { dep: row.dep })">
+                      {{ row.dep }}
+                    </button>
+                  </td>
                   <td class="py-2.5 px-3">{{ row.count }}</td>
                   <td class="py-2.5 px-3">{{ row.pimFmt }}</td>
                   <td class="py-2.5 px-3">{{ row.devPct }}%</td>
@@ -680,10 +694,10 @@
     @switch (subTabC()) {
       @case ('inicio') {
         <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
+          <table class="w-full text-left border-collapse text-xs" aria-label="Proyectos de la unidad operativa">
             <thead>
               <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
-                <th class="py-2.5 px-3">CUI</th><th class="py-2.5 px-3">Proyecto</th><th class="py-2.5 px-3">Región</th><th class="py-2.5 px-3">Físico</th><th class="py-2.5 px-3 text-right">Ficha</th>
+                <th scope="col" class="py-2.5 px-3">CUI</th><th scope="col" class="py-2.5 px-3">Proyecto</th><th scope="col" class="py-2.5 px-3">Región</th><th scope="col" class="py-2.5 px-3">Físico</th><th scope="col" class="py-2.5 px-3 text-right">Ficha</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border-base">
@@ -708,8 +722,8 @@
           <div class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="m-0 text-sm font-bold text-gris-estructura">Dispersión avance físico vs. financiero</h3>
-                <p class="m-0 text-[11.5px] text-ink-muted">Banda sombreada: tolerancia ±{{ scatterChart().thr }} pts · Clic en un punto para abrir la ficha</p>
+                <h2 class="m-0 text-sm font-bold text-gris-estructura">Dispersión avance físico frente a financiero</h2>
+                <p class="m-0 text-[11.5px] text-ink-muted">Banda sombreada: tolerancia ±{{ scatterChart().thr }} pts · Selecciona un punto para abrir la ficha</p>
               </div>
               <div class="flex items-center gap-3 text-[11px] text-ink-muted">
                 <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-rojo-nacional"></span> Desfase ≥ {{ scatterChart().thr }} pts</span>
@@ -718,25 +732,30 @@
             </div>
             @if (scatterChart().points.length > 0) {
               <svg viewBox="0 0 480 210" class="w-full h-56 overflow-visible" role="img" aria-label="Gráfico de dispersión avance físico versus financiero">
-                <polygon [attr.points]="scatterChart().bandPoints" fill="#0b6ac2" fill-opacity="0.08" />
-                <line [attr.x1]="scatterChart().diag.x1" [attr.y1]="scatterChart().diag.y1" [attr.x2]="scatterChart().diag.x2" [attr.y2]="scatterChart().diag.y2" stroke="#94a3b8" stroke-dasharray="4 3" />
-                <line x1="38" y1="14" x2="38" y2="182" stroke="#cbd5e1" />
-                <line x1="38" y1="182" x2="464" y2="182" stroke="#cbd5e1" />
-                <text x="6" y="18" font-size="9.5" fill="#64748b">100%</text>
-                <text x="12" y="102" font-size="9.5" fill="#64748b">50%</text>
-                <text x="18" y="185" font-size="9.5" fill="#64748b">0%</text>
-                <text x="251" y="203" text-anchor="middle" font-size="10" fill="#64748b">Avance financiero (% PIM)</text>
+                <polygon [attr.points]="scatterChart().bandPoints" fill="var(--color-azul-institucional)" fill-opacity="0.08" />
+                <line [attr.x1]="scatterChart().diag.x1" [attr.y1]="scatterChart().diag.y1" [attr.x2]="scatterChart().diag.x2" [attr.y2]="scatterChart().diag.y2" stroke="var(--color-border-strong)" stroke-dasharray="4 3" />
+                <line x1="38" y1="14" x2="38" y2="182" stroke="var(--color-border-strong)" />
+                <line x1="38" y1="182" x2="464" y2="182" stroke="var(--color-border-strong)" />
+                <text x="6" y="18" font-size="9.5" fill="var(--color-ink-muted)">100%</text>
+                <text x="12" y="102" font-size="9.5" fill="var(--color-ink-muted)">50%</text>
+                <text x="18" y="185" font-size="9.5" fill="var(--color-ink-muted)">0%</text>
+                <text x="251" y="203" text-anchor="middle" font-size="10" fill="var(--color-ink-muted)">Avance financiero (% PIM)</text>
                 @for (pt of scatterChart().points; track pt.cui) {
                   <circle
+                    tabindex="0"
+                    role="button"
+                    [attr.aria-label]="'Abrir proyecto CUI ' + pt.cui + ' ' + pt.corto"
                     [attr.cx]="pt.cx"
                     [attr.cy]="pt.cy"
                     [attr.r]="pt.isAlert ? 5 : 3.5"
-                    [attr.fill]="pt.isAlert ? '#DF1021' : '#0B6AC2'"
+                    [attr.fill]="pt.isAlert ? 'var(--color-rojo-nacional)' : 'var(--color-azul-institucional)'"
                     fill-opacity="0.82"
-                    stroke="#ffffff"
+                    stroke="var(--color-surface-card)"
                     stroke-width="1"
                     class="cursor-pointer"
                     (click)="openProject(pt.cui)"
+                    (keydown.enter)="openProject(pt.cui)"
+                    (keydown.space)="$event.preventDefault(); openProject(pt.cui)"
                   >
                     <title>CUI {{ pt.cui }} · {{ pt.corto }} (Físico {{ pt.fisPct }}% vs Fin. {{ pt.finPct }}% · {{ pt.diff > 0 ? '+' : '' }}{{ pt.diff }} pts)</title>
                   </circle>
@@ -750,16 +769,20 @@
           </div>
 
           <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+            <table class="w-full text-left border-collapse text-xs" aria-label="Proyectos con desfase físico frente a financiero">
               <thead>
                 <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
-                  <th class="py-2.5 px-3">CUI / Proyecto</th><th class="py-2.5 px-3">Físico</th><th class="py-2.5 px-3">Financiero</th><th class="py-2.5 px-3">Desfase (umbral {{ v25.dfPctThreshold() }} pts)</th>
+                  <th scope="col" class="py-2.5 px-3">CUI / Proyecto</th><th scope="col" class="py-2.5 px-3">Físico</th><th scope="col" class="py-2.5 px-3">Financiero</th><th scope="col" class="py-2.5 px-3">Desfase (umbral {{ v25.dfPctThreshold() }} pts)</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border-base">
                 @for (row of desfaseRows(); track row.p.cui) {
-                  <tr class="hover:bg-surface-bg/60 cursor-pointer" (click)="openProject(row.p.cui)">
-                    <td class="py-2.5 px-3"><strong>{{ row.p.cui }}</strong> · {{ row.p.nombre || row.p.corto }}</td>
+                  <tr class="hover:bg-surface-bg/60">
+                    <td class="py-2.5 px-3">
+                      <button type="button" class="bg-transparent border-0 p-0 text-left text-gris-estructura hover:text-azul-institucional hover:underline cursor-pointer" (click)="openProject(row.p.cui)">
+                        <strong>{{ row.p.cui }}</strong> · {{ row.p.nombre || row.p.corto }}
+                      </button>
+                    </td>
                     <td class="py-2.5 px-3">{{ row.fis }}%</td>
                     <td class="py-2.5 px-3">{{ row.finPct }}%</td>
                     <td class="py-2.5 px-3"><span [class]="row.absDiff >= 25 ? 'etiqueta etiqueta-alta' : 'etiqueta etiqueta-media'">{{ row.diff > 0 ? '+' : '' }}{{ row.diff }} pts</span></td>
@@ -774,10 +797,10 @@
       }
       @case ('reg') {
         <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
+          <table class="w-full text-left border-collapse text-xs" aria-label="Cumplimiento de registro semanal por responsable">
             <thead>
               <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
-                <th class="py-2.5 px-3">Responsable</th><th class="py-2.5 px-3">Proyectos</th><th class="py-2.5 px-3">Al día</th><th class="py-2.5 px-3">Cumplimiento</th>
+                <th scope="col" class="py-2.5 px-3">Responsable</th><th scope="col" class="py-2.5 px-3">Proyectos</th><th scope="col" class="py-2.5 px-3">Al día</th><th scope="col" class="py-2.5 px-3">Cumplimiento</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border-base">
@@ -795,16 +818,20 @@
       }
       @case ('terr') {
         <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
+          <table class="w-full text-left border-collapse text-xs" aria-label="Distribución territorial por unidad">
             <thead>
               <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
-                <th class="py-2.5 px-3">Departamento</th><th class="py-2.5 px-3">Proyectos</th><th class="py-2.5 px-3">PIM</th><th class="py-2.5 px-3">Avance Fin.</th>
+                <th scope="col" class="py-2.5 px-3">Departamento</th><th scope="col" class="py-2.5 px-3">Proyectos</th><th scope="col" class="py-2.5 px-3">PIM</th><th scope="col" class="py-2.5 px-3">Avance Fin.</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border-base">
               @for (row of territorialRows(); track row.dep) {
-                <tr class="hover:bg-surface-bg/60 cursor-pointer" (click)="drillTo('/seguimiento/cartera', { dep: row.dep })">
-                  <td class="py-2.5 px-3 font-semibold">{{ row.dep }}</td>
+                <tr class="hover:bg-surface-bg/60">
+                  <td class="py-2.5 px-3 font-semibold">
+                    <button type="button" class="bg-transparent border-0 p-0 font-semibold text-azul-institucional hover:underline cursor-pointer" (click)="drillTo('/seguimiento/cartera', { dep: row.dep })">
+                      {{ row.dep }}
+                    </button>
+                  </td>
                   <td class="py-2.5 px-3">{{ row.count }}</td>
                   <td class="py-2.5 px-3">{{ row.pimFmt }}</td>
                   <td class="py-2.5 px-3">{{ row.devPct }}%</td>

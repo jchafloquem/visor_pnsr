@@ -364,9 +364,9 @@ export class TableroEjecutivoComponent {
       return { total: 0, circ, segments: [] as Array<{ label: string; count: number; pct: number; color: string; dash: string; offset: number }> };
     }
     const raw = [
-      { label: 'Paralizadas', count: m.paralizadas, color: '#DF1021' },
-      { label: 'Destrabadas', count: m.destrabadas, color: '#0B6AC2' },
-      { label: 'Reactivadas', count: m.reactivadas, color: '#1F7A3E' },
+      { label: 'Paralizadas', count: m.paralizadas, color: 'var(--color-rojo-nacional)' },
+      { label: 'Destrabadas', count: m.destrabadas, color: 'var(--color-azul-institucional)' },
+      { label: 'Reactivadas', count: m.reactivadas, color: 'var(--color-verde-eficiencia-dark)' },
     ];
     let acc = 0;
     const segments = raw

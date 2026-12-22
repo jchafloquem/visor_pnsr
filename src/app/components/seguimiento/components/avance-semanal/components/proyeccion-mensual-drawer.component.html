@@ -1,7 +1,7 @@
 @if (project(); as p) {
   <!-- Drawer Header -->
   <div
-    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_75%,#09569e_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
+    class="header-institucional-gradient text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
   >
     <div class="flex-1 min-w-0">
       @if (previousDrawer(); as prev) {
@@ -15,7 +15,7 @@
         </button>
       }
       <div class="text-[12px] opacity-90">Proyección mensual · {{ menWin().mesY }}</div>
-      <h3 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">{{ p.corto }}</h3>
+      <h2 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">{{ p.corto }}</h2>
       <div class="text-[12px] opacity-90 mt-1">
         CUI {{ p.cui }} · {{ auth.formatAreaLabel(p.uo) }} · {{ p.dist }}, {{ p.dep }}
       </div>
@@ -61,9 +61,9 @@
 
     <!-- 1. Meta al cierre del mes -->
     <div class="border border-border-base rounded-xl p-4 bg-surface-card">
-      <h4 class="m-0 mb-3 text-[14px] font-bold text-azul-institucional">
+      <h3 class="m-0 mb-3 text-[14px] font-bold text-azul-institucional">
         1. Meta al cierre de {{ menWin().mes }}
-      </h4>
+      </h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         @if (p.fis != null) {
           <label class="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-muted">
@@ -101,18 +101,18 @@
 
     <!-- 2. Por semana -->
     <div class="border border-border-base rounded-xl p-4 bg-surface-card">
-      <h4 class="m-0 mb-3 text-[14px] font-bold text-azul-institucional">
+      <h3 class="m-0 mb-3 text-[14px] font-bold text-azul-institucional">
         2. Por semana (cortes de {{ menWin().mes }})
-      </h4>
+      </h3>
       <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-[13px]">
+        <table class="w-full border-collapse text-[13px]" aria-label="Proyección semanal por corte">
           <thead>
             <tr>
-              <th class="text-left py-2 px-2.5 border-b border-border-base text-[12px] text-ink-muted bg-surface-subtle">Corte</th>
+              <th scope="col" class="text-left py-2 px-2.5 border-b border-border-base text-[12px] text-ink-muted bg-surface-subtle">Corte</th>
               @if (p.fis != null) {
-                <th class="text-left py-2 px-2.5 border-b border-border-base text-[12px] text-ink-muted bg-surface-subtle">Avance esperado (%)</th>
+                <th scope="col" class="text-left py-2 px-2.5 border-b border-border-base text-[12px] text-ink-muted bg-surface-subtle">Avance esperado (%)</th>
               }
-              <th class="text-left py-2 px-2.5 border-b border-border-base text-[12px] text-ink-muted bg-surface-subtle">Hito o actividad clave de la semana</th>
+              <th scope="col" class="text-left py-2 px-2.5 border-b border-border-base text-[12px] text-ink-muted bg-surface-subtle">Hito o actividad clave de la semana</th>
             </tr>
           </thead>
           <tbody>
@@ -126,6 +126,7 @@
                       min="0"
                       max="100"
                       step="0.5"
+                      [attr.aria-label]="'Avance esperado (%) para corte ' + formatDayLong(s.c)"
                       [value]="s.fis ?? ''"
                       [disabled]="readOnly()"
                       class="w-24 border border-border-strong rounded-lg py-1.5 px-2 text-[13px] bg-surface-card text-gris-estructura"
@@ -136,6 +137,7 @@
                 <td class="py-2 px-2.5">
                   <input
                     type="text"
+                    [attr.aria-label]="'Hito o actividad clave para corte ' + formatDayLong(s.c)"
                     [value]="s.h"
                     [disabled]="readOnly()"
                     placeholder="Ej.: vaciado de reservorio, valorización N.º 5…"

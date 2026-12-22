@@ -45,6 +45,7 @@ export interface HitoSsp {
   est: EstadoHito;
   real: string;
   version?: number;
+  estadoValidacion?: string;
 }
 
 export interface SeaceOeceProcesoItem {

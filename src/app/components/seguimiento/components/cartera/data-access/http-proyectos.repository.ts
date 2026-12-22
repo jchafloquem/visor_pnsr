@@ -500,6 +500,30 @@ export class HttpProyectosRepository implements ProyectosRepository {
       .pipe(catchError(() => of(null)));
   }
 
+  crearHito(
+    cui: string,
+    payload: { descripcion: string; tipo: 'T' | 'P'; fechaProgramada: string }
+  ): Observable<unknown | null> {
+    if (!this.canCallApi || !this.http) return of(null);
+    return this.http
+      .post(`${this.apiBase}/proyectos/${encodeURIComponent(cui)}/hitos`, payload)
+      .pipe(catchError(() => of(null)));
+  }
+
+  validarHito(
+    cui: string,
+    hitoId: string | number,
+    payload: { aprobar: boolean; motivo?: string | null }
+  ): Observable<boolean> {
+    if (!this.canCallApi || !this.http) return of(false);
+    return this.http
+      .patch(`${this.apiBase}/proyectos/${encodeURIComponent(cui)}/hitos/${encodeURIComponent(String(hitoId))}/validar`, payload)
+      .pipe(
+        map(() => true),
+        catchError(() => of(false))
+      );
+  }
+
   ejecutarSincronizacionFuente(
     fuenteCodigo: 'SSP' | 'SSI_MEF' | 'INVIERTE_PE' | 'SEACE_OECE',
     csvFile?: File | null

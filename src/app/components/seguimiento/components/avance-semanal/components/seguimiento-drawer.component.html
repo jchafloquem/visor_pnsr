@@ -1,7 +1,7 @@
 @if (project(); as p) {
   <!-- Drawer Header (.dh) -->
   <div
-    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_75%,#09569e_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
+    class="header-institucional-gradient text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
   >
     <div class="flex-1 min-w-0">
       @if (previousDrawer(); as prev) {
@@ -17,9 +17,9 @@
       <div class="text-[12px] opacity-90">
         Registro semanal · corte {{ formatDate(corte) }} · {{ auth.formatAreaLabel(p.uo) }}
       </div>
-      <h3 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
+      <h2 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
         {{ p.nombre }}
-      </h3>
+      </h2>
     </div>
     <button
       type="button"

@@ -1,7 +1,7 @@
 @if (project(); as p) {
   <!-- Drawer Header (.dh) -->
   <div
-    class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_75%,#09569e_100%] text-white pt-4 px-5 sm:px-6 pb-4 flex justify-between gap-4 items-start border-b-[3px] border-rojo-nacional"
+    class="header-institucional-gradient text-white pt-4 px-5 sm:px-6 pb-4 flex justify-between gap-4 items-start border-b-[3px] border-rojo-nacional"
   >
     <div class="flex-1 min-w-0">
       @if (previousDrawer(); as prev) {
@@ -17,9 +17,9 @@
       <div class="text-[12px] text-white/90">
         {{ auth.formatAreaLabel(p.uo) }} · {{ p.etapa }} · CUI {{ p.cui }}
       </div>
-      <h3 class="m-0 mt-1 text-[17px] sm:text-[19px] leading-snug font-bold wrap-break-word">
+      <h2 class="m-0 mt-1 text-[17px] sm:text-[19px] leading-snug font-bold wrap-break-word">
         {{ p.nombre }}
-      </h3>
+      </h2>
       <div class="text-[12px] text-white/90 mt-2 flex items-center gap-2 flex-wrap">
         <span>{{ p.dist }}, {{ p.dep }} ·</span>
         <span
@@ -47,6 +47,8 @@
     <div class="flex gap-2 items-center shrink-0">
       <button
         type="button"
+        aria-label="Ver ayuda memoria"
+        title="Ayuda memoria"
         class="h-9 px-3.5 rounded-lg font-semibold text-[13px] cursor-pointer inline-flex items-center gap-1.5 bg-rojo-nacional text-white border border-white/20 whitespace-nowrap shadow-sm transition-colors hover:bg-rojo-nacional-dark"
         (click)="activeTab.set('am')"
       >
@@ -69,6 +71,7 @@
   <div
     class="flex shrink-0 gap-1 pt-2 px-5 sm:px-6 pb-1 border-b border-border-base bg-surface-subtle overflow-x-auto"
     role="tablist"
+    aria-label="Secciones de la ficha de proyecto"
   >
     @for (t of tabs(); track t.key) {
       <button
@@ -378,47 +381,60 @@
           }
         </div>
 
-        <!-- Lectura del proyecto (IA) -->
-        @if (iaLectura(); as ia) {
-          <div
-            class="border border-azul-institucional/30 rounded-lg p-3.5 bg-linear-135 from-azul-soft to-surface-card"
-          >
-            <div class="flex justify-between gap-2.5 flex-wrap items-center mb-2.5">
-              <h4 class="m-0! text-[14px] font-bold">Lectura del proyecto (IA)</h4>
-              <div class="flex items-center gap-2 flex-wrap">
-                <span
-                  class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
-                  [class]="ia.usaIa ? 'bg-verde-eficiencia/15 text-risk-low-text' : 'bg-azul-soft text-azul-institucional-dark'"
-                >
-                  {{ iaLoading() ? 'Analizando…' : ia.badge }}
-                </span>
-                <button
-                  type="button"
-                  [disabled]="iaLoading()"
-                  (click)="loadLecturaIa(p.cui, true)"
-                  class="btn-primario btn-texto btn-chico"
-                  title="Regenerar lectura del proyecto"
-                >
-                  Regenerar
-                </button>
-              </div>
-            </div>
-            <p class="mt-0 mb-2.5 leading-[1.55]">{{ ia.t }}</p>
-            @if (ia.acc.length > 0) {
-              <div class="text-[12px] font-bold text-azul-institucional-dark mb-1">
-                Acciones sugeridas
-              </div>
-              <ul class="m-0 pl-4.5 text-[13px] leading-[1.6]">
-                @for (a of ia.acc; track a) {
-                  <li>{{ a }}</li>
-                }
-              </ul>
-            }
-            <p class="text-[12px] text-ink-muted mt-2.5 mb-0">
-              Análisis asistido generado sobre datos oficiales del corte vigente. La IA sugiere; decide el responsable.
-            </p>
+        <!-- Fuentes externas por CUI (v27.2) -->
+        <div class="border border-border-base rounded-lg p-3.5 bg-surface-card">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+            <h4 class="m-0 text-[13.5px] font-bold">Fuentes oficiales por CUI ({{ p.cui }})</h4>
+            <span class="text-[11px] text-ink-muted">Abre el portal oficial en una nueva pestaña</span>
           </div>
-        }
+          <div class="flex flex-wrap gap-2">
+            <a
+              href="https://ofi5.mef.gob.pe/ssi/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primario btn-secundario btn-chico no-underline"
+            >
+              SSI · MEF ↗
+            </a>
+            <a
+              href="https://apps5.mineco.gob.pe/transparencia/Navegador/default.aspx"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primario btn-secundario btn-chico no-underline"
+            >
+              Consulta Amigable ↗
+            </a>
+            <a
+              href="https://apps.contraloria.gob.pe/ciudadano/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primario btn-secundario btn-chico no-underline"
+            >
+              INFOBRAS ↗
+            </a>
+            <a
+              href="https://prodapp2.seace.gob.pe/seacebus-uiwd-pub/buscadorPublico/buscadorPublico.xhtml"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primario btn-secundario btn-chico no-underline"
+            >
+              SEACE / OECE ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- Lectura del proyecto (IA) — Versión 2 (en desarrollo en UI; backend implementado) -->
+        <div class="border border-dashed border-border-strong rounded-lg p-3.5 bg-surface-subtle">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h4 class="m-0 text-[13.5px] font-bold text-ink-muted">Lectura del proyecto asistida por IA</h4>
+            <span class="inline-flex items-center py-0.5 px-2.5 rounded-full text-[11px] font-bold bg-azul-soft text-azul-institucional-dark">
+              En desarrollo · Versión 2
+            </span>
+          </div>
+          <p class="m-0 mt-1 text-[12px] text-ink-muted">
+            Resumen asistido próximamente disponible en la siguiente etapa del SIGEPIR.
+          </p>
+        </div>
 
         <!-- Saldo de obra (v12) -->
         @if (isSaldoObra()) {
@@ -531,6 +547,7 @@
                     <div class="flex flex-wrap items-center gap-2 pt-1">
                       <input
                         type="text"
+                        aria-label="Comentario o sustento de conciliación"
                         placeholder="Comentario o sustento de conciliación…"
                         class="flex-1 min-w-52.5 border border-border-strong rounded-lg py-1.5 px-2.5 text-[12.5px] bg-surface-card text-gris-estructura"
                         [value]="conciliationComment()"
@@ -583,6 +600,27 @@
                     >
                       {{ item.badgeText }}
                     </span>
+                    @if (item.h.estadoValidacion === 'POR_VALIDAR') {
+                      <span class="inline-flex items-center py-0.5 px-2 rounded-full text-[10.5px] font-bold bg-risk-mid-bg text-risk-mid-text">
+                        Por validar
+                      </span>
+                      @if (canValidateProject()) {
+                        <button
+                          type="button"
+                          class="btn-primario btn-chico"
+                          (click)="onValidateHito(item.h.id, true)"
+                        >
+                          Validar
+                        </button>
+                        <button
+                          type="button"
+                          class="btn-primario btn-secundario btn-chico"
+                          (click)="onValidateHito(item.h.id, false)"
+                        >
+                          Retirar
+                        </button>
+                      }
+                    }
                     @if (!item.done && canEditProject()) {
                       <button
                         type="button"
@@ -616,12 +654,18 @@
                   <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-surface-subtle border border-border-base text-[12.5px]">
                     <input
                       type="date"
+                      required
+                      aria-required="true"
+                      aria-label="Nueva fecha programada del hito"
                       class="border border-border-strong rounded-lg py-1.25 px-2 bg-surface-card text-gris-estructura"
                       [value]="newHitoDate()"
                       (change)="onNewHitoDateChange($event)"
                     />
                     <input
                       type="text"
+                      required
+                      aria-required="true"
+                      aria-label="Motivo o documento de reprogramación del hito"
                       placeholder="Motivo o documento de reprogramación…"
                       class="flex-1 min-w-50 border border-border-strong rounded-lg py-1.25 px-2.5 bg-surface-card text-gris-estructura"
                       [value]="newHitoReason()"
@@ -645,8 +689,58 @@
                 }
               </div>
             </div>
+          } @empty {
+            <div class="text-[12.5px] text-ink-muted py-2">
+              Este proyecto aún no tiene hitos registrados (el SSP no trae hitos; regístralos aquí).
+            </div>
           }
         </div>
+
+        @if (canEditProject()) {
+          <div class="mt-3 border border-border-base rounded-[10px] p-3.5 bg-surface-subtle">
+            <h4 class="m-0 mb-1 text-[13.5px] font-bold">Registrar un hito</h4>
+            <p class="m-0 mb-2.5 text-[12px] text-ink-muted">
+              Un hito es un logro verificable del proyecto (mín. 5 letras). Lo valida el validador asignado o la coordinación.
+            </p>
+            <div class="flex flex-wrap gap-2 items-center">
+              <input
+                type="text"
+                required
+                aria-required="true"
+                minlength="5"
+                aria-label="Nombre del hito"
+                placeholder="Nombre del hito (mín. 5 letras)…"
+                class="flex-1 min-w-50 border border-border-strong rounded-lg py-1.5 px-2.5 text-[12.5px] bg-surface-card text-gris-estructura"
+                [value]="createHitoName()"
+                (input)="onCreateHitoNameInput($event)"
+              />
+              <select
+                aria-label="Tipo de hito"
+                class="border border-border-strong rounded-lg py-1.5 px-2.5 text-[12.5px] bg-surface-card text-gris-estructura"
+                [value]="createHitoType()"
+                (change)="onCreateHitoTypeChange($event)"
+              >
+                <option value="T">Técnico</option>
+                <option value="P">Presupuestal</option>
+              </select>
+              <input
+                type="date"
+                aria-label="Fecha programada del hito"
+                class="border border-border-strong rounded-lg py-1.5 px-2.5 text-[12.5px] bg-surface-card text-gris-estructura"
+                [value]="createHitoDate()"
+                (input)="onCreateHitoDateInput($event)"
+              />
+              <button
+                type="button"
+                class="btn-primario btn-chico"
+                [disabled]="savingNewHito()"
+                (click)="submitNewHito()"
+              >
+                {{ savingNewHito() ? 'Guardando…' : '+ Registrar hito' }}
+              </button>
+            </div>
+          </div>
+        }
       }
 
       <!-- TAB 4: PRESUPUESTO Y CONTRATO -->
@@ -771,7 +865,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div class="flex flex-wrap items-center gap-2">
               <h4 class="m-0 text-[14px] font-bold">
-                Procesos de selección (OECE / SEACE)
+                Proceso en la OECE (complemento)
               </h4>
               @if (seaceFreshness(); as sf) {
                 <span
@@ -784,23 +878,25 @@
               }
             </div>
             <span
+              role="img"
+              tabindex="0"
               class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-border-strong bg-surface-subtle text-[11px] font-bold text-azul-institucional cursor-help"
-              [title]="'Fuente: Contrataciones Abiertas OECE / SEACE (paquete mensual OCDS; umbrales: ámbar ≥ 35 d, rojo ≥ 50 d)' + (p.contrato.seaceOece?.fechaActualizacion ? ' · Sincronizado ' + formatDate(p.contrato.seaceOece!.fechaActualizacion!) : '')"
-              aria-label="Fuente OECE / SEACE"
+              [title]="'Fuente: Contrataciones Abiertas OECE / SEACE (actualización mensual; umbrales: ámbar ≥ 35 d, rojo ≥ 50 d)' + (p.contrato.seaceOece?.fechaActualizacion ? ' · Sincronizado ' + formatDate(p.contrato.seaceOece!.fechaActualizacion!) : '')"
+              [attr.aria-label]="'Información de fuente: Contrataciones Abiertas OECE / SEACE' + (p.contrato.seaceOece?.fechaActualizacion ? ', actualizado al ' + formatDate(p.contrato.seaceOece!.fechaActualizacion!) : '')"
             >
               i
             </span>
           </div>
           @if (p.contrato.seaceOece; as seace) {
             <div class="overflow-x-auto">
-              <table class="w-full border-collapse text-[12px]">
+              <table class="w-full border-collapse text-[12px]" aria-label="Procesos de contratación OECE / SEACE">
                 <thead>
                   <tr class="bg-surface-subtle text-ink-muted">
-                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Proceso / Contrato</th>
-                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Estado</th>
-                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Convocatoria / Buena Pro</th>
-                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Contratista</th>
-                    <th class="text-right py-1.5 px-2 border-b border-border-base font-bold">Monto</th>
+                    <th scope="col" class="text-left py-1.5 px-2 border-b border-border-base font-bold">Proceso / Contrato</th>
+                    <th scope="col" class="text-left py-1.5 px-2 border-b border-border-base font-bold">Estado</th>
+                    <th scope="col" class="text-left py-1.5 px-2 border-b border-border-base font-bold">Convocatoria / Buena Pro</th>
+                    <th scope="col" class="text-left py-1.5 px-2 border-b border-border-base font-bold">Contratista</th>
+                    <th scope="col" class="text-right py-1.5 px-2 border-b border-border-base font-bold">Monto</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -851,70 +947,20 @@
           }
         </div>
 
-        <!-- Contratos y órdenes SIGA-MEF (Vistas OGEI) -->
-        @if (p.contrato.sigaOgei; as siga) {
-          <div class="border border-border-base rounded-[10px] p-4 bg-surface-card">
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <h4 class="m-0 text-[14px] font-bold">
-                Contratos y órdenes (SIGA-MEF · OGEI)
-              </h4>
-              <span
-                class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-border-strong bg-surface-subtle text-[11px] font-bold text-azul-institucional cursor-help"
-                [title]="'Fuente: Vista oficial SIGA-MEF (OGEI UE 001443)' + (siga.fechaActualizacion ? ' · Actualizado ' + formatDate(siga.fechaActualizacion) : '')"
-                aria-label="Fuente SIGA-MEF OGEI"
-              >
-                i
-              </span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full border-collapse text-[12px]">
-                <thead>
-                  <tr class="bg-surface-subtle text-ink-muted">
-                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Tipo / Documento</th>
-                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Estado</th>
-                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Vigencia</th>
-                    <th class="text-left py-1.5 px-2 border-b border-border-base font-bold">Proveedor</th>
-                    <th class="text-right py-1.5 px-2 border-b border-border-base font-bold">Monto</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (doc of siga.procesos; track doc.tipoDocumento + '-' + doc.numeroDocumento + '-' + doc.anioEje) {
-                    <tr class="border-b border-border-base last:border-b-0">
-                      <td class="py-1.5 px-2">
-                        <div class="font-semibold text-gris-estructura">
-                          {{ doc.tipoDocumento }} {{ doc.numeroDocumento }} ({{ doc.anioEje }})
-                        </div>
-                        @if (doc.nomenclaturaProceso) {
-                          <div class="text-[11px] text-ink-muted">{{ doc.nomenclaturaProceso }}</div>
-                        }
-                      </td>
-                      <td class="py-1.5 px-2">
-                        <span class="inline-flex items-center py-0.5 px-2 rounded-full text-[10.5px] font-bold bg-azul-soft text-azul-institucional-dark">
-                          {{ doc.estado }}
-                        </span>
-                      </td>
-                      <td class="py-1.5 px-2 whitespace-nowrap text-ink-muted">
-                        {{ doc.fechaInicio ? formatDate(doc.fechaInicio) : '—' }}
-                        @if (doc.fechaFin) {
-                          → {{ formatDate(doc.fechaFin) }}
-                        }
-                      </td>
-                      <td class="py-1.5 px-2">
-                        <div class="font-medium text-gris-estructura">{{ doc.proveedor || '—' }}</div>
-                        @if (doc.rucProveedor) {
-                          <div class="text-[11px] text-ink-muted">RUC {{ doc.rucProveedor }}</div>
-                        }
-                      </td>
-                      <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">
-                        {{ doc.montoContratado > 0 ? formatSoles(doc.montoContratado) : '—' }}
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+        <!-- Contratos y órdenes SIGA-MEF — Versión 2 (en desarrollo en UI; backend implementado) -->
+        <div class="border border-dashed border-border-strong rounded-[10px] p-3.5 bg-surface-subtle">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h4 class="m-0 text-[13.5px] font-bold text-ink-muted">
+              Contratos y órdenes (SIGA-MEF · Vistas OGEI)
+            </h4>
+            <span class="inline-flex items-center py-0.5 px-2.5 rounded-full text-[11px] font-bold bg-azul-soft text-azul-institucional-dark">
+              En desarrollo · Versión 2
+            </span>
           </div>
-        }
+          <p class="m-0 mt-1 text-[12px] text-ink-muted">
+            Integración complementaria próximamente disponible. Actualmente esta sección consolida información del Sistema de Seguimiento de Proyectos (SSP) y del Organismo Especializado para las Contrataciones Públicas Eficientes (OECE).
+          </p>
+        </div>
 
         <!-- Ampliaciones y modificaciones SSP (tipo 9, sin paralizados) -->
         @if (sspAmpliaciones(); as amp) {
@@ -1134,7 +1180,7 @@
             </h4>
             <div class="text-[12px] text-ink-muted mb-2.5">
               Según la etapa ({{ p.etapa.toLowerCase() }}) y la zona ({{ projectZona().toLowerCase() }}).
-              Catálogo inicial [por validar con UPP].
+              Catálogo referencial de riesgos frecuentes del PNSR.
             </div>
             @for (sug of frequentSuggestions(); track sug.k) {
               <div
@@ -1212,8 +1258,8 @@
         <div class="rounded-xl border border-border-base bg-surface-card p-4 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="m-0 text-[15px] font-bold text-gris-estructura">Situación de destrabe y paralización</h4>
-              <p class="m-0 text-xs text-ink-muted">Seguimiento temporal de obras paralizadas (desacoplado del API SSP).</p>
+              <h3 class="m-0 text-[15px] font-bold text-gris-estructura">Situación de destrabe y paralización</h3>
+              <p class="m-0 text-xs text-ink-muted">Seguimiento operativo de obras paralizadas y acciones de destrabe registradas por el PNSR.</p>
             </div>
             <a
               routerLink="/seguimiento/destrabe"

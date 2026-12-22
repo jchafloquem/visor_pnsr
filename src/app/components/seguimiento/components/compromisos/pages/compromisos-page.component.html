@@ -90,45 +90,53 @@
   class="bg-surface-card border border-border-base rounded-lg shadow-[0_1px_2px_rgba(15,35,60,0.05)] overflow-hidden"
 >
   <div class="overflow-x-auto">
-    <table class="w-full border-collapse text-[13.5px]">
+    <table class="w-full border-collapse text-[13.5px]" aria-label="Listado de compromisos">
       <thead>
         <tr>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Proyecto
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Tipo
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Problema
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Decisión / compromiso
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Responsable
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Fecha
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Estado
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
           >
             Evidencia
@@ -137,12 +145,15 @@
       </thead>
       <tbody>
         @for (row of sortedRows(); track row.c.id) {
-          <tr
-            class="cursor-pointer hover:bg-azul-soft/50 transition-colors"
-            (click)="openCompromiso(row.c.id)"
-          >
+          <tr class="hover:bg-azul-soft/50 transition-colors">
             <td class="py-2.75 px-3 border-b border-border-base align-top">
-              <b>{{ row.projectCorto }}</b>
+              <button
+                type="button"
+                class="bg-transparent border-0 p-0 text-left font-bold text-gris-estructura hover:text-azul-institucional hover:underline cursor-pointer"
+                (click)="openCompromiso(row.c.id)"
+              >
+                {{ row.projectCorto }}
+              </button>
               <div class="text-[12px] text-ink-muted">{{ row.c.id }}</div>
             </td>
             <td class="py-2.75 px-3 border-b border-border-base align-top">

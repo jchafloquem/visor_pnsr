@@ -2,7 +2,7 @@
   @if (project(); as p) {
     <!-- Drawer Header (.dh) -->
     <div
-      class="bg-linear-[110deg,var(--color-azul-institucional-dark)_0%,var(--color-azul-institucional)_75%,#09569e_100%] text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
+      class="header-institucional-gradient text-white pt-4.5 px-6 pb-4 flex justify-between gap-3.5 items-start border-b-[3px] border-rojo-nacional"
     >
       <div class="flex-1 min-w-0">
         @if (previousDrawer(); as prev) {
@@ -19,9 +19,9 @@
           {{ r.id ? 'Riesgo ' + r.id : 'Nuevo riesgo' }} · {{ p.corto }} ·
           {{ auth.formatAreaLabel(p.uo) }}
         </div>
-        <h3 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
+        <h2 class="m-0 mt-1 text-[21px] leading-[1.2] font-bold">
           {{ r.evento ? 'Podría ocurrir ' + r.evento : 'Registrar un riesgo' }}
-        </h3>
+        </h2>
         <div class="mt-2 flex items-center gap-1.5 flex-wrap">
           <span
             class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
@@ -59,11 +59,13 @@
     <div
       class="flex gap-1 pt-2.5 px-6 pb-0 border-b border-border-base bg-surface-subtle flex-wrap"
       role="tablist"
+      aria-label="Pasos del registro de riesgo"
     >
       @for (step of stepTabs(); track step.num) {
         <button
           type="button"
           role="tab"
+          [attr.aria-selected]="activeStep() === step.num"
           class="bg-transparent border-0 border-b-[3px] py-2.5 px-3.5 font-semibold text-[13.5px] cursor-pointer inline-flex items-center gap-1.75"
           [class.text-azul-institucional]="activeStep() === step.num"
           [class.border-azul-institucional]="activeStep() === step.num"
@@ -76,7 +78,7 @@
             class="w-5.5 h-5.5 rounded-full inline-grid place-items-center text-[12px] font-bold"
             [class.bg-azul-institucional]="activeStep() === step.num"
             [class.text-white]="activeStep() === step.num || step.done"
-            [class.bg-verde-eficiencia]="activeStep() !== step.num && step.done"
+            [class.bg-verde-eficiencia-dark]="activeStep() !== step.num && step.done"
             [class.bg-border-strong]="activeStep() !== step.num && !step.done"
             [class.text-gris-estructura]="activeStep() !== step.num && !step.done"
           >

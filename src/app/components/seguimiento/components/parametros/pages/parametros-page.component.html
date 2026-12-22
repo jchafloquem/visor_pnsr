@@ -133,27 +133,33 @@
   >
     <h2 class="m-0 mb-3 text-[16px] font-bold">¿Con cuánta anticipación avisar?</h2>
     <div class="overflow-x-auto">
-      <table class="w-full border-collapse text-[13.5px]">
+      <table class="w-full border-collapse text-[13.5px]" aria-label="Anticipación de alertas por unidad y proyecto">
         <thead>
           <tr>
             <th
+              scope="col"
               class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
             >
               Unidad o proyecto
             </th>
             <th
+              scope="col"
               class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
             >
               Hitos
             </th>
             <th
+              scope="col"
               class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
             >
               Acciones del plan
             </th>
             <th
+              scope="col"
               class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle"
-            ></th>
+            >
+              <span class="sr-only">Acciones</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -164,6 +170,7 @@
               </td>
               <td class="py-2.75 px-3 border-b border-border-base">
                 <select
+                  [attr.aria-label]="'Anticipación de hitos para ' + auth.formatAreaLabel(u)"
                   class="border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
                   [value]="params().dias[u]?.hito ?? 5"
                   (change)="onUpdateUoDias(u, 'hito', $event)"
@@ -175,6 +182,7 @@
               </td>
               <td class="py-2.75 px-3 border-b border-border-base">
                 <select
+                  [attr.aria-label]="'Anticipación de acciones para ' + auth.formatAreaLabel(u)"
                   class="border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
                   [value]="params().dias[u]?.accion ?? 5"
                   (change)="onUpdateUoDias(u, 'accion', $event)"
@@ -196,6 +204,7 @@
               </td>
               <td class="py-2.75 px-3 border-b border-border-base">
                 <select
+                  [attr.aria-label]="'Anticipación de hitos para ' + exc.corto"
                   class="border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
                   [value]="exc.hito"
                   (change)="onUpdateExcDias(exc.cui, 'hito', $event)"
@@ -207,6 +216,7 @@
               </td>
               <td class="py-2.75 px-3 border-b border-border-base">
                 <select
+                  [attr.aria-label]="'Anticipación de acciones para ' + exc.corto"
                   class="border border-border-strong rounded-lg p-1.75 font-dm-sans text-[13.5px] bg-surface-card text-gris-estructura"
                   [value]="exc.accion"
                   (change)="onUpdateExcDias(exc.cui, 'accion', $event)"
@@ -237,6 +247,7 @@
       >
         <span>Excepción para un proyecto</span>
         <app-project-picker
+          ariaLabel="Seleccionar proyecto para excepción de anticipación"
           [projects]="availableExceptionProjects()"
           [selectedCui]="effectiveExcCui()"
           (cuiChange)="selectedExcCui.set($event)"
@@ -309,6 +320,7 @@
         <div class="flex items-center gap-2 flex-wrap text-[13px]">
           <span>Se abre el</span>
           <select
+            aria-label="Día de apertura de registro semanal"
             [value]="v12.calendario().semA"
             class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('semA', $event)"
@@ -320,6 +332,7 @@
           <span>a las</span>
           <input
             type="time"
+            aria-label="Hora de apertura de registro semanal"
             [value]="v12.calendario().semAH"
             class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('semAH', $event)"
@@ -328,6 +341,7 @@
         <div class="flex items-center gap-2 flex-wrap text-[13px]">
           <span>Cierra el</span>
           <select
+            aria-label="Día de cierre de registro semanal"
             [value]="v12.calendario().semV"
             class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('semV', $event)"
@@ -339,6 +353,7 @@
           <span>a las</span>
           <input
             type="time"
+            aria-label="Hora de cierre de registro semanal"
             [value]="v12.calendario().semVH"
             class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('semVH', $event)"
@@ -351,6 +366,7 @@
         <div class="flex items-center gap-2 flex-wrap text-[13px]">
           <span>Cierra</span>
           <select
+            aria-label="Días antes de fin de mes para cierre mensual"
             [value]="v12.calendario().menN"
             class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('menN', $event)"
@@ -362,6 +378,7 @@
           <span>a las</span>
           <input
             type="time"
+            aria-label="Hora de cierre de proyección mensual"
             [value]="v12.calendario().menH"
             class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
             (change)="onUpdateCalField('menH', $event)"
@@ -394,7 +411,7 @@
       </div>
 
       <div class="bg-surface-subtle border border-border-base rounded-xl p-3.5 flex flex-col gap-2">
-        <b class="text-[13.5px]">Desfase físico vs. financiero (v25)</b>
+        <b class="text-[13.5px]">Desfase físico frente a financiero</b>
         <div class="flex items-center gap-2 flex-wrap text-[13px]">
           <span>Alertar cuando la diferencia supere</span>
           <input
@@ -416,13 +433,13 @@
     </div>
 
     <div class="overflow-x-auto">
-      <table class="w-full border-collapse text-[13px]">
+      <table class="w-full border-collapse text-[13px]" aria-label="Próximos cortes de registro">
         <thead>
           <tr>
-            <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Registro</th>
-            <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Se abre</th>
-            <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Cierra</th>
-            <th class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Estado</th>
+            <th scope="col" class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Registro</th>
+            <th scope="col" class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Se abre</th>
+            <th scope="col" class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Cierra</th>
+            <th scope="col" class="text-left py-2 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle">Estado</th>
           </tr>
         </thead>
         <tbody>
@@ -444,26 +461,6 @@
         </tbody>
       </table>
     </div>
-
-    @if (!v12.isProduction) {
-      <div class="rounded-xl p-3.5 bg-risk-mid-bg/50 border border-risk-mid/40 flex flex-wrap items-center gap-2.5 text-[13px]">
-        <b>Fecha y hora de prueba (solo desarrollo/QA):</b>
-        <input
-          type="datetime-local"
-          [value]="v12.nowIso()"
-          aria-label="Fecha y hora de prueba"
-          class="border border-border-strong rounded-lg py-1 px-2 bg-surface-card text-gris-estructura"
-          (change)="onRelojChange($event)"
-        />
-        <button
-          type="button"
-          class="btn-primario btn-texto btn-chico"
-          (click)="resetReloj('real')"
-        >
-          Usar fecha y hora reales
-        </button>
-      </div>
-    }
   </section>
 
   <!-- External Sources Synchronization (SSP / OGEI-MVCS / SSI-MEF / Invierte.pe) -->
@@ -476,9 +473,10 @@
           Sincronización de fuentes externas (SSP-MVCS / MEF / OECE-SEACE)
         </h2>
         <p class="m-0 mt-1 text-[12.5px] text-ink-muted">
-          La cartera SSP-MVCS y los procesos OECE/SEACE (JSON OCDS con validación SHA) se actualizan
-          automáticamente a las <b>06:00 a. m.</b> y <b>01:20 p. m.</b> (hora Perú). En el resto de
-          horarios el sistema atiende desde base de datos y caché sin saturar el servicio SSP.
+          La información oficial del Sistema de Seguimiento de Proyectos (SSP) y de contrataciones
+          públicas (OECE / SEACE) se actualiza automáticamente a las <b>06:00 a. m.</b> y
+          <b>01:20 p. m.</b> (hora de Perú). Fuera de esas ventanas, la plataforma consulta la última
+          copia sincronizada para asegurar rapidez y estabilidad.
         </p>
       </div>
       @if (auth.hasPermission('sincronizacion.ejecutar')) {

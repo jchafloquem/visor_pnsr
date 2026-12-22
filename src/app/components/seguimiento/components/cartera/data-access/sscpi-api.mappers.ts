@@ -327,6 +327,8 @@ export function mapHydratedBundleToSnapshot(
             f: h.fechaProgramada,
             est: h.estado,
             real: h.fechaReal ?? '',
+            version: h.version,
+            estadoValidacion: h.estadoValidacion ?? 'VALIDADO',
           }))
         : [];
 

@@ -12,17 +12,17 @@
       </p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <button type="button" (click)="activeTab.set('zona')" [class]="activeTab() === 'zona' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'">
+    <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Vistas de gestión de equipo">
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'zona'" (click)="activeTab.set('zona')" [class]="activeTab() === 'zona' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'">
         <app-icon name="geo-alt" [size]="15" />
         <span>Asignación por zona</span>
       </button>
-      <button type="button" (click)="activeTab.set('eqp')" [class]="activeTab() === 'eqp' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'">
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'eqp'" (click)="activeTab.set('eqp')" [class]="activeTab() === 'eqp' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'">
         <app-icon name="people" [size]="15" />
         <span>Equipo y perfiles</span>
       </button>
       @if (auth.canManageEquipo()) {
-        <button type="button" (click)="activeTab.set('xl')" [class]="activeTab() === 'xl' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'">
+        <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'xl'" (click)="activeTab.set('xl')" [class]="activeTab() === 'xl' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'">
           <app-icon name="upload" [size]="15" />
           <span>Carga por Excel</span>
         </button>
@@ -34,7 +34,7 @@
     <div class="min-w-0 flex flex-col gap-3">
       @if (activeTab() === 'zona') {
         <div class="rounded-2xl border border-border-base bg-surface-card p-3.5 flex flex-wrap items-center gap-2.5">
-          <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Buscar por CUI, nombre, región o provincia..." class="flex-1 min-w-52 rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura" />
+          <input type="search" aria-label="Buscar proyectos por CUI, nombre, región o provincia" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Buscar por CUI, nombre, región o provincia..." class="flex-1 min-w-52 rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura" />
           <select [ngModel]="filterUo()" (ngModelChange)="filterUo.set($event)" aria-label="Filtrar por unidad" class="rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura">
             <option value="">Todas las unidades</option>
             <option value="UTP">UTP</option>
@@ -56,7 +56,7 @@
           @for (group of groupedByDept(); track group.dep) {
             <div class="rounded-2xl border border-border-base bg-surface-card overflow-hidden">
               <div class="flex flex-wrap items-center justify-between gap-2 bg-surface-bg px-3.5 py-2.5 border-b border-border-base">
-                <button type="button" (click)="toggleDept(group.dep)" class="inline-flex items-center gap-2 bg-transparent border-0 text-xs font-bold text-gris-estructura cursor-pointer p-0">
+                <button type="button" [attr.aria-expanded]="!collapsedDepts()[group.dep]" (click)="toggleDept(group.dep)" class="inline-flex items-center gap-2 bg-transparent border-0 text-xs font-bold text-gris-estructura cursor-pointer p-0">
                   <app-icon [name]="collapsedDepts()[group.dep] ? 'chevron-right' : 'chevron-down'" [size]="14" />
                   <span>{{ group.dep }}</span>
                   <span class="etiqueta etiqueta-info">{{ group.projects.length }}</span>
@@ -84,13 +84,13 @@
 
               @if (!collapsedDepts()[group.dep]) {
                 <div class="overflow-x-auto">
-                  <table class="w-full text-left border-collapse text-xs">
+                  <table class="w-full text-left border-collapse text-xs" [attr.aria-label]="'Asignación de equipo en ' + group.dep">
                     <thead>
                       <tr class="border-b border-border-base text-ink-muted">
-                        <th class="py-2 px-3 font-semibold">CUI / Proyecto</th>
-                        <th class="py-2 px-3 font-semibold">Provincia</th>
-                        <th class="py-2 px-3 font-semibold">Registrador</th>
-                        <th class="py-2 px-3 font-semibold">Validador</th>
+                        <th scope="col" class="py-2 px-3 font-semibold">CUI / Proyecto</th>
+                        <th scope="col" class="py-2 px-3 font-semibold">Provincia</th>
+                        <th scope="col" class="py-2 px-3 font-semibold">Registrador</th>
+                        <th scope="col" class="py-2 px-3 font-semibold">Validador</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-border-base">
@@ -104,13 +104,13 @@
                           </td>
                           <td class="py-2 px-3 align-top text-ink-muted whitespace-nowrap">{{ p.prov || '—' }}</td>
                           <td class="py-2 px-3 align-top">
-                            <select [disabled]="!auth.canManageEquipo()" [ngModel]="p.asig" (ngModelChange)="updateAssignment(p, $event, p.asigV || '')" class="w-full min-w-36 rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
+                            <select [attr.aria-label]="'Registrador para CUI ' + p.cui" [disabled]="!auth.canManageEquipo()" [ngModel]="p.asig" (ngModelChange)="updateAssignment(p, $event, p.asigV || '')" class="w-full min-w-36 rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
                               <option value="">Sin asignar</option>
                               @for (u of teamUsers(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }
                             </select>
                           </td>
                           <td class="py-2 px-3 align-top">
-                            <select [disabled]="!auth.canManageEquipo()" [ngModel]="p.asigV || ''" (ngModelChange)="updateAssignment(p, p.asig, $event)" class="w-full min-w-36 rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
+                            <select [attr.aria-label]="'Validador para CUI ' + p.cui" [disabled]="!auth.canManageEquipo()" [ngModel]="p.asigV || ''" (ngModelChange)="updateAssignment(p, p.asig, $event)" class="w-full min-w-36 rounded-lg border border-border-base bg-surface-bg px-2 py-1.5 text-xs">
                               <option value="">Coordinador (automático)</option>
                               @for (u of validatorUsers(); track u.id) {
                                 @if (u.id !== p.asig) { <option [value]="u.id">{{ u.nombre }}</option> }

@@ -115,6 +115,10 @@ export class ProjectDrawerComponent {
   readonly editingHitoId = signal<string | null>(null);
   readonly newHitoDate = signal<string>('');
   readonly newHitoReason = signal<string>('');
+  readonly createHitoName = signal<string>('');
+  readonly createHitoType = signal<'T' | 'P'>('T');
+  readonly createHitoDate = signal<string>('');
+  readonly savingNewHito = signal<boolean>(false);
   readonly conciliatingId = signal<number | null>(null);
   readonly conciliationComment = signal<string>('');
 
@@ -350,16 +354,24 @@ export class ProjectDrawerComponent {
     }));
   });
 
+  /** Calidad del dato V1: fechas con año fuera de rango (ej. 2109) se marcan como «dato observado» y no entran en cálculos de plazo. */
+  isObservedDate(iso: string | null | undefined): boolean {
+    if (!iso || iso.length < 4) return false;
+    const year = Number(iso.slice(0, 4));
+    if (Number.isNaN(year)) return false;
+    return year < 1990 || year > new Date().getFullYear() + 15;
+  }
+
   readonly contractDueDays = computed(() => {
     const p = this.project();
-    if (!p || !p.contrato.fin) return null;
+    if (!p || !p.contrato.fin || this.isObservedDate(p.contrato.fin)) return null;
     const d = diffDays(p.contrato.fin, this.auth.fechaCorte());
     return d >= 0 && d <= 30 ? d : null;
   });
 
   readonly garantiaDueSoon = computed(() => {
     const p = this.project();
-    if (!p || !p.contrato.garantia) return false;
+    if (!p || !p.contrato.garantia || this.isObservedDate(p.contrato.garantia)) return false;
     return diffDays(p.contrato.garantia, this.auth.fechaCorte()) <= 30;
   });
 
@@ -561,6 +573,80 @@ export class ProjectDrawerComponent {
 
   onNewHitoReasonInput(event: Event): void {
     this.newHitoReason.set((event.target as HTMLInputElement).value);
+  }
+
+  canValidateProject(): boolean {
+    const p = this.project();
+    if (!p) return false;
+    const me = this.auth.currentUser();
+    if (this.auth.isAdmin()) return true;
+    if (p.asigV && p.asigV === me.id) return true;
+    return !p.asigV && this.auth.isCoord() && p.uo === me.area;
+  }
+
+  onCreateHitoNameInput(event: Event): void {
+    this.createHitoName.set((event.target as HTMLInputElement).value);
+  }
+
+  onCreateHitoTypeChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value;
+    this.createHitoType.set(val === 'P' ? 'P' : 'T');
+  }
+
+  onCreateHitoDateInput(event: Event): void {
+    this.createHitoDate.set((event.target as HTMLInputElement).value);
+  }
+
+  submitNewHito(): void {
+    const p = this.project();
+    if (!p || !this.httpRepo || this.savingNewHito()) return;
+    const desc = this.createHitoName().trim();
+    const fecha = this.createHitoDate().trim();
+    if (desc.length < 5) {
+      this.layout.showToast('Escribe el nombre del hito (mínimo 5 letras)', 'warning');
+      return;
+    }
+    if (!fecha) {
+      this.layout.showToast('Indica la fecha programada del hito', 'warning');
+      return;
+    }
+    this.savingNewHito.set(true);
+    this.httpRepo
+      .crearHito(p.cui, { descripcion: desc, tipo: this.createHitoType(), fechaProgramada: fecha })
+      .subscribe((res) => {
+        this.savingNewHito.set(false);
+        if (!res) {
+          this.layout.showToast('No se pudo registrar el hito en el servidor', 'error');
+          return;
+        }
+        this.createHitoName.set('');
+        this.createHitoDate.set('');
+        this.store.hydrateFromBackend();
+        this.store.loadFicha360(p.cui);
+        this.layout.showToast('Hito registrado correctamente', 'success');
+      });
+  }
+
+  onValidateHito(hitoId: string, aprobar: boolean): void {
+    const p = this.project();
+    if (!p || !this.httpRepo) return;
+    let motivo: string | null = null;
+    if (!aprobar) {
+      motivo = window.prompt('Motivo para retirar el hito:')?.trim() ?? '';
+      if (motivo.length < 3) {
+        this.layout.showToast('Debes escribir un motivo para retirar el hito', 'warning');
+        return;
+      }
+    }
+    this.httpRepo.validarHito(p.cui, hitoId, { aprobar, motivo }).subscribe((ok) => {
+      if (!ok) {
+        this.layout.showToast('No se pudo procesar la validación del hito', 'error');
+        return;
+      }
+      this.store.hydrateFromBackend();
+      this.store.loadFicha360(p.cui);
+      this.layout.showToast(aprobar ? 'Hito validado' : 'Hito retirado', 'success');
+    });
   }
 
   saveReprogramHito(hitoId: string): void {

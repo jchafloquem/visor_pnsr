@@ -8,13 +8,15 @@
         Por validar
       </h1>
       <p class="text-sm text-ink-muted mt-1 mb-0">
-        Revisión de avances semanales y riesgos registrados por tu equipo asignado (o subunidad a cargo).
+        Revisión de avances semanales, hitos y riesgos registrados por tu equipo asignado (o subunidad a cargo).
       </p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Elementos pendientes por validar">
       <button
         type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'avances'"
         (click)="activeTab.set('avances')"
         [class]="activeTab() === 'avances' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'"
       >
@@ -23,6 +25,18 @@
       </button>
       <button
         type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'hitos'"
+        (click)="activeTab.set('hitos')"
+        [class]="activeTab() === 'hitos' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'"
+      >
+        <app-icon name="flag" [size]="15" />
+        <span>Hitos pendientes ({{ pendingHitos().length }})</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'riesgos'"
         (click)="activeTab.set('riesgos')"
         [class]="activeTab() === 'riesgos' ? 'btn-primario btn-chico' : 'btn-primario btn-secundario btn-chico'"
       >
@@ -99,6 +113,64 @@
                   <span>Validar</span>
                 </button>
               </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  } @else if (activeTab() === 'hitos') {
+    @if (pendingHitos().length === 0) {
+      <div class="rounded-2xl border border-border-base bg-surface-card p-8 text-center">
+        <app-icon name="shield-check" [size]="32" class="text-risk-low mx-auto mb-2" />
+        <p class="text-sm font-semibold text-gris-estructura m-0">
+          No tienes hitos pendientes de validación.
+        </p>
+      </div>
+    } @else {
+      <div class="flex flex-col gap-3">
+        @for (item of pendingHitos(); track item.project.cui + '-' + item.hito.id) {
+          <article class="rounded-2xl border border-border-base bg-surface-card p-4 shadow-xs flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="etiqueta etiqueta-info">CUI {{ item.project.cui }}</span>
+                <span class="etiqueta etiqueta-neutra">{{ item.project.uo }}</span>
+                <span class="etiqueta etiqueta-neutra">{{ item.hito.t }}</span>
+                <span class="etiqueta etiqueta-media">Por validar</span>
+              </div>
+              <h2 class="text-sm font-bold text-gris-estructura m-0 leading-snug">
+                {{ item.hito.h }}
+              </h2>
+              <p class="text-xs text-ink-muted mt-1 mb-0">
+                {{ item.project.nombre || item.project.corto }} · Fecha programada: <strong>{{ item.hito.f || '—' }}</strong>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                (click)="openProject(item.project.cui)"
+                class="btn-primario btn-secundario btn-chico"
+              >
+                <app-icon name="eye" [size]="14" />
+                <span>Ver ficha</span>
+              </button>
+              <button
+                type="button"
+                [disabled]="busyHitoId() === item.hito.id"
+                (click)="validarHito(item, false)"
+                class="btn-primario btn-secundario btn-chico"
+              >
+                Retirar
+              </button>
+              <button
+                type="button"
+                [disabled]="busyHitoId() === item.hito.id"
+                (click)="validarHito(item, true)"
+                class="btn-primario btn-chico"
+              >
+                <app-icon name="check" [size]="14" />
+                <span>Validar</span>
+              </button>
             </div>
           </article>
         }

@@ -55,7 +55,7 @@
   </div>
 
   <div class="rounded-2xl border border-border-base bg-surface-card p-3.5 flex flex-wrap items-center gap-2.5">
-    <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Buscar por CUI, obra, región, hito o causal..." class="flex-1 min-w-56 rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura" />
+    <input type="search" aria-label="Buscar obras paralizadas por CUI, obra, región, hito o causal" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Buscar por CUI, obra, región, hito o causal..." class="flex-1 min-w-56 rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura" />
     <select [ngModel]="filterEstado()" (ngModelChange)="filterEstado.set($event)" aria-label="Filtrar estado" class="rounded-lg border border-border-base bg-surface-bg px-3 py-2 text-xs text-gris-estructura">
       <option value="all">Todos los estados</option>
       <option value="Paralizada">Paralizada</option>
@@ -65,14 +65,14 @@
   </div>
 
   <div class="rounded-2xl border border-border-base bg-surface-card overflow-x-auto">
-    <table class="w-full text-left border-collapse text-xs">
+    <table class="w-full text-left border-collapse text-xs" aria-label="Obras paralizadas y en destrabe">
       <thead>
         <tr class="border-b border-border-base bg-surface-bg text-ink-muted">
-          <th class="py-2.5 px-3 font-semibold">CUI / Obra</th>
-          <th class="py-2.5 px-3 font-semibold">Estado</th>
-          <th class="py-2.5 px-3 font-semibold">Hito / Causal / Acción</th>
-          <th class="py-2.5 px-3 font-semibold">Actualización</th>
-          <th class="py-2.5 px-3 font-semibold text-right">Acciones</th>
+          <th scope="col" class="py-2.5 px-3 font-semibold">CUI / Obra</th>
+          <th scope="col" class="py-2.5 px-3 font-semibold">Estado</th>
+          <th scope="col" class="py-2.5 px-3 font-semibold">Hito / Causal / Acción</th>
+          <th scope="col" class="py-2.5 px-3 font-semibold">Actualización</th>
+          <th scope="col" class="py-2.5 px-3 font-semibold text-right">Acciones</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border-base">
@@ -83,7 +83,7 @@
                 <span class="etiqueta etiqueta-info">{{ row.project.cui }}</span>
                 <span class="etiqueta etiqueta-neutra">{{ row.project.uo }}</span>
               </div>
-              <p class="font-semibold text-gris-estructura m-0">{{ row.project.corto || row.project.nombre }}</p>
+              <p class="font-semibold text-gris-estructura m-0 max-w-md leading-snug">{{ row.project.nombre || row.project.corto }}</p>
               <span class="text-[11px] text-ink-muted">{{ row.project.dep }} · {{ row.project.prov }}</span>
             </td>
             <td class="py-2.5 px-3 align-top">
@@ -148,7 +148,7 @@
       <select [ngModel]="includeCui()" (ngModelChange)="includeCui.set($event)" class="rounded-lg border border-border-strong bg-surface-bg px-2.5 py-2">
         <option value="">Selecciona un proyecto...</option>
         @for (p of includableProjects().slice(0, 200); track p.cui) {
-          <option [value]="p.cui">{{ p.cui }} · {{ p.corto }}</option>
+          <option [value]="p.cui">{{ p.cui }} · {{ p.nombre || p.corto }}</option>
         }
       </select>
     </label>
@@ -322,20 +322,20 @@
   </div>
 
   <div class="border border-border-base rounded-xl overflow-x-auto">
-    <table class="w-full text-left border-collapse text-xs">
+    <table class="w-full text-left border-collapse text-xs" aria-label="Etapas del proceso de selección del saldo de obra">
       <thead>
         <tr class="bg-surface-bg border-b border-border-base text-ink-muted">
-          <th class="py-2 px-3">Proceso de selección del saldo de obra</th>
-          <th class="py-2 px-3">Fecha programada</th>
-          <th class="py-2 px-3">Fecha real</th>
+          <th scope="col" class="py-2 px-3">Proceso de selección del saldo de obra</th>
+          <th scope="col" class="py-2 px-3">Fecha programada</th>
+          <th scope="col" class="py-2 px-3">Fecha real</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border-base">
         @for (et of editForm().procesoSeleccion ?? []; track et.etapa) {
           <tr>
             <td class="py-2 px-3 font-semibold">{{ et.etapa }}</td>
-            <td class="py-1.5 px-3"><input type="date" [(ngModel)]="et.prog" class="rounded-lg border border-border-strong bg-surface-bg px-2 py-1 text-xs" /></td>
-            <td class="py-1.5 px-3"><input type="date" [(ngModel)]="et.real" class="rounded-lg border border-border-strong bg-surface-bg px-2 py-1 text-xs" /></td>
+            <td class="py-1.5 px-3"><input type="date" [attr.aria-label]="'Fecha programada para ' + et.etapa" [(ngModel)]="et.prog" class="rounded-lg border border-border-strong bg-surface-bg px-2 py-1 text-xs" /></td>
+            <td class="py-1.5 px-3"><input type="date" [attr.aria-label]="'Fecha real para ' + et.etapa" [(ngModel)]="et.real" class="rounded-lg border border-border-strong bg-surface-bg px-2 py-1 text-xs" /></td>
           </tr>
         }
       </tbody>
