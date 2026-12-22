@@ -1,8 +1,5 @@
-import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
-import { environment } from '../../../../../../environments/environment';
 import {
   DEFAULT_PROCESO_SELECCION,
   DestrabePreviewRow,
@@ -44,12 +41,6 @@ export class DestrabePageComponent {
   private readonly xlsxImport = inject(XlsxImportService);
   private readonly layout = inject(LayoutStore);
   private readonly dialog = inject(SspDialogService);
-  private readonly http = inject(HttpClient);
-  private readonly apiBase = (environment.sscpiApiUrl || '/api/v1').replace(/\/+$/, '');
-
-  readonly seaceUploading = signal<boolean>(false);
-  readonly seaceSuccess = signal<string>('');
-  readonly seaceUpdatedAt = signal<string>('');
 
   readonly hitosOpciones = EO_HITOS;
   readonly search = signal<string>('');
@@ -225,38 +216,6 @@ export class DestrabePageComponent {
     if (!motivo) return;
     this.v25.retireDestrabe(cui, motivo);
     this.layout.showToast(`Proyecto CUI ${cui} retirado del seguimiento de destrabe.`);
-  }
-
-  async onOeceFileSelected(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-
-    this.importError.set('');
-    this.seaceSuccess.set('');
-    this.seaceUploading.set(true);
-    try {
-      const formData = new FormData();
-      formData.append('csvFile', file, file.name);
-      const res = await firstValueFrom(
-        this.http.post<{ registrosLeidos?: number; registrosAplicados?: number; detalle?: string }>(
-          `${this.apiBase}/sincronizacion/SEACE_OECE/ejecutar`,
-          formData
-        )
-      );
-      this.seaceUpdatedAt.set(new Date().toISOString().slice(0, 10));
-      this.seaceSuccess.set(
-        res?.detalle ||
-          `Archivo OECE/SEACE procesado: ${res?.registrosAplicados ?? 0} fichas actualizadas (${res?.registrosLeidos ?? 0} procesos encontrados).`
-      );
-      this.v25.hydrateFromBackend();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'No se pudo procesar el archivo OECE/SEACE.';
-      this.importError.set(msg);
-    } finally {
-      this.seaceUploading.set(false);
-    }
   }
 
   downloadTemplate(): void {
