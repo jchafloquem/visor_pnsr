@@ -71,6 +71,20 @@ export class SspHeaderComponent {
     return this.formatPeruDateTime(iso, false);
   });
 
+  readonly fuentesEstado = this.auth.fuentesEstado;
+
+  readonly worstSourceStatus = computed<'AL_DIA' | 'AMBAR' | 'ROJO'>(() => {
+    const list = this.fuentesEstado();
+    if (list.some((f) => f.estado === 'ROJO')) return 'ROJO';
+    if (list.some((f) => f.estado === 'AMBAR')) return 'AMBAR';
+    return 'AL_DIA';
+  });
+
+  formatSourceDate(iso: string | null | undefined): string {
+    if (!iso) return 'Sin registros';
+    return this.formatPeruDateTime(iso, true) || iso.slice(0, 10);
+  }
+
   readonly sspChipTooltip = computed<string>(() => {
     const ult = this.auth.sspUltimaActualizacion();
     const prox = this.auth.sspProximaActualizacion();

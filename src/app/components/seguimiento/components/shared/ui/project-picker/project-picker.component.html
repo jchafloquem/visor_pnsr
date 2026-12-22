@@ -8,6 +8,7 @@
     type="text"
     role="combobox"
     aria-autocomplete="list"
+    [attr.aria-label]="ariaLabel()"
     [attr.aria-controls]="listboxId"
     [attr.aria-expanded]="open()"
     [attr.aria-activedescendant]="
@@ -40,7 +41,10 @@
     }
     <button
       type="button"
+      tabindex="-1"
       aria-label="Desplegar lista de proyectos"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="listboxId"
       [disabled]="disabled()"
       class="w-6 h-6 rounded-md grid place-items-center border-0 bg-transparent text-ink-muted hover:bg-surface-bg hover:text-azul-institucional cursor-pointer disabled:opacity-40"
       (mousedown)="$event.preventDefault()"

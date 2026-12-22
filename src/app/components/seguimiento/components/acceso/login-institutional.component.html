@@ -1,9 +1,8 @@
 <div class="ssp-login fixed inset-0 z-50 flex overflow-auto bg-azul-soft font-dm-sans text-gris-estructura">
-  <!-- Fondo fotográfico v25 (login-pnsr-h.jpg en horizontal / login-pnsr-v.jpg en portrait) -->
+  <!-- Fondo fotográfico decorativo -->
   <div
     class="ssp-login-bg fixed inset-0 overflow-hidden pointer-events-none"
-    role="img"
-    aria-label="Padre e hijo se lavan las manos con agua del sistema construido por el PNSR"
+    aria-hidden="true"
   >
     <picture>
       <source
@@ -12,15 +11,15 @@
       />
       <img
         src="assets/images/wallpapers/login_seguimiento_desktop.jpg"
-        alt="Padre e hijo se lavan las manos con agua del sistema construido por el PNSR"
+        alt=""
         class="ssp-login-img h-full w-full object-cover"
       />
     </picture>
     <div class="ssp-login-overlay absolute inset-0"></div>
   </div>
 
-  <!-- Tarjeta de autenticación centrada (.lgbox v25) -->
-  <div class="ssp-login-box relative z-10 flex w-full flex-col gap-3.5 rounded-[18px] border border-border-base">
+  <!-- Tarjeta de autenticación centrada (.lgbox) -->
+  <main id="main-content" class="ssp-login-box relative z-10 flex w-full flex-col gap-3.5 rounded-[18px] border border-border-base">
     <div class="flex items-center justify-between gap-2">
       <img
         src="assets/images/logo_mvcs.png"
@@ -75,6 +74,8 @@
             type="email"
             formControlName="correo"
             autocomplete="username"
+            required
+            aria-required="true"
             placeholder="usuario@vivienda.gob.pe"
             [attr.aria-invalid]="loginForm.controls.correo.invalid && loginForm.controls.correo.touched"
             [attr.aria-describedby]="error() ? 'login-error' : null"
@@ -90,8 +91,11 @@
               [type]="mostrarClave() ? 'text' : 'password'"
               formControlName="clave"
               autocomplete="current-password"
+              required
+              aria-required="true"
               placeholder="Ingrese su contraseña"
               [attr.aria-invalid]="loginForm.controls.clave.invalid && loginForm.controls.clave.touched"
+              [attr.aria-describedby]="error() ? 'login-error' : null"
               class="ssp-login-input !pr-10"
             />
             <button
@@ -355,5 +359,5 @@
         </div>
       </form>
     }
-  </div>
+  </main>
 </div>

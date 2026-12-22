@@ -38,7 +38,7 @@ const SOURCE_LABELS: Record<string, string> = {
         role="img"
         [attr.aria-label]="tooltipText()"
         [title]="tooltipText()"
-        class="group relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-azul-institucional/30 bg-azul-soft/80 text-azul-institucional-dark cursor-help align-middle focus:outline-none focus:ring-2 focus:ring-azul-institucional/30"
+        class="group relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-azul-institucional/30 bg-azul-soft/80 text-azul-institucional-dark cursor-help align-middle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-institucional"
       >
         <app-icon name="external-link" [size]="11" />
         <span

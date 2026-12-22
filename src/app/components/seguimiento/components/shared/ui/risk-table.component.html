@@ -4,57 +4,64 @@
   </div>
 } @else {
   <div class="overflow-x-auto">
-    <table class="w-full border-collapse text-[13.5px]">
+    <table class="w-full border-collapse text-[13.5px]" aria-label="Listado de riesgos">
       <thead>
         <tr>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Nivel
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Riesgo
           </th>
           @if (showProject()) {
             <th
+              scope="col"
               class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
             >
               Proyecto
             </th>
           }
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Plan de acción
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Responsable
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Fecha límite
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
           >
             Estado
           </th>
           <th
+            scope="col"
             class="text-left py-2.5 px-3 border-b border-border-base text-[12px] text-ink-muted font-bold bg-surface-subtle whitespace-nowrap"
-          ></th>
+          >
+            <span class="sr-only">Acción</span>
+          </th>
         </tr>
       </thead>
       <tbody>
         @for (row of enrichedRows(); track row.r.id) {
-          <tr
-            class="cursor-pointer hover:bg-azul-soft/50 group transition-colors"
-            (click)="openRisk(row.r.id)"
-          >
+          <tr class="hover:bg-azul-soft/50 group transition-colors">
             <td class="py-2.75 px-3 border-b border-border-base align-top">
               <span
                 class="inline-flex items-center gap-1.25 py-0.75 px-2.25 rounded-full text-[11.5px] font-bold whitespace-nowrap"
@@ -144,11 +151,14 @@
               }
             </td>
             <td class="py-2.75 px-3 border-b border-border-base align-top">
-              <span
-                class="text-azul-institucional font-bold text-[12.5px] whitespace-nowrap opacity-65 group-hover:opacity-100"
+              <button
+                type="button"
+                class="bg-transparent border-0 p-0 text-azul-institucional font-bold text-[12.5px] whitespace-nowrap cursor-pointer hover:underline"
+                (click)="openRisk(row.r.id)"
+                [attr.aria-label]="'Abrir riesgo ' + row.r.id"
               >
                 Abrir →
-              </span>
+              </button>
             </td>
           </tr>
         }

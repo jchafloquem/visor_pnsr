@@ -39,31 +39,43 @@
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, #df1021 0%, #df1021 62%, #0b6ac2 62%, #084f91 100%);
+  background: linear-gradient(
+    90deg,
+    var(--color-rojo-nacional) 0%,
+    var(--color-rojo-nacional) 62%,
+    var(--color-azul-institucional) 62%,
+    var(--color-azul-institucional-dark) 100%
+  );
 }
 
 .ssp-login-input {
   width: 100%;
   border-radius: 10px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-card);
   padding: 10px 12px;
   font-size: 14px;
   font-weight: 400;
-  color: #1e293b;
-  outline: none;
+  color: var(--color-gris-estructura);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .ssp-login-input:focus {
-  border-color: #0b6ac2;
-  box-shadow: 0 0 0 3px rgba(11, 106, 194, 0.14);
+  border-color: var(--color-azul-institucional);
+}
+
+.ssp-login-input:focus-visible,
+.ssp-captcha-input:focus-visible {
+  border-color: var(--color-azul-institucional);
+  outline: 2px solid var(--color-azul-institucional);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .ssp-captcha-card {
   border-radius: 12px;
-  border: 1px solid #dce4ee;
-  background: #f7f9fc;
+  border: 1px solid var(--color-border-base);
+  background: var(--color-surface-subtle);
   padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
@@ -73,8 +85,8 @@
 .ssp-captcha-img-wrap {
   height: 48px;
   border-radius: 8px;
-  border: 1px solid #dce4ee;
-  background: #ffffff;
+  border: 1px solid var(--color-border-base);
+  background: var(--color-surface-card);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -85,17 +97,16 @@
   height: 48px;
   width: 100%;
   border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-card);
   padding: 0 12px;
   text-align: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
   font-size: 17px;
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #0f172a;
-  outline: none;
+  color: var(--color-gris-estructura);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -105,12 +116,11 @@
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-  color: #94a3b8;
+  color: var(--color-ink-muted);
 }
 
 .ssp-captcha-input:focus {
-  border-color: #0b6ac2;
-  box-shadow: 0 0 0 3px rgba(11, 106, 194, 0.14);
+  border-color: var(--color-azul-institucional);
 }
 
 .ssp-captcha-refresh {
@@ -123,14 +133,14 @@
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 600;
-  color: #0b6ac2;
+  color: var(--color-azul-institucional);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .ssp-captcha-refresh:hover:not(:disabled) {
-  background: #e8f2fc;
-  color: #084f91;
+  background: var(--color-azul-soft);
+  color: var(--color-azul-institucional-dark);
 }
 
 .ssp-captcha-refresh:disabled {

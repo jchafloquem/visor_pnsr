@@ -16,6 +16,9 @@
         [class.outline-azul-institucional-dark]="cell.selected"
         [class.outline-offset-2]="cell.selected"
         [attr.tabindex]="clickable() ? 0 : -1"
+        [attr.aria-label]="
+          'Probabilidad ' + row.p + ', Impacto ' + cell.i + ', puntaje ' + cell.score.toFixed(3) + ', ' + cell.count + ' riesgo(s)'
+        "
         [attr.title]="
           row.p + ' × ' + cell.i + ' = ' + cell.score.toFixed(3) + ' · ' + cell.count + ' riesgo(s)'
         "

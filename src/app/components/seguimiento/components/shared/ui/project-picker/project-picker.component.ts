@@ -41,6 +41,7 @@ export class ProjectPickerComponent {
   readonly projects = input.required<readonly ProyectoSsp[]>();
   readonly selectedCui = input.required<string>();
   readonly disabled = input<boolean>(false);
+  readonly ariaLabel = input<string>('Seleccionar proyecto');
   readonly cuiChange = output<string>();
 
   readonly listboxId = `ssp-proj-pick-${++nextPickerId}`;

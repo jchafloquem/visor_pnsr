@@ -1,6 +1,6 @@
 @if (dialog.activeDialog(); as d) {
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-gris-estructura/50 backdrop-blur-[2px] p-4"
+    class="fixed inset-0 z-110 flex items-center justify-center bg-gris-estructura/50 backdrop-blur-[2px] p-4"
     (click)="dialog.cancel()"
   >
     <div
@@ -23,7 +23,7 @@
             [size]="18"
             [class]="d.tone === 'danger' ? 'text-risk-high-text shrink-0' : 'text-azul-institucional shrink-0'"
           />
-          <h3 class="m-0 text-sm font-bold text-gris-estructura truncate">{{ d.title }}</h3>
+          <h2 class="m-0 text-sm font-bold text-gris-estructura truncate">{{ d.title }}</h2>
         </div>
         <button
           type="button"
@@ -39,13 +39,19 @@
         <p class="m-0 text-[13px] text-gris-estructura leading-relaxed">{{ d.message }}</p>
 
         @if (d.mode === 'prompt') {
-          <textarea
-            rows="3"
-            [ngModel]="d.value"
-            (ngModelChange)="dialog.updateValue($event)"
-            [placeholder]="d.placeholder"
-            class="w-full rounded-xl border border-border-strong bg-surface-bg px-3 py-2 text-xs text-gris-estructura outline-none focus:border-azul-institucional focus:bg-surface-card"
-          ></textarea>
+          <label class="flex flex-col gap-1">
+            <span class="sr-only">{{ d.placeholder || d.title }}</span>
+            <textarea
+              rows="3"
+              [ngModel]="d.value"
+              (ngModelChange)="dialog.updateValue($event)"
+              [placeholder]="d.placeholder"
+              [required]="d.required"
+              [attr.aria-required]="d.required ? 'true' : null"
+              [attr.aria-label]="d.placeholder || d.title"
+              class="w-full rounded-xl border border-border-strong bg-surface-bg px-3 py-2 text-xs text-gris-estructura focus:border-azul-institucional focus:bg-surface-card"
+            ></textarea>
+          </label>
         }
       </div>
 

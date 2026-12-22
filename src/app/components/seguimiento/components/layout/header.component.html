@@ -68,7 +68,7 @@
       placeholder="Buscar proyecto, CUI, riesgo o compromiso…"
       aria-label="Buscar en el sistema"
       autocomplete="off"
-      class="w-full h-9.5 rounded-full border border-border-base bg-surface-bg py-1.5 pl-9.5 pr-4 text-[13px] text-gris-estructura outline-none transition-colors placeholder:text-ink-muted focus:border-azul-institucional focus:bg-surface-card focus:ring-2 focus:ring-azul-institucional/20"
+      class="w-full h-9.5 rounded-full border border-border-base bg-surface-bg py-1.5 pl-9.5 pr-4 text-[13px] text-gris-estructura transition-colors placeholder:text-ink-muted focus:border-azul-institucional focus:bg-surface-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azul-institucional"
     />
 
     @if (searchOpen()) {
@@ -102,20 +102,95 @@
 
   <!-- ZONA DERECHA: Chip único de Corte/SSP, Campana y Usuario alineados a h-9.5 -->
   <div class="flex shrink-0 items-center gap-2">
-    <!-- Chip unificado: Fecha de corte + Última actualización SSP (horario 06:00 a. m. y 01:20 p. m.) -->
-    <button
-      type="button"
-      (click)="onRelojClick()"
-      [title]="sspChipTooltip()"
-      class="hidden lg:inline-flex h-9.5 items-center gap-2 rounded-full border border-border-base bg-surface-subtle px-3 text-[12px] font-semibold text-gris-estructura transition-colors hover:border-azul-institucional hover:text-azul-institucional cursor-pointer whitespace-nowrap"
-    >
-      <span class="h-2 w-2 shrink-0 rounded-full bg-risk-low" aria-hidden="true"></span>
-      <span>Corte {{ corteFormatted() }}</span>
-      @if (sspUpdatedShort()) {
-        <span class="h-3.5 w-px bg-border-strong" aria-hidden="true"></span>
-        <span class="text-[11.5px] font-medium text-ink-muted">SSP {{ sspUpdatedShort() }}</span>
+    <!-- Chip Antigüedad de las 5 fuentes V1 + Corte (popover desplegable) -->
+    <div data-popover-root class="relative hidden lg:block">
+      <button
+        type="button"
+        (click)="layout.togglePopover('sources')"
+        aria-haspopup="dialog"
+        aria-controls="sources-popover"
+        [attr.aria-expanded]="layout.activePopover() === 'sources'"
+        [title]="sspChipTooltip()"
+        class="inline-flex h-9.5 items-center gap-2 rounded-full border border-border-base bg-surface-subtle px-3 text-[12px] font-semibold text-gris-estructura transition-colors hover:border-azul-institucional hover:text-azul-institucional cursor-pointer whitespace-nowrap"
+      >
+        <span
+          class="h-2 w-2 shrink-0 rounded-full"
+          [class.bg-risk-low]="worstSourceStatus() === 'AL_DIA'"
+          [class.bg-risk-mid]="worstSourceStatus() === 'AMBAR'"
+          [class.bg-rojo-nacional]="worstSourceStatus() === 'ROJO'"
+          aria-hidden="true"
+        ></span>
+        <span>Corte {{ corteFormatted() }}</span>
+        @if (sspUpdatedShort()) {
+          <span class="h-3.5 w-px bg-border-strong" aria-hidden="true"></span>
+          <span class="text-[11.5px] font-medium text-ink-muted">Fuentes · SSP {{ sspUpdatedShort() }}</span>
+        }
+      </button>
+
+      @if (layout.activePopover() === 'sources') {
+        <div
+          id="sources-popover"
+          role="dialog"
+          aria-label="Actualización de fuentes oficiales"
+          class="absolute right-0 top-12 w-96 max-w-[calc(100vw-1.5rem)] z-40 overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
+        >
+          <div class="border-b border-border-base px-4 py-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="m-0 text-sm font-bold text-gris-estructura">Actualización de fuentes oficiales</h2>
+              <p class="m-0 text-[11px] text-ink-muted">
+                Corte vigente: {{ corteFormatted() }} · Ventanas automáticas <abbr title="Sistema de Seguimiento de Proyectos">SSP</abbr>: 06:00 y 13:20 (Perú)
+              </p>
+            </div>
+          </div>
+          <div class="divide-y divide-border-base max-h-80 overflow-y-auto">
+            @for (f of fuentesEstado(); track f.codigo) {
+              <div class="px-4 py-2.5 flex items-start justify-between gap-3 text-[12px]">
+                <div class="min-w-0">
+                  <div class="font-bold text-gris-estructura">{{ f.nombre }}</div>
+                  <div class="text-[11px] text-ink-muted">{{ f.queAporta }}</div>
+                  <div class="text-[11px] text-ink-muted mt-0.5">
+                    Última lectura: <b class="text-gris-estructura">{{ formatSourceDate(f.ultimaFecha) }}</b>
+                    · Umbrales: {{ f.umbralAmbar }}/{{ f.umbralRojo }} d
+                  </div>
+                </div>
+                <span
+                  class="shrink-0 inline-flex items-center py-0.5 px-2 rounded-full text-[10.5px] font-bold"
+                  [class.bg-risk-low-bg]="f.estado === 'AL_DIA'"
+                  [class.text-risk-low-text]="f.estado === 'AL_DIA'"
+                  [class.bg-risk-mid-bg]="f.estado === 'AMBAR'"
+                  [class.text-risk-mid-text]="f.estado === 'AMBAR'"
+                  [class.bg-risk-high-bg]="f.estado === 'ROJO'"
+                  [class.text-risk-high-text]="f.estado === 'ROJO'"
+                  [class.bg-surface-subtle]="f.estado === 'SIN_DATOS'"
+                  [class.text-ink-muted]="f.estado === 'SIN_DATOS'"
+                >
+                  @if (f.estado === 'SIN_DATOS') {
+                    Sin carga
+                  } @else {
+                    {{ f.diasAntiguedad }} d
+                  }
+                </span>
+              </div>
+            } @empty {
+              <div class="px-4 py-4 text-center text-xs text-ink-muted">
+                Sin información de fuentes cargada.
+              </div>
+            }
+          </div>
+          @if (auth.hasPermission('parametros.ver')) {
+            <div class="border-t border-border-base px-4 py-2 text-right bg-surface-subtle">
+              <button
+                type="button"
+                (click)="layout.closePopovers(); onRelojClick()"
+                class="text-xs font-bold text-azul-institucional hover:underline cursor-pointer bg-transparent border-0"
+              >
+                Configurar cortes y umbrales →
+              </button>
+            </div>
+          }
+        </div>
       }
-    </button>
+    </div>
 
     <!-- Campana -->
     <div data-popover-root class="relative">
@@ -123,6 +198,8 @@
         type="button"
         (click)="layout.togglePopover('bell')"
         aria-label="Alertas"
+        aria-haspopup="dialog"
+        aria-controls="bell-popover"
         [attr.aria-expanded]="layout.activePopover() === 'bell'"
         class="relative inline-flex h-9.5 w-9.5 items-center justify-center rounded-full border border-border-base bg-surface-card text-gris-estructura transition-colors hover:bg-azul-soft hover:text-azul-institucional cursor-pointer"
       >
@@ -138,13 +215,14 @@
 
       @if (layout.activePopover() === 'bell') {
         <div
+          id="bell-popover"
           role="dialog"
           aria-label="Alertas recientes"
-          class="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-13.5 sm:w-90 z-40 overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
+          class="fixed left-3 right-3 top-28 sm:top-16 md:absolute md:left-auto md:right-0 md:top-13.5 md:w-90 max-h-[calc(100vh-8rem)] overflow-y-auto z-40 rounded-xl border border-border-base bg-surface-card shadow-2xl"
         >
-          <h4 class="m-0 border-b border-border-base px-4 py-3.5 text-sm font-bold text-gris-estructura">
+          <h2 class="m-0 border-b border-border-base px-4 py-3.5 text-sm font-bold text-gris-estructura">
             Alertas {{ auth.currentUser().rol === 'reg' ? 'de ' + auth.formatAreaLabel(auth.currentUser().area) : '' }}
-          </h4>
+          </h2>
           <div class="max-h-80 overflow-y-auto">
             @for (al of topAlerts(); track al.id) {
               <button
@@ -186,6 +264,8 @@
         type="button"
         (click)="layout.togglePopover('user')"
         aria-label="Menú de usuario"
+        aria-haspopup="dialog"
+        aria-controls="user-popover"
         [attr.aria-expanded]="layout.activePopover() === 'user'"
         class="flex h-9.5 items-center gap-2 rounded-full border border-border-base bg-surface-card py-0.5 pl-1 pr-3 text-left transition-colors hover:border-azul-institucional cursor-pointer"
       >
@@ -206,9 +286,10 @@
 
       @if (layout.activePopover() === 'user') {
         <div
+          id="user-popover"
           role="dialog"
           aria-label="Opciones de usuario"
-          class="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-13.5 sm:w-90 z-40 overflow-hidden rounded-xl border border-border-base bg-surface-card shadow-2xl"
+          class="fixed left-3 right-3 top-28 sm:top-16 md:absolute md:left-auto md:right-0 md:top-13.5 md:w-90 max-h-[calc(100vh-8rem)] overflow-y-auto z-40 rounded-xl border border-border-base bg-surface-card shadow-2xl"
         >
           <div class="border-b border-border-base px-4 py-3.5">
             <div class="text-sm font-bold text-gris-estructura">{{ auth.currentUser().nombre }}</div>

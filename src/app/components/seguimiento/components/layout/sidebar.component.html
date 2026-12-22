@@ -69,6 +69,8 @@
       data-popover-root
       (click)="layout.togglePopover('navMode')"
       aria-label="Cómo mostrar el menú"
+      aria-haspopup="menu"
+      aria-controls="nav-mode-menu"
       title="Menú fijo, solo íconos u oculto"
       [attr.aria-expanded]="layout.activePopover() === 'navMode'"
       class="grid h-9 w-9 shrink-0 place-items-center rounded-[9px] border border-border-base bg-surface-card text-gris-estructura transition-colors hover:border-azul-institucional hover:bg-azul-soft hover:text-azul-institucional cursor-pointer"
@@ -80,14 +82,15 @@
   <!-- Popover de selección de modo del menú (#navPop) -->
   @if (layout.activePopover() === 'navMode') {
     <div
+      id="nav-mode-menu"
       data-popover-root
       role="menu"
-      aria-label="Cómo mostrar el menú"
+      aria-labelledby="nav-mode-title"
       class="fixed left-3.5 top-30 z-50 w-70 rounded-[14px] border border-border-base bg-surface-card p-2 shadow-2xl"
     >
-      <h5 class="mx-2 my-1 text-xs font-bold tracking-[.04em] text-ink-muted">
+      <p id="nav-mode-title" class="mx-2 my-1 text-xs font-bold tracking-[.04em] text-ink-muted">
         CÓMO VER EL MENÚ
-      </h5>
+      </p>
       @for (m of navModes; track m.value) {
         <button
           type="button"
@@ -129,6 +132,7 @@
             routerLinkActive="ssp-nav-active bg-azul-institucional text-surface-card font-semibold"
             #rla="routerLinkActive"
             [attr.aria-current]="rla.isActive ? 'page' : null"
+            [attr.aria-label]="isCompactIcons() ? item.label : null"
             [title]="item.label"
             (click)="layout.setNavPeek(false)"
             class="relative flex shrink-0 md:shrink items-center gap-3 rounded-[10px] px-3 py-2.5 min-h-10 md:min-h-11.5 text-sm font-medium no-underline transition-colors"
@@ -190,7 +194,7 @@
                 [class.bg-surface-card]="rla.isActive"
                 [class.text-risk-mid-text]="rla.isActive"
                 [class.bg-risk-mid]="!rla.isActive"
-                [class.text-surface-card]="!rla.isActive"
+                [class.text-gris-estructura]="!rla.isActive"
               >
                 {{ pendingValidarCount() }}
               </span>
@@ -219,6 +223,7 @@
     <!-- Guía del sistema (v12) -->
     <button
       type="button"
+      [attr.aria-label]="isCompactIcons() ? 'Guía del sistema' : null"
       title="Guía del sistema"
       (click)="layout.openGuia()"
       class="relative flex shrink-0 md:shrink items-center gap-2 rounded-[10px] px-2.5 py-2.5 min-h-10 md:min-h-11 text-[13.5px] font-medium border border-dashed border-risk-mid/50 bg-risk-mid-bg/40 text-gris-estructura cursor-pointer transition-colors hover:bg-risk-mid-bg hover:text-risk-mid-text mt-1 overflow-hidden"
@@ -246,6 +251,7 @@
         routerLinkActive="ssp-nav-active bg-azul-institucional text-surface-card font-semibold"
         #rlaAdmin="routerLinkActive"
         [attr.aria-current]="rlaAdmin.isActive ? 'page' : null"
+        [attr.aria-label]="isCompactIcons() ? 'Administración del sistema' : null"
         title="Administración del sistema"
         (click)="layout.setNavPeek(false)"
         class="relative flex shrink-0 md:shrink items-center gap-3 rounded-[10px] px-3 py-2.5 min-h-10 md:min-h-11.5 text-sm font-medium no-underline transition-colors"

@@ -1,4 +1,12 @@
 <div class="min-h-screen flex flex-col bg-surface-bg text-gris-estructura font-dm-sans">
+  <!-- Enlace de salto para navegación por teclado (WCAG 2.4.1) -->
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-120 focus:rounded-lg focus:bg-azul-institucional focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+  >
+    Saltar al contenido principal
+  </a>
+
   <!-- Header institucional sticky -->
   <app-ssp-header
     [searchCorpus]="searchCorpus()"
@@ -24,6 +32,7 @@
     >
       <main
         id="main-content"
+        tabindex="-1"
         class="flex-1 px-3.5 pt-4 pb-24 md:px-6.5 md:pt-5.5 md:pb-24 flex flex-col gap-4.5"
       >
         <router-outlet />
@@ -40,6 +49,7 @@
     <div data-popover-root class="no-print fixed bottom-4 right-4 z-25">
     @if (layout.fabOpen()) {
       <div
+        id="fab-quick-menu"
         role="menu"
         aria-label="Opciones de registro rápido"
         class="mb-3 flex min-w-55 flex-col overflow-hidden rounded-[14px] border border-border-base bg-surface-card shadow-2xl"
@@ -80,6 +90,8 @@
     <button
       type="button"
       (click)="layout.toggleFab()"
+      aria-haspopup="menu"
+      aria-controls="fab-quick-menu"
       [attr.aria-expanded]="layout.fabOpen()"
       class="inline-flex min-h-11 sm:min-h-12 items-center gap-2 rounded-full border border-azul-institucional bg-azul-institucional px-4 sm:px-5 text-sm font-semibold text-surface-card shadow-lg transition-colors hover:bg-azul-institucional-dark cursor-pointer"
     >

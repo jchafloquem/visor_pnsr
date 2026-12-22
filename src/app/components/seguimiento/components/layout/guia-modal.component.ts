@@ -91,7 +91,7 @@ export class GuiaModalComponent {
           {
             element: 'nav[aria-label="Menú principal"]',
             popover: {
-              title: 'Menú de navegación v25',
+              title: 'Menú principal de navegación',
               description:
                 'Accede a Inicio, Proyectos, Registro semanal, Por validar, Mi equipo, Obras paralizadas y Reportes según tu perfil.',
             },
@@ -101,7 +101,7 @@ export class GuiaModalComponent {
             popover: {
               title: 'Área principal de gestión',
               description:
-                'Visualiza los Tableros A/B/C, tu cartera asignada, filtros avanzados y fichas de proyecto en vivo con datos del SSP y SQL Server.',
+                'Visualiza el tablero ejecutivo según tu perfil, tu cartera de proyectos asignada, filtros avanzados y fichas actualizadas con información oficial del PNSR.',
             },
           },
         ],
@@ -158,7 +158,7 @@ export class GuiaModalComponent {
 
   readonly quickScreens = computed(() => {
     const items = [
-      { route: '/seguimiento/dashboard', title: 'Tablero de inicio', desc: 'KPIs, mapa, cartera por unidad y matriz de riesgos' },
+      { route: '/seguimiento/dashboard', title: 'Inicio', desc: 'Indicadores clave, mapa territorial, cartera por unidad y matriz de riesgos' },
       { route: '/seguimiento/cartera', title: 'Proyectos', desc: 'Búsqueda, filtros combinados y ficha 360°' },
       { route: '/seguimiento/riesgos', title: 'Riesgos', desc: 'Matriz 5×5, planes de acción y validación' },
       { route: '/seguimiento/alertas', title: 'Alertas', desc: 'Avisos de hitos, cortes de registro y cartas fianza' },
