@@ -14,10 +14,10 @@
   --color-azul-institucional-dark: #084f91;
   --color-azul-soft: #e8f2fc;
   --color-celeste-agua: #48ade5;
-  --color-celeste-agua-dark: #2c93cc;
   --color-amarillo-progreso: #fcba40;
   --color-gris-estructura: #2b3341;
   --color-verde-eficiencia: #2e9b62;
+  --color-verde-eficiencia-dark: #1d7a4a;
 
   /* Superficies y bordes (unificados) */
   --color-ink-muted: #5b6575;
@@ -29,17 +29,19 @@
 
   /* Semáforo de riesgos (unificado) */
   --color-risk-crit: #7a0712;
+  --color-risk-high: #df1021;
   --color-risk-high-bg: #fde3e5;
   --color-risk-high-text: #a50c18;
   --color-risk-mid: #e9a21f;
   --color-risk-mid-bg: #fff0cf;
   --color-risk-mid-text: #7a4e00;
+  --color-risk-low: #1d7a4a;
   --color-risk-low-bg: #dcf2e5;
   --color-risk-low-text: #145c38;
+  --color-risk-none: #5b6575;
 
-  /* Tipografía estándar del repositorio */
-  --font-poppins: "Poppins", sans-serif;
-  --font-arial: Arial, Helvetica, sans-serif;
+  /* Tipografía estándar del repositorio (MVCS 2026: DM Sans) */
+  --font-sans: "DM Sans", sans-serif;
   --font-dm-sans: "DM Sans", sans-serif;
 }
 
@@ -75,10 +77,15 @@
   }
 }
 
-/* Elimina el cuadro/borde de selección de OpenLayers y mejora la carga */
+/* Elimina el cuadro/borde de selección por mouse en OpenLayers manteniendo foco por teclado (WCAG 2.4.7) */
 .ol-viewport {
-  outline: none !important;
+  outline: none;
   background-color: #0b0e14;
+}
+
+.ol-viewport:focus-visible {
+  outline: 2px solid var(--color-azul-institucional);
+  outline-offset: -2px;
 }
 
 .map-container.blank-base .ol-viewport {
@@ -98,7 +105,7 @@
    Negrita + sombra para que la medida se lea sobre los mapas y las capas temáticas.
    ============================================ */
 .ol-measure-tooltip {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-dm-sans);
   font-size: 12px;
   font-weight: 700;                 /* negrita */
   line-height: 1.15;
@@ -118,14 +125,21 @@
   translate: no !important;
 }
 
-/* Accesibilidad WCAG 2.1 AA: foco visible unificado en el módulo Seguimiento */
-app-seguimiento :is(button, a, input, select, textarea, summary, [role='button'], [tabindex='0']):focus-visible {
+/* Tipografía institucional DM Sans y foco visible WCAG 2.1/2.2 AA en el módulo Seguimiento */
+app-seguimiento {
+  font-family: var(--font-dm-sans);
+}
+
+app-seguimiento :is(button, a, input, select, textarea, summary, [role='button'], [role='tab'], [role='menuitem'], [role='menuitemradio'], [role='option'], [tabindex='0'], [tabindex='-1']):focus-visible {
   outline: 2px solid var(--color-azul-institucional);
   outline-offset: 2px;
 }
 
-/* Sistema unificado de botones y etiquetas para el módulo Seguimiento */
+/* Sistema unificado de botones, cabeceras y etiquetas para el módulo Seguimiento */
 @layer components {
+  .header-institucional-gradient {
+    background: linear-gradient(110deg, var(--color-azul-institucional-dark) 0%, var(--color-azul-institucional) 100%);
+  }
   .btn-primario {
     @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-[10px] text-[13.5px] font-semibold border border-azul-institucional bg-azul-institucional text-white no-underline whitespace-nowrap cursor-pointer transition-colors duration-150;
   }
