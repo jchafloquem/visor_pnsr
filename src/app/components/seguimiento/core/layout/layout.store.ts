@@ -3,7 +3,7 @@ import { StorageService } from '../storage/storage.service';
 
 export type NavMode = 'fijo' | 'iconos' | 'oculto';
 
-export type ActivePopover = 'bell' | 'user' | 'navMode' | null;
+export type ActivePopover = 'bell' | 'user' | 'navMode' | 'sources' | null;
 
 export type DrawerKind = 'proj' | 'risk' | 'seg' | 'comp' | 'pri' | 'men';
 

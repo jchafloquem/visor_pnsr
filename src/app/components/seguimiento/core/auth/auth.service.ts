@@ -4,6 +4,7 @@ import { catchError, Observable, of, tap } from 'rxjs';
 import { environment } from '../../../../../environments/environment';
 import {
   AlcanceUnidadApiDto,
+  FuenteEstadoApiDto,
   LoginApiResponse,
   MeApiResponse,
   MenuItemApiDto,
@@ -46,6 +47,9 @@ export class SspAuthService {
   );
   readonly sspProximaActualizacion = signal<string | null>(
     this.storage.get<string | null>('ssp_proxima_act', null),
+  );
+  readonly fuentesEstado = signal<FuenteEstadoApiDto[]>(
+    this.storage.get<FuenteEstadoApiDto[]>('fuentes_estado', []),
   );
   readonly hasBackendSession = computed<boolean>(() => Boolean(this.accessToken()));
 
@@ -203,6 +207,8 @@ export class SspAuthService {
     const sspProx = me.sspProximaActualizacion ?? null;
     this.sspUltimaActualizacion.set(sspUlt);
     this.sspProximaActualizacion.set(sspProx);
+    const fuentes = me.fuentesEstado ?? [];
+    this.fuentesEstado.set(fuentes);
 
     this.storage.set('me', mappedUser.id);
     this.storage.set('me_profile', mappedUser);
@@ -213,6 +219,7 @@ export class SspAuthService {
     this.storage.set('alcance_unidades', me.alcanceUnidades ?? []);
     this.storage.set('ssp_ultima_act', sspUlt);
     this.storage.set('ssp_proxima_act', sspProx);
+    this.storage.set('fuentes_estado', fuentes);
   }
 
   private normalizeArea(raw: string): AreaUsuario {
@@ -277,6 +284,7 @@ export class SspAuthService {
     this.alcanceUnidades.set([]);
     this.sspUltimaActualizacion.set(null);
     this.sspProximaActualizacion.set(null);
+    this.fuentesEstado.set([]);
     this.storage.clearAll();
     this.storage.set('logged', false);
   }

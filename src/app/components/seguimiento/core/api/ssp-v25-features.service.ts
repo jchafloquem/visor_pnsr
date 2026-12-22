@@ -714,7 +714,7 @@ export class SspV25FeaturesService {
       out.push({
         cui,
         existe: Boolean(proj),
-        proyectoNombre: proj?.corto ?? proj?.nombre ?? 'No encontrado en cartera',
+        proyectoNombre: proj?.nombre || proj?.corto || 'No encontrado en cartera',
         es,
         mot: map.mot !== undefined && map.mot >= 0 ? (r[map.mot] ?? '').trim() : '',
         fPar: map.fPar !== undefined && map.fPar >= 0 ? (r[map.fPar] ?? '').trim() : '',

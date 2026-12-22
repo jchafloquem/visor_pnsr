@@ -39,6 +39,17 @@ export interface MenuItemApiDto {
   orden: number;
 }
 
+export interface FuenteEstadoApiDto {
+  codigo: string;
+  nombre: string;
+  queAporta: string;
+  ultimaFecha?: string | null;
+  diasAntiguedad?: number | null;
+  umbralAmbar: number;
+  umbralRojo: number;
+  estado: 'AL_DIA' | 'AMBAR' | 'ROJO' | 'SIN_DATOS' | string;
+}
+
 export interface MeApiResponse {
   usuario: UsuarioPerfilApiDto;
   roles: string[];
@@ -48,6 +59,7 @@ export interface MeApiResponse {
   fechaCorte: string;
   sspUltimaActualizacion?: string | null;
   sspProximaActualizacion?: string | null;
+  fuentesEstado?: FuenteEstadoApiDto[] | null;
 }
 
 export interface LoginApiResponse {
@@ -335,6 +347,7 @@ export interface HitoApiDto {
   fechaReal?: string | null;
   estado: 'Pendiente' | 'Cumplido';
   version: number;
+  estadoValidacion?: string;
 }
 
 export interface PresupuestoApiDto {
