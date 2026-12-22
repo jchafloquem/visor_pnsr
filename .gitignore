@@ -50,3 +50,5 @@ Thumbs.db
 /docs
 # Local Netlify folder
 .netlify
+
+.agents/
