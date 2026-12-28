@@ -59,6 +59,10 @@ export interface PnsrFilters {
 const PROJECT_SIGNAL_DURATION = 1800;
 const PROJECT_SIGNAL_FRAME_INTERVAL = 50;
 const CARTERA_BASE_URL = 'http://192.168.74.12/seguimiento/cartera';
+const POPUP_TAIL_HEIGHT = 8;
+const PROJECT_MARKER_RADIUS = 12;
+const FALLBACK_POPUP_HEIGHT = 360;
+const POPUP_ZOOM_OUT_TOLERANCE = 1.01;
 
 @Injectable({ providedIn: 'root' })
 export class PnsrMapService {
@@ -88,6 +92,8 @@ export class PnsrMapService {
   private projectSignalLastRender = 0;
   private popup: OpenLayers.Overlay | null = null;
   private popupElement: HTMLDivElement | null = null;
+  private popupProjectCoordinate: number[] | null = null;
+  private popupResolution: number | null = null;
   private readonly featuresByProject = new Map<PnsrPositionedProject, OpenLayers.Feature>();
   private filterUpdateTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -173,12 +179,13 @@ export class PnsrMapService {
     this.popupElement.className = 'pnsr-popup';
     this.popup = new OpenLayers.Overlay({
       element: this.popupElement,
-      positioning: 'bottom-center',
+      positioning: 'center-center',
       stopEvent: true,
-      offset: [0, -12],
+      offset: [0, 0],
     });
     map.addOverlay(this.popup);
 
+    map.on('moveend', () => this.closePopupWhenZoomingOut());
     map.on('singleclick', (event) => {
       if (!this.map) return;
       const hit = this.map.forEachFeatureAtPixel(event.pixel, (feature) => feature);
@@ -281,6 +288,8 @@ export class PnsrMapService {
 
   closePopup(): void {
     this.popup?.setPosition(undefined);
+    this.popupProjectCoordinate = null;
+    this.popupResolution = null;
   }
 
   locateProject(positioned: PnsrPositionedProject): void {
@@ -298,8 +307,19 @@ export class PnsrMapService {
       'm',
     );
     const resolution = groundResolution / projectionResolutionPerUnit;
-    view.animate({ center: coordinate, resolution, duration: 500 });
-    this.openPopup(positioned, coordinate);
+    view.setResolution(resolution);
+    this.popupResolution = view.getResolution() ?? resolution;
+    this.popupProjectCoordinate = coordinate;
+    this.openPopup(positioned, view.getCenter() ?? coordinate);
+    this.positionPopupForProject();
+  }
+
+  private closePopupWhenZoomingOut(): void {
+    if (!this.popup || this.popupResolution === null) return;
+    const currentResolution = this.map?.getView().getResolution();
+    if (currentResolution && currentResolution > this.popupResolution * POPUP_ZOOM_OUT_TOLERANCE) {
+      this.closePopup();
+    }
   }
 
   clear(): void {
@@ -362,6 +382,8 @@ export class PnsrMapService {
     const p = positioned.project;
     const name = this.escape(String(p.nomProyecto ?? 'Proyecto sin nombre'));
     const codigoUnificado = String(p.codigoUnificado ?? '').trim();
+    const riskLevel = String(p.riesgo?.nivelRiesgo ?? 'No disponible');
+    const riskColor = this.getProjectColor(p);
     const carteraUrl = codigoUnificado
       ? `${CARTERA_BASE_URL}?cui=${encodeURIComponent(codigoUnificado)}`
       : '';
@@ -371,15 +393,19 @@ export class PnsrMapService {
     const locationSource = positioned.locationSource === 'district-centroid'
       ? '<dt>Georreferenciación</dt><dd>Centroide distrital (referencial)</dd>'
       : '';
+    this.popupElement.style.setProperty('--pnsr-accent', riskColor);
     this.popupElement.innerHTML = `
-      <div class="pnsr-popup-card">
+      <div class="pnsr-popup-card" style="--pnsr-accent: ${riskColor}">
         <button type="button" class="pnsr-popup-close" aria-label="Cerrar">×</button>
         <button type="button" class="pnsr-popup-minimize" aria-label="Minimizar información" aria-expanded="true">−</button>
-        <strong>${name}</strong>
+        <strong>Codigo Unificado ${this.escape(codigoUnificado || 'No disponible')}</strong>
         <dl>
-          <dt>Codigo Unificado</dt><dd>${this.escape(String(p.codigoUnificado ?? 'No disponible'))}</dd>
+          <dt>Nombre del proyecto</dt><dd>${name}</dd>
+          <dt>Subprograma</dt><dd>${this.escape(String(p.subprograma ?? 'No disponible'))}</dd>
+          <dt>Nivel de Riesgo</dt><dd><span class="pnsr-popup-risk"><span class="pnsr-popup-risk-dot" style="--risk-color: ${riskColor}"></span>${this.escape(riskLevel)}</span></dd>
           <dt>Unidad ejecutora</dt><dd>${this.escape(String(p.unidadEjecutora ?? 'No disponible'))}</dd>
-          <dt>Ubicación</dt><dd>${this.escape([p.depa, p.prov, p.dist, p.ccpp].filter(Boolean).join(' / ') || 'No disponible')}</dd>
+          <dt>Ubicación</dt><dd>${this.escape([p.depa, p.prov, p.dist].filter(Boolean).join(' / ') || 'No disponible')}</dd>
+          <dt>Centro Poblado</dt><dd>${this.escape(String(p.ccpp ?? 'No disponible'))}</dd>
           <dt>Año</dt><dd>${this.escape(String(p.anio ?? 'No disponible'))}</dd>
           <dt>Población SNIP</dt><dd>${this.escape(String(p.poblacionSnip ?? 'No disponible'))}</dd>
           <dt>Tipo / ámbito</dt><dd>${this.escape([p.tipoProyecto, p.ambito].filter(Boolean).join(' / ') || 'No disponible')}</dd>
@@ -394,8 +420,30 @@ export class PnsrMapService {
       minimizeButton.setAttribute('aria-expanded', String(!minimized));
       minimizeButton.setAttribute('aria-label', minimized ? 'Mostrar información' : 'Minimizar información');
       minimizeButton.textContent = minimized ? '+' : '−';
+      this.positionPopupForProject();
     });
     this.popup.setPosition(coordinate);
+  }
+
+  private positionPopupForProject(): void {
+    if (!this.map || !this.popup || !this.popupProjectCoordinate) return;
+    const measuredSize = this.map.getSize();
+    const mapSize: [number, number] = measuredSize
+      && measuredSize[0] > 0
+      && measuredSize[1] > 0
+      ? [measuredSize[0], measuredSize[1]]
+      : [800, 600];
+    const screenCenter: [number, number] = [mapSize[0] / 2, mapSize[1] / 2];
+    const cardHeight = this.popupElement?.querySelector<HTMLElement>('.pnsr-popup-card')?.offsetHeight
+      || Math.min(FALLBACK_POPUP_HEIGHT, mapSize[1] * 0.72);
+    const projectPixelY = Math.min(
+      mapSize[1] - PROJECT_MARKER_RADIUS,
+      screenCenter[1] + cardHeight / 2 + POPUP_TAIL_HEIGHT + PROJECT_MARKER_RADIUS,
+    );
+
+    const view = this.map.getView();
+    view.centerOn(this.popupProjectCoordinate, mapSize, [screenCenter[0], projectPixelY]);
+    this.popup.setPosition(view.getCenter() ?? this.popupProjectCoordinate);
   }
 
   private clusterStyle(feature: FeatureLike): OpenLayers.Style | OpenLayers.Style[] {

@@ -4,6 +4,7 @@ export interface PnsrProject {
   colorHex?: string;
   codSnip?: string;
   codigoUnificado?: number | string;
+  subprograma?: string | null;
   unidadEjecutora?: string;
   depa?: string;
   prov?: string;

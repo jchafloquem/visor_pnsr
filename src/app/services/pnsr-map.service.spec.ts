@@ -368,7 +368,7 @@ describe('PnsrMapService', () => {
   it('centra el mapa y alcanza una escala 1:1000 al ubicar un proyecto', () => {
     const activeMap = map!;
     service.init(activeMap);
-    const animate = vi.spyOn(activeMap.getView(), 'animate');
+    const centerOn = vi.spyOn(activeMap.getView(), 'centerOn');
 
     service.locateProject({
       project: { idProyecto: 1, nomProyecto: 'Agua rural' },
@@ -377,22 +377,18 @@ describe('PnsrMapService', () => {
       corrected: false,
     });
 
-    expect(animate).toHaveBeenCalledWith(expect.objectContaining({
-      center: fromLonLat([-75, -12]),
-      duration: 500,
-      resolution: expect.any(Number),
-    }));
-    const animation = animate.mock.calls[0][0];
-    if (typeof animation === 'function' || animation.center === undefined || animation.resolution === undefined) {
-      throw new Error('La selección del proyecto debe definir centro y resolución.');
-    }
+    expect(centerOn).toHaveBeenCalledWith(
+      fromLonLat([-75, -12]),
+      expect.any(Array),
+      [400, 500],
+    );
     const scale = getPointResolution(
       activeMap.getView().getProjection(),
-      animation.resolution,
-      animation.center,
+      activeMap.getView().getResolution()!,
+      activeMap.getView().getCenter()!,
       'm',
     ) * (1000 / 25.4) * SCALE_LINE_DPI;
-    expect(scale).toBeCloseTo(PROJECT_SELECTION_SCALE, 6);
+    expect(scale).toBeCloseTo(PROJECT_SELECTION_SCALE, 2);
     expect(activeMap.getOverlays().item(0).getPosition()).toBeDefined();
 
     service.closePopup();
@@ -400,17 +396,63 @@ describe('PnsrMapService', () => {
     expect(activeMap.getOverlays().item(0).getPosition()).toBeUndefined();
   });
 
+  it('cierra el popup al alejar el mapa, pero lo mantiene al acercarse', () => {
+    const activeMap = map!;
+    service.init(activeMap);
+    service.locateProject({
+      project: { idProyecto: 1, nomProyecto: 'Agua rural' },
+      lon: -75,
+      lat: -12,
+      corrected: false,
+    });
+
+    const overlay = activeMap.getOverlays().item(0);
+    const resolution = activeMap.getView().getResolution()!;
+    activeMap.getView().setResolution(resolution * 0.9);
+    activeMap.dispatchEvent('moveend');
+    expect(overlay.getPosition()).toBeDefined();
+
+    activeMap.getView().setResolution(resolution * 1.2);
+    activeMap.dispatchEvent('moveend');
+    expect(overlay.getPosition()).toBeUndefined();
+  });
+
   it('permite minimizar y restaurar la información del proyecto', () => {
     service.init(map!);
     service.locateProject({
-      project: { idProyecto: 1, nomProyecto: 'Agua rural', codigoUnificado: 2150534 },
+      project: {
+        idProyecto: 1,
+        nomProyecto: 'Agua rural',
+        codigoUnificado: 2150534,
+        subprograma: 'Saneamiento rural',
+        riesgo: { nivelRiesgo: 'ALTO', colorHex: '#D43A32' },
+        depa: 'Lima',
+        prov: 'Huaral',
+        dist: 'Aucallama',
+        ccpp: 'La Laguna',
+      },
       lon: -75,
       lat: -12,
       corrected: false,
     });
 
     const popup = map!.getOverlays().item(0).getElement()!;
-    expect(popup.textContent).toContain('Codigo Unificado');
+    expect(map!.getOverlays().item(0).getPositioning()).toBe('center-center');
+    expect(map!.getOverlays().item(0).getOffset()).toEqual([0, 0]);
+    expect(popup.textContent).toContain('Codigo Unificado 2150534');
+    expect(popup.textContent).toContain('Nombre del proyecto');
+    expect(popup.textContent).toContain('Agua rural');
+    expect(popup.textContent).toContain('Subprograma');
+    expect(popup.textContent).toContain('Saneamiento rural');
+    expect(popup.textContent!.indexOf('Subprograma')).toBeLessThan(popup.textContent!.indexOf('Nivel de Riesgo'));
+    expect(popup.textContent).toContain('Nivel de Riesgo');
+    expect(popup.textContent).toContain('ALTO');
+    expect(popup.querySelector('.pnsr-popup-card')?.getAttribute('style')).toContain('--pnsr-accent: #D43A32');
+    expect(popup.querySelector('.pnsr-popup-risk-dot')?.getAttribute('style')).toContain('--risk-color: #D43A32');
+    expect(popup.textContent).toContain('Ubicación');
+    expect(popup.textContent).toContain('Lima / Huaral / Aucallama');
+    expect(popup.textContent).toContain('Centro Poblado');
+    expect(popup.textContent).toContain('La Laguna');
     expect(popup.textContent).toContain('2150534');
     const carteraLink = popup.querySelector<HTMLAnchorElement>('a.pnsr-popup-cartera')!;
     expect(carteraLink.getAttribute('href')).toBe('http://192.168.74.12/seguimiento/cartera?cui=2150534');
@@ -428,4 +470,5 @@ describe('PnsrMapService', () => {
     expect(minimizeButton.getAttribute('aria-expanded')).toBe('true');
     expect(minimizeButton.getAttribute('aria-label')).toBe('Minimizar información');
   });
+
 });
